@@ -76,3 +76,28 @@ export CUDA_VISIBLE_DEVICES=1 MUJOCO_EGL_DEVICE_ID=1 CUDA_DEVICE_ORDER=PCI_BUS_I
 ```
 
 The short trial only checks the pipeline. The full trial uses the official 768-chunk limit. Both write to new directories under `results`. The HF session retains recurrent state across actions and rolls back full-attention KV for transient action turns. RNG and kernel choices can differ from official serving. Each trial has one client and no physical robot interface. The other simulation tasks require additional assets and validation.
+
+## All four simulation suites
+
+Keep the station and model on the same GPU. The XML files for tabletop reasoning resolve assets relative to the station package, so stage a verified layout outside the checkout. The queue imports the upstream manifests, including the 2,304-chunk overrides for four ABC tasks and the 1,152-chunk reasoning budget.
+
+```bash
+"$ST" -IBu "$SIM/assets.py" --suite all --plan
+"$ST" -IBu "$SIM/assets.py" --suite all
+"$ST" -IBu "$SIM/assets.py" --suite all --check
+"$ST" -IBu "$SIM/layout.py"
+Q="$SIM/suite_queue.py"
+OUT=results/abc-bf16-01
+"$ST" -IBu "$Q" init --out "$OUT"
+"$ST" -IBu "$Q" status --out "$OUT"
+```
+
+Use `init --adopt PATH_TO_FULL_BOTTLE_SEED_000_JSON` to reuse a verified full bottle trial. Each worker shares the queue and exclusively locks one GPU in it. Start one per available GPU, replacing the index below. Seed 0 covers the 104 tasks before subsequent seeds. The default port pair is 9180 and 19480 plus the device index. Only loopback is used.
+
+```bash
+GPU=1
+CUDA_VISIBLE_DEVICES="$GPU" MUJOCO_EGL_DEVICE_ID="$GPU" CUDA_DEVICE_ORDER=PCI_BUS_ID \
+  "$ST" -IBu "$Q" worker --out "$OUT" --gpu "$GPU"
+```
+
+The queue preserves trial attempts, reuses completed outcomes and retries infrastructure failures separately. The status command reports unfinished work and errors by suite. End-of-episode success is the primary metric. First and last observed success are auxiliary diagnostics, with missing observations reported separately. Restart a worker against the same plan after a host interruption.

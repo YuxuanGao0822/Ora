@@ -16,6 +16,7 @@ import logging
 import os
 from pathlib import Path
 import socket
+import stat
 import sys
 import time
 
@@ -241,6 +242,20 @@ async def run(policy, args):
     torch.cuda.synchronize()
     async with server.serve():
         backend.tick()
+        if args.exit_on_stdin_eof:
+            # Only the private multi-trial worker passes a dedicated input pipe.
+            # Its EOF (including parent exit) closes this server's own context.
+            loop = asyncio.get_running_loop()
+            fd = sys.stdin.fileno()
+            if not stat.S_ISFIFO(os.fstat(fd).st_mode):
+                raise ValueError("--exit-on-stdin-eof requires a private pipe")
+
+            def parent_ready():
+                if not os.read(fd, 1):
+                    loop.remove_reader(fd)
+                    backend.finished.set()
+
+            loop.add_reader(fd, parent_ready)
         print("OMNI_READY", HOST, args.port, "station", args.station_port, "episodes", args.episodes, flush=True)
         while not backend.finished.is_set():
             remaining = args.idle_timeout - (time.monotonic() - backend.last_activity)
@@ -259,6 +274,7 @@ def main():
     parser.add_argument("--episodes", type=int, default=1)
     parser.add_argument("--idle-timeout", type=int, default=900)
     parser.add_argument("--memory-gib", type=int, default=32)
+    parser.add_argument("--exit-on-stdin-eof", action="store_true", help=argparse.SUPPRESS)
     checks = parser.add_mutually_exclusive_group()
     checks.add_argument("--check-imports", action="store_true")
     checks.add_argument("--check-policy", action="store_true")
