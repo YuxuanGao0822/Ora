@@ -105,13 +105,17 @@ class Queue:
             return None
         if shutil.disk_usage(self.out).free < (20 << 30):
             raise RuntimeError("Less than 20 GiB available")
+        deferred = False
         for task in self.plan["jobs"]:
             job = tuple(task)
-            if job in self.seen or job in self.attempted:
+            if job in self.seen:
                 continue
             target = final(self.out, job)
             if target.exists():
                 self.seen.add(job)
+                continue
+            if job in self.attempted:
+                deferred = True
                 continue
             name = uid(job)
             lock = available_lock(self.out / "locks" / name)
@@ -127,6 +131,10 @@ class Queue:
             self.attempted.add(job)
             print(time.strftime("%F %T"), "CLAIM", name, attempt.name, flush=True)
             return (*job, attempt)
+        # Retry a trailing infrastructure failure even if the other workers have left.
+        if deferred:
+            self.attempted.clear()
+            return self.reserve()
         return None
 
     def complete(self, suite, task, seed, attempt, row):
@@ -136,12 +144,17 @@ class Queue:
         row.update(worker_gpu=self.gpu, worker_pid=os.getpid(), attempt=str(own_attempt.relative_to(self.out)),
                    queue_started=start, queue_finished=time.time(), suite_name=suite, task=task, seed=seed,
                    backend=self.plan["backend"], chunk_budget=special.get(task, base))
-        if row["status"] == "complete":
+        # Like Suite.worker, count a returned token limit as a terminal failure.
+        # Only infrastructure exceptions get additional attempts.
+        terminal = row["status"] == "complete" or row.get("termination_reason") == "token_limit"
+        if terminal:
+            if row["status"] == "error":
+                assert not row["success"]
             assert row["preset"] == "abc-sim" and row["sim_clock"] == "lockstep"
             assert row["chunks"] <= row["chunk_budget"]
         publish(own_attempt / "result.json", row)
         self.count += 1
-        if row["status"] == "complete":
+        if terminal:
             self.errors = 0
             self.seen.add(job)
             publish(final(self.out, job), row)
