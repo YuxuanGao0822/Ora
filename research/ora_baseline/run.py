@@ -155,7 +155,8 @@ def evaluate(task):
             prompt, images, budget, gold, category = m.prepare(task, doc)
             x = encode(parts_for(task, m, prompt, images), budget)
             res = e.run(x, budget)
-            res.update(m.score(task, doc, res["output"]))
+            # ConfigurableTask.process_results strips responses before invoking a task.
+            res.update(m.score(task, doc, res["output"].strip()))
             res.update(i=i, task=task, shard=shard, qid=next((doc[k] for k in ("question_id", "idx", "index", "id") if k in doc), i),
                 prompt=prompt, gold=gold, category=category, max_new_tokens=budget, n_images=len(images),
                 n_in=x["input_ids"].numel(), vision_tokens=int((x["mm_token_type_ids"] == 1).sum()),

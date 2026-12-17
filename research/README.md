@@ -45,6 +45,13 @@ Each task has a file lock, protocol metadata, ordered JSONL predictions, timing 
 
 The report checks prediction hashes, row counts and score aggregation. It computes the nine-task macro average only after all 15,923 rows are verified. CV-Bench uses source weighting, BLINK uses sample weighting and MMBench requires every rotation of an item to be correct. MMMU records its seeded fallback and the score with guesses omitted. Raw predictions allow later rescoring. The flex tasks use Ora's checked-out utilities. The other task adapters follow the [pinned LMMS implementation](https://github.com/EvolvingLMMs-Lab/lmms-eval/tree/a6f96fe9069e1054e27ebfc2863d6589987220a6/lmms_eval/tasks). This is an independent evaluation runner. Numerical and parsing differences remain possible.
 
+To verify answers against the original images and annotations, run a CPU-only replay. Each new run needs an unused output path. This also applies the pinned LMMS whitespace rule before grading, reports changed predictions, checks the prompts where available, and groups MMBench choices by their contents. Input and output directories remain separate.
+
+```bash
+CUDA_VISIBLE_DEVICES="" "$PY" -IBu "$IV/rescore.py" --out results/replay-01
+ORA_RESULTS=results/replay-01 "$PY" -IB "$IV/report.py" --out results/audit-01
+```
+
 ## Headless ABC bottle trial
 
 Use the same runtime and `PY` as above. Stage the [pinned abc-rigor source archive](https://codeload.github.com/Tonghe-Zhang/abc-rigor/tar.gz/254140d84269579b9fda112be17b36b846449931) as `sim-v1/abc.tar.gz`. The setup verifies the extracted Git tree. The two virtual environments under `sim-v1` use hashes from the upstream ABC lock. The policy environment can import the existing BF16 packages through a local .pth file. Installation uses the Tsinghua PyPI mirror with official PyPI as fallback. Provide uv on PATH or via `UV_BIN`.
