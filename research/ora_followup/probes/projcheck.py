@@ -1,12 +1,14 @@
 """Preflight the exact spatial prompt pipeline. Run with station Python under run_card.py.
 
 Only reset and capture, with no actions, policy processes, or evaluation trials.
-All real-object masks come from the same station view that rendered base_0_rgb.
+Keep the full station ID map and two replicated renders on one frozen copy.
+Only the ID pass in the second replica has no multisampling. RGB is untouched.
 Unmarked bar joints and the chain end use a separate render-only marker mask.
 """
 from __future__ import annotations
 
 import argparse
+from copy import copy
 import hashlib
 import json
 import math
@@ -33,19 +35,24 @@ def save(path, obj):
         stream.write("\n")
 
 
-def segmentation(adapter, geo):
-    """Run on the camera thread immediately after the validated policy capture."""
+def segmentation(view, model, data, geo):
+    """Capture the complete resolved segmentation with no component filtering."""
     import mujoco as mj
+    from OpenGL import GL
 
-    view = adapter.renderers[ground.H, ground.W]
-    data = adapter.snap.data
-    model = adapter.env.model
+    view._gl_context.make_current()
+    mj.mjr_setBuffer(mj.mjtFramebuffer.mjFB_OFFSCREEN.value, view._mjr_context)
+    samples = dict(requested=int(model.vis.quality.offsamples),
+                   context=int(getattr(view._mjr_context, "offSamples", -1)),
+                   sample_buffers=int(GL.glGetIntegerv(GL.GL_SAMPLE_BUFFERS)),
+                   framebuffer=int(GL.glGetIntegerv(GL.GL_SAMPLES)))
     view.update_scene(data, camera="top")
     view.enable_segmentation_rendering()
     try:
         # Use only visible native meshes. Never substitute an isolated object mask.
         seg = view.render().copy()
         assert seg.shape == (ground.H, ground.W, 2)
+        ids = {"full": seg}
         masks = {}
         for obj in geo["objects"] + geo["clues"]:
             for attr in ("geom", "target_geom"):
@@ -63,9 +70,10 @@ def segmentation(adapter, geo):
             for obj in geo["objects"]:
                 if obj["path_xyz"] is not None:
                     dot.pos[:] = obj["path_xyz"][1]
-                    masks[obj["body"] + "_end"] = _mask(view.render(), gid, mj.mjtObj.mjOBJ_GEOM)
-        adapter.gls.check()
-        return masks
+                    key = obj["body"] + "_end"
+                    ids[key] = view.render().copy()
+                    masks[key] = _mask(ids[key], gid, mj.mjtObj.mjOBJ_GEOM)
+        return masks, ids, samples
     finally:
         view.disable_segmentation_rendering()
         view.update_scene(data, camera="top")
@@ -73,6 +81,49 @@ def segmentation(adapter, geo):
 
 def _mask(seg, gid, kind):
     return (seg[:, :, 0] == gid) & (seg[:, :, 1] == int(kind))
+
+
+def render_controls(adapter, geo):
+    """Same camera, pose, visible scene, and object IDs in all three raw passes."""
+    import mujoco as mj
+    from mujoco.rendering.classic.renderer import Renderer
+
+    snap = adapter.snap
+    view = adapter.renderers[ground.H, ground.W]
+    native = adapter.cam.submit(segmentation, view, snap.model, snap.data, geo).result()
+    adapter.cam.submit(adapter.gls.check).result()
+    # On this thread create fresh renderers on a copy. Do not edit the station,
+    # its framebuffer, its native RGB, camera, light, mesh or action parameters.
+    model = copy(snap.model)
+    data = mj.MjData(model)
+    mj.mj_copyData(data, model, snap.data)
+    replicas = []
+    for samples in (native[2]["requested"], 0):
+        model.vis.quality.offsamples = samples
+        assert np.array_equal(model.cam_fovy, snap.model.cam_fovy)
+        for field in ("qpos", "cam_xpos", "cam_xmat", "geom_xpos", "geom_xmat"):
+            assert np.array_equal(getattr(data, field), getattr(snap.data, field))
+        with Renderer(model, height=ground.H, width=ground.W) as replica:
+            replicas.append(segmentation(replica, model, data, geo))
+    assert int(snap.model.vis.quality.offsamples) == native[2]["requested"]
+    return {"station": native, "replica": replicas[0], "single": replicas[1]}
+
+
+def mask_stats(mask, uv, wire_px):
+    import cv2
+    yy, xx = np.nonzero(mask)
+    centroid, err, wire_err = None, None, None
+    if xx.size:
+        centroid = [float(xx.mean() + .5), float(yy.mean() + .5)]
+        err = math.dist(uv, centroid)
+        wire_err = math.dist(wire_px, centroid)
+    count, _, stats, centers = cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)
+    components = [dict(pixels=int(stats[i, 4]), xywh=stats[i, :4].tolist(),
+                       center=(centers[i] + .5).tolist()) for i in range(1, count)]
+    assert sum(c["pixels"] for c in components) == xx.size
+    return dict(centroid=centroid, n_pixels=int(xx.size), error_px=err,
+                normalized_roundtrip_error_px=wire_err, components=components,
+                n_components=len(components), passed=err is not None and max(err, wire_err) < 5)
 
 
 def inspect(out, adapter, task, seed):
@@ -93,10 +144,24 @@ def inspect(out, adapter, task, seed):
     top = cap["images"][0]
     with (out / (stem + ".jpg")).open("xb") as stream:
         stream.write(_policy_image(top, JPEG_QUALITY))
-    masks = adapter.cam.submit(segmentation, adapter, geo).result()
-    # Save real masks and the extra render-only masks as separate named arrays.
+    controls = render_controls(adapter, geo)
+    for mode, (planes, ids, _) in controls.items():
+        with (out / (stem + "-" + mode + ".npz")).open("xb") as stream:
+            np.savez_compressed(stream, **planes, **{"ids_" + k:v for k,v in ids.items()})
+    orig, orig_ids, orig_gl = controls["station"]
+    replica, replica_ids, replica_gl = controls["replica"]
+    masks, single_ids, single_gl = controls["single"]
+    assert orig.keys() == replica.keys() == masks.keys() and orig_ids.keys() == replica_ids.keys() == single_ids.keys()
+    repeat_diff = {k:int(np.any(orig_ids[k] != replica_ids[k], axis=-1).sum()) for k in orig_ids}
+    change = {k:int(np.any(orig_ids[k] != single_ids[k], axis=-1).sum()) for k in orig_ids}
+    # A tiny number of irrelevant edge pixels can change between two renderer
+    # implementations. Require exact reproducibility on every measured ID.
+    same_samples = orig_gl == replica_gl and orig_gl["sample_buffers"] > 0 and orig_gl["framebuffer"] > 1
+    no_msaa = (single_gl["sample_buffers"] == 0 and single_gl["framebuffer"] in (0, 1)
+               and single_gl["requested"] == 0)
+    # Keep the exact station masks under the old filename for comparison.
     with (out / (stem + ".npz")).open("xb") as stream:
-        np.savez_compressed(stream, **masks)
+        np.savez_compressed(stream, **orig)
     rows = []
     canvas = Image.fromarray(top).convert("RGB")
     draw = ImageDraw.Draw(canvas)
@@ -108,21 +173,27 @@ def inspect(out, adapter, task, seed):
         uv = ground.project(geo["camera"], xyz)
         wire = [round(uv[0] * 1000 / ground.W), round(uv[1] * 1000 / ground.H)]
         wire_px = [wire[0] * ground.W / 1000, wire[1] * ground.H / 1000]
-        yy, xx = np.nonzero(masks[name])
-        centroid, err, wire_err = None, None, None
-        if xx.size:
-            centroid = [float(xx.mean() + .5), float(yy.mean() + .5)]
-            err = math.dist(uv, centroid)
-            wire_err = math.dist(wire_px, centroid)
-        passed = err is not None and max(err, wire_err) < 5
+        original = mask_stats(orig[name], uv, wire_px)
+        repeated = mask_stats(replica[name], uv, wire_px)
+        result = mask_stats(masks[name], uv, wire_px)
+        centroid = result["centroid"]
+        repeat = int(np.count_nonzero(orig[name] ^ replica[name]))
+        # No pixels are discarded, merged, relabeled or selected by proximity.
+        passed = same_samples and no_msaa and repeat == 0 and result["passed"]
         n = len(rows) + 1
         rows.append(dict(id=n, name=name, role=role, label=label, xyz=xyz, uv=uv, wire=wire,
-                         centroid=centroid, n_pixels=int(xx.size), error_px=err,
-                         normalized_roundtrip_error_px=wire_err, passed=passed))
+                         **{k:v for k,v in result.items() if k != "passed"}, passed=passed,
+                         station=original, replica=repeated, replica_xor_pixels=repeat,
+                         both_pixels=int((orig[name] & masks[name]).sum()),
+                         station_only_pixels=int((orig[name] & ~masks[name]).sum()),
+                         single_only_pixels=int((masks[name] & ~orig[name]).sum())))
         x, y = uv
         color = "#fc5045" if not passed else "#00eaf4" if role in ("cell", "start", "virtual_end") else "#ffda24"
         draw.ellipse((x - 5, y - 5, x + 5, y + 5), outline=color, width=2)
         draw.text((x + 5, y - 13), str(n), fill="white", stroke_width=1, stroke_fill="black")
+        if original["centroid"]:
+            ox, oy = original["centroid"]
+            draw.rectangle((ox-2, oy-2, ox+2, oy+2), outline="#ff7518")
         if centroid is not None:
             cx, cy = centroid
             draw.line((cx - 2, cy, cx + 2, cy), fill="#f302ae")
@@ -139,14 +210,19 @@ def inspect(out, adapter, task, seed):
                 mark(obj["body"] + "_end", obj["path_xyz"][1], "virtual_end", obj["label"])
     assert len(rows) == len(masks) and {p["name"] for p in rows} == set(masks)
     draw.text((8, 6), f"{task}  s{seed}", fill="white", stroke_width=1, stroke_fill="black")
-    draw.text((8, 428), "Yellow: object   Cyan: goal   Pink: mask center   Red: failed",
+    draw.text((8, 428), "Yellow: object  Cyan: goal  Pink: single  Orange: MSAA  Red: failed",
               fill="white", stroke_width=1, stroke_fill="black")
     with (out / (stem + ".png")).open("xb") as stream:
         canvas.save(stream, format="PNG")
     result = dict(task=task, seed=seed, points=rows, geometry=geo, image=stem + ".png",
-                  masks=stem + ".npz", initial_top=stem + ".jpg", passed=all(r["passed"] for r in rows))
+                  masks=stem + "-single.npz", initial_top=stem + ".jpg", passed=all(r["passed"] for r in rows),
+                  controls={mode:dict(masks=stem+"-"+mode+".npz", sampling=entry[2])
+                            for mode, entry in controls.items()}, replica_full_id_diff=repeat_diff,
+                  single_full_id_diff=change)
     save(out / (stem + ".json"), result)
-    print("PROJECTION", task, seed, result["passed"], [(r["name"], r["error_px"]) for r in rows], flush=True)
+    print("PROJECTION", task, seed, result["passed"], orig_gl, replica_gl, single_gl,
+          [(r["name"], r["station"]["error_px"], r["error_px"], r["replica_xor_pixels"]) for r in rows],
+          flush=True)
     return result
 
 
@@ -179,7 +255,9 @@ def main():
     assert Path(abc_sim.__file__).resolve().parents[1] == root / "sim-v1/abc-rigor"
     rng_seed = 20261220
     plan = list(zip(ground.TASKS, random.Random(rng_seed).sample(range(5), len(ground.TASKS)), strict=True))
-    save(out/"plan.json", dict(tasks=plan, seed=rng_seed, threshold_px=5, gpu=gpu, revisions=revisions))
+    save(out/"plan.json", dict(tasks=plan, seed=rng_seed, threshold_px=5, gpu=gpu, revisions=revisions,
+        rule="Retain all pixels. Reproduce station MSAA masks exactly in separate renderer. "
+             "Require every single-sample centroid error before and after wire rounding to be < 5 px."))
     opts = SimpleNamespace(task="put_plastic_bottles_in_bin", seed=0, variant="abc_crank", view=False,
                            preset="abc-sim", sim_clock="lockstep", view_port=None)
     adapter = station_server.load_adapter("abc_da", opts)
@@ -193,6 +271,10 @@ def main():
     points = [p for scene in scenes for p in scene["points"]]
     valid = len(scenes) == 4 and all(scene["passed"] for scene in scenes)
     metrics = dict(passed=valid, revisions=revisions, n_scenes=len(scenes), n_points=len(points), scenes=scenes,
+                   id_reference="single", station_mask_failures=sum(not p["station"]["passed"] for p in points),
+                   station_max_error_px=max((p["station"]["error_px"] for p in points
+                                             if p["station"]["n_pixels"]), default=None),
+                   replica_mask_xor_pixels=sum(p["replica_xor_pixels"] for p in points),
                    threshold_px=5, max_error_px=max((r["error_px"] for r in points if r["n_pixels"]), default=None),
                    max_wire_error_px=max((r["normalized_roundtrip_error_px"] for r in points if r["n_pixels"]),
                                          default=None),
