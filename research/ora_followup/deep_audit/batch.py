@@ -15,7 +15,7 @@ import traceback
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from design import (HERE, ROOT, RT, META, ALL, BASE, SUPPLEMENT, FIRST, ZERO, ABLATE, FACTOR,
                     FRESH, DISCRETE, PREGRASP, CHOICE, BAG, ROD, ROT, MIR, OFFSET, V1, PRIV, LOCK,
-                    RULE, SPLITS, REVISION, REFERENCE, REVIEW, key, suite, read, mark, path, prior, verify_host)
+                    RULE, SPLITS, REVISION, REFERENCE, REVIEW, key, suite, read, sha, mark, path, prior, verify_host)
 from validate import inspect, select, bag_reference, validate_reuse
 from lane import GPU, COMMIT, STATION, log, serial, check_head
 import lane
