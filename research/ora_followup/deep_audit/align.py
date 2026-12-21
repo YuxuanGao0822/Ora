@@ -138,6 +138,29 @@ class Micro(_Kinematics):
         self.pending = {}
         self.chunk = 0
         self.full_fk = None
+        self.frames = {}
+
+    def _frames(self, snap):
+        """Match the live and encoder grasp sites at *identical measured joints*.
+
+        The task and station have different site axes and mounting heights.
+        Offsets live in world xyz; the site basis correction multiplies on
+        the right. The last commanded knot cannot stand in for measured q.
+        """
+        poses = self._fk(np.asarray(snap["q14"], dtype=float))
+        for side, (p, r) in zip(SIDES, poses, strict=True):
+            hand = snap["arms"][side]
+            dr = np.asarray(hand["R"]).T @ r
+            shift = np.asarray(hand["xyz"]) - p
+            if side not in self.frames:
+                self.frames[side] = (shift, dr)
+            delta, basis = self.frames[side]
+            if (not np.isfinite([*shift, *dr.ravel()]).all() or
+                    np.linalg.norm(delta-shift) > 1.e-4 or np.linalg.norm(basis-dr) > 2.e-4):
+                raise ValueError("Live to encoder grasp transform is not constant")
+
+    def _measured_axes(self, snap, side):
+        return np.asarray(snap["arms"][side]["R"]) @ self.frames[side][1]
 
     def _fk(self, q):
         poses = super()._fk(q)
@@ -199,7 +222,7 @@ class Micro(_Kinematics):
         ref, _ = self._reference(name, o)
         d.update(body=name, active=True, trigger=True, reason="pregrasp", phase="pregrasp",
                  pregrasp_yaw_deg=float(np.rad2deg(yaw)), projected_place_margin_deg=room,
-                 grasp_angle_before_deg=_grasp_angle(np.asarray(snap["arms"][side]["R"]), np.asarray(o["R"])),
+                 grasp_angle_before_deg=_grasp_angle(self._measured_axes(snap, side), np.asarray(o["R"])),
                  reference=ref, measured_before=_measure(ref, o, True))
         return yaw
 
@@ -217,7 +240,8 @@ class Micro(_Kinematics):
                  descending=descending, opening=opening, phase="placement", rod=self.rod,
                  gate_steps=0, extra_chunks=0, joint_limit_clipped=False, release_allowed=False,
                  rows=[], ik=[])
-        approach = self._approach(side, snapshot, p, r, goals, seed, bounds, d)
+        origin = self.frames[side][0] if self.enabled else np.zeros(3)
+        approach = self._approach(side, snapshot, p + origin, r, goals, seed, bounds, d)
         if approach is not None:
             self.latched.pop(side, None)
             body = d["body"]
@@ -253,7 +277,7 @@ class Micro(_Kinematics):
         # The observed tool may lag the previous chunk's last commanded
         # knot. Use measured object-in-tool geometry but rate-limit from FK
         # of that last command. The policy anchor stays fixed for all rows.
-        world_to_tool = np.asarray(hand["R"]).T
+        world_to_tool = self._measured_axes(snapshot, side).T
         local_xyz = world_to_tool @ (np.asarray(o["xyz"]) - hand["xyz"])
         local_r = world_to_tool @ np.asarray(o["R"])
         translate = approach is None and ref["xy"] is not None
@@ -269,7 +293,7 @@ class Micro(_Kinematics):
             new = nom
             if translate:
                 target = nom.copy()
-                target[:2] = ref["xy"] - (rot @ local_xyz)[:2]
+                target[:2] = ref["xy"] - origin[:2] - (rot @ local_xyz)[:2]
                 if ng < grip and not d["measured_before"]["aligned"]:
                     target[2] = min(nom[2], p[2])  # delay lift only, no extra descent
                 bounded = nom + _clip(target - nom, OFFSET)
@@ -279,8 +303,8 @@ class Micro(_Kinematics):
                     # declaring the two step/offset balls incompatible.
                     new = p + _clip(nom - p, STEP)
             if approach is None:
-                before = _stats(ref, nom + native_r @ local_xyz, native_r @ local_r, o["half_xyz"], self.rod)
-                after = _stats(ref, new + rot @ local_xyz, rot @ local_r, o["half_xyz"], self.rod)
+                before = _stats(ref, nom + origin + native_r @ local_xyz, native_r @ local_r, o["half_xyz"], self.rod)
+                after = _stats(ref, new + origin + rot @ local_xyz, rot @ local_r, o["half_xyz"], self.rod)
                 gate = bool(ng < grip and not (d["measured_before"]["aligned"] and after["aligned"]))
                 g = grip if gate else float(grip + np.clip(ng - grip, -GRIP, GRIP))
             else:
@@ -325,7 +349,13 @@ class Micro(_Kinematics):
         if chunk != self.chunk:
             raise ValueError("Controller chunk and station trace differ")
         anchor = np.asarray(anchor, dtype=np.float64)
+        if self.enabled:
+            self._frames(snapshot)
         out, info = super().plan(actions, anchor, seed, previous, snapshot)
+        if self.enabled:
+            info["encoder_frames"] = {side: dict(live_minus_encoder_m=offset.tolist(),
+                                                 live_to_encoder_axes=basis.tolist())
+                                      for side, (offset, basis) in self.frames.items()}
         info.update(chunk=chunk, macro=self.macro, pregrasp=self.pregrasp, extra_chunks=0,
                     privileged=self.enabled or self.macro, joint_limit_clipped=False)
         self._original = {}
@@ -401,6 +431,6 @@ class Micro(_Kinematics):
             result["arms"][side] = dict(**d, held_after=held, dropped_during_align=lost,
                                         measured_after=_measure(d["reference"], o, self.rod))
             if d["phase"] == "pregrasp":
-                tool = np.asarray(snapshot["arms"][side]["R"])
+                tool = self._measured_axes(snapshot, side)
                 result["arms"][side]["grasp_angle_after_deg"] = _grasp_angle(tool, np.asarray(o["R"]))
         return result
