@@ -112,8 +112,26 @@ def control(p, row):
                 residuals.append(ik["angle_deg"])
                 proxy += int(step["wrist_proxy_clipped"])
                 actual += int(step["ik_wrist_stop_with_error"])
-    loss = [a["dropped_during_align"] for x in lines(p / "outcomes.jsonl") for a in x["arms"].values()
-            if a["dropped_during_align"] is not None]
+    loss, previous = [], {}
+    longest = held_gate = placed = open_allowed = aligned = 0
+    # Count arm/chunks, not releases. An authorised command need not release
+    # the object. Require continuous gating on the same arm and same object.
+    for x in lines(p / "outcomes.jsonl"):
+        streaks = {}
+        for side, a in x["arms"].items():
+            if a["dropped_during_align"] is not None:
+                loss.append(a["dropped_during_align"])
+            if not a["changed"] or a["phase"] != "placement":
+                continue
+            placed += 1
+            open_allowed += int(a["release_allowed"])
+            aligned += int(a["measured_after"]["aligned"])
+            if a["gate_steps"] and a["held_after"] and not a["release_allowed"]:
+                key = (side, a["body"])
+                held_gate += 1
+                streaks[key] = previous.get(key, 0) + 1
+                longest = max(longest, streaks[key])
+        previous = streaks
     row.update(modified=bool(edits), first_changed=edits[0] if edits else None, changes=len(edits),
                trigger_arms=triggers, pregrasp_edits=approaches, gate_steps=gate, extra_chunks=extra,
                rejected_ik=rejected, clipped_arm_chunks=clips, joint_limit_clipped=bool(clips),
@@ -121,7 +139,9 @@ def control(p, row):
                changed_rows=len(corrections), mean_xy_mm=avg(corrections), mean_abs_yaw_deg=avg(yaws),
                max_xy_mm=max(corrections, default=None), max_abs_yaw_deg=max(yaws, default=None),
                min_j6_margin_deg=min(margins, default=None), worst_ik_deg=max(residuals, default=None),
-               drop_proxy=sum(loss), drop_opportunities=len(loss))
+               drop_proxy=sum(loss), drop_opportunities=len(loss),
+               placement_edits=placed, opening_allowed_arm_chunks=open_allowed,
+               aligned_after_arm_chunks=aligned, held_gate_arm_chunks=held_gate, longest_held_gate=longest)
 
 
 def geometry(key, row, s, stimulus):
@@ -369,6 +389,7 @@ FIELDS = (
     "constraint_met","credit_met","goal_satisfied_now","num_plates_in_rack","num_upright_plates_in_rack",
     "num_mugs_hanging","ball_lost_after_hold","modified","changes","trigger_arms","pregrasp_edits",
     "gate_steps","rejected_ik","clipped_arm_chunks","joint_limit_clipped","proxy_clipped_rows",
+    "placement_edits","opening_allowed_arm_chunks","aligned_after_arm_chunks","held_gate_arm_chunks","longest_held_gate",
     "ik_wrist_stop_rows","mean_xy_mm","mean_abs_yaw_deg",
     "max_xy_mm","max_abs_yaw_deg","min_j6_margin_deg","worst_ik_deg","drop_proxy","drop_opportunities",
     "trigger_count","exposed","after_regrasp","after_grasp","after_success","after_chunks","after_turns",

@@ -20,6 +20,10 @@ from validate import inspect, select, bag_reference, validate_reuse
 from lane import GPU, COMMIT, STATION, log, serial, check_head
 import lane
 
+FRAME_OLD = "433c637060c2ed6fb8c2d6ca5c58ce814596b93f"
+FRAME_HOLD = "investigate:433c637:physical-grasp-site-vs-encoder-frame"
+FRAME_REJECTED = META / "frame-invalid"
+
 
 def publish(p,data):
     tmp = p.with_suffix(f".{time.time_ns()}.tmp")
@@ -39,14 +43,55 @@ def ready(j):
 
 def available():
     p = META/"pause"
-    return (shutil.disk_usage(RT).free > (100<<30) and not (META/"hold").exists() and
+    h = META/"hold"
+    return (shutil.disk_usage(RT).free > (100<<30) and (not h.exists() or h.read_text().strip()==FRAME_HOLD) and
             (not p.exists() or p.read_text().strip() == "retire:b8e111a51757ce4c1efdfb05167eda47f1c5f248"))
+
+
+def check_frame_repair():
+    # Existing run only. Independent same-q audit, locked interface and zero controls
+    # must all remain unchanged. The exact old hold stays effective on old workers.
+    if not (META/"hold").exists() and not FRAME_REJECTED.exists():
+        return
+    evidence = ROOT/"frame-audit-1797830238159876098"/"frame_audit.json"
+    assert sha(evidence) == "e90c3f43171f1458c21967258e567ff5e84772d4b1196e7d2cb258cbd9d19249"
+    data = read(evidence)
+    assert data["passed"] and data["zero_identical"] and data["revision"] == REVISION
+    assert all(sha(mark(tuple(x["job"]))) == x["control_sha256"] for x in data["source_manifests"])
+    assert sha(LOCK) == "83e4074ba0dc103266fc8a10f8757b4818b3ae1ddbd98348e4624694b234a38f"
+
+
+def exclude_old_frames():
+    # Called under queue.lock before each claim. An old lane may still be finishing
+    # its final trial. Its own lease protects that trial until its marker is complete.
+    if not (META/"hold").exists() and not FRAME_REJECTED.exists():
+        return
+    FRAME_REJECTED.mkdir(exist_ok=True)
+    for j in FACTOR:
+        if j[0] not in ("micro","combined"):
+            continue
+        src = mark(j)
+        dest = FRAME_REJECTED/src.name
+        if not src.exists() or dest.exists():
+            continue
+        r = read(src)
+        if r["commit"] != FRAME_OLD:
+            continue
+        assert tuple(r["job"]) == j and r["changed"] and not r.get("reuse")
+        p = Path(r["path"])
+        assert p.is_relative_to(ROOT/"attempts"/key(j))
+        assert sha(p/"summary.json")==r["summary_sha256"] and sha(p/"plans.jsonl")==r["files"]["plans.jsonl"]
+        # Move only the completion ticket. Preserve every original attempt in situ.
+        src.rename(dest)
+        log("FRAME_EXCLUDED",j,p)
 
 
 def setup():
     assert available()
     fd = verify_host()
     with serial():
+        check_frame_repair()
+        exclude_old_frames()
         if not (ROOT/"design.json").exists():
             publish(ROOT/"design.json",dict(created=time.time(), initial_commit=COMMIT, revision=REVISION,
                 first=FIRST, base=BASE, supplement=SUPPLEMENT, zero=ZERO, route_rule=RULE,
@@ -125,6 +170,7 @@ def order():
 
 def take():
     with serial():
+        exclude_old_frames()
         for j in order():
             if ready(j):
                 continue
@@ -136,10 +182,15 @@ def take():
             except BlockingIOError:
                 f.close()
                 continue
+            if ready(j):
+                f.close()
+                continue
             attempts = ROOT/"attempts"/key(j)
             attempts.mkdir(exist_ok=True)
             prev = sorted(attempts.iterdir())
-            if prev and not (prev[-1]/"failure.json").exists():
+            archived = FRAME_REJECTED/mark(j).name
+            excluded = prev and archived.exists() and Path(read(archived)["path"]).parents[3] == prev[-1]
+            if prev and not excluded and not (prev[-1]/"failure.json").exists():
                 publish(prev[-1]/"failure.json",dict(job=j,reason="orphaned attempt",time=time.time()))
             version_attempts = sum((v/"start.json").is_file() and read(v/"start.json")["commit"] == COMMIT
                                    for v in prev)
@@ -253,6 +304,8 @@ def main():
 
 
 def snapshot(fd,final=False):
+    if not final and FRAME_REJECTED.exists() and (META/f"p1-{FRAME_OLD}.audit").exists():
+        return
     if not final and not all(mark(j).exists() for j in FIRST):
         return
     stage = "final" if final else "p1" if all(mark(j).exists() for j in BASE) else "first"

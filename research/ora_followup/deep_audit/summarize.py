@@ -114,6 +114,17 @@ def package():
     csv_file(out/"resources.csv",rows)
     issues = [read(f) for f in sorted((ROOT/"attempts").glob("*/*/failure.json"))]
     audit.save(out/"isolated.json",issues)
+    excluded = []
+    for ticket in sorted((META/"frame-invalid").glob("*.json")):
+        r = read(ticket)
+        p = Path(r["path"])
+        assert all(sha(p/name) == digest for name,digest in r["files"].items())
+        assert not final or p != Path(read(META/ticket.name)["path"])
+        excluded.append(dict(job=r["job"], commit=r["commit"], path=str(p),
+                             elapsed_s=r["elapsed"], chunks=r["chunks"], changed_chunks=len(r["changed"]),
+                             ticket_sha256=sha(ticket), trace_sha256=r["trace_sha256"],
+                             reason="live grasp frame used as encoder axes", scored=False))
+    audit.save(out/"frame_excluded.json",excluded)
     result = aggregate(out)
     if final:
         assert len(physics)==70 and result["complete"] and all(read(mark(j))["match"] for j in ZERO)

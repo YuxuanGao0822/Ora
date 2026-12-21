@@ -111,6 +111,8 @@ def inspect(j,p):
         for count,line in enumerate(f,1):
             z = json.loads(line)
             assert z["chunk"] == count and z["changed"] == (z["before"] != z["sent"])
+            if a in ("micro","combined","pregrasp"):
+                assert set(z["diagnostics"]["encoder_frames"]) == {"left","right"}
             if z["changed"]:
                 changed.append(count)
                 if z["diagnostics"]["joint_limit_clipped"]:

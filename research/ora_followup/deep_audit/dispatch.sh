@@ -16,7 +16,8 @@ else
 fi
 idle=0
 errors=0
-while [[ ! -e "$o/complete.json" && ! -e "$o/control/hold" ]]; do
+while [[ ! -e "$o/complete.json" ]]; do
+    if [[ -e "$o/control/hold" && "$(cat "$o/control/hold")" != "investigate:433c637:physical-grasp-site-vs-encoder-frame" ]]; then exit 0; fi
     if [[ -e "$o/control/pause" && "$(cat "$o/control/pause")" != "retire:b8e111a51757ce4c1efdfb05167eda47f1c5f248" ]]; then exit 0; fi
     [[ "$(git -C "$ORA_REPO" rev-parse HEAD)" == "$PROBE_SHA" ]] || exit 2
     [[ ! -e followup-01/RELEASE_RESERVE && ! -e "followup-01/release-$g" ]] || exit 3
