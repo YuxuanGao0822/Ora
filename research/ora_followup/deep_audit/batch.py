@@ -1,0 +1,239 @@
+"""One lock-inheriting bounded batch; a unique attempt directory on every retry."""
+from __future__ import annotations
+import fcntl
+import json
+import os
+from pathlib import Path
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+import traceback
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from design import (HERE, ROOT, RT, META, ALL, BASE, SUPPLEMENT, FIRST, ZERO, ABLATE, FACTOR,
+                    FRESH, DISCRETE, PREGRASP, CHOICE, BAG, ROD, ROT, MIR, OFFSET, V1, PRIV, LOCK,
+                    RULE, SPLITS, REVISION, REFERENCE, REVIEW, key, suite, read, mark, path, prior, verify_host)
+from validate import inspect, select, bag_reference
+from lane import GPU, COMMIT, STATION, log, serial, check_head
+import lane
+
+
+def publish(p,data):
+    tmp = p.with_suffix(f".{time.time_ns()}.tmp")
+    with tmp.open("x") as f:
+        json.dump(data,f,ensure_ascii=False,allow_nan=False,indent=2)
+    os.link(tmp,p)
+    tmp.unlink()
+
+
+def skipped(j):
+    return META / (key(j)+".skip")
+
+
+def ready(j):
+    return mark(j).is_file() or skipped(j).is_file()
+
+
+def available():
+    return shutil.disk_usage(RT).free > (100<<30) and not (META/"pause").exists()
+
+
+def setup():
+    assert available()
+    fd = verify_host()
+    with serial():
+        if not (ROOT/"design.json").exists():
+            publish(ROOT/"design.json",dict(created=time.time(), initial_commit=COMMIT, revision=REVISION,
+                first=FIRST, base=BASE, supplement=SUPPLEMENT, zero=ZERO, route_rule=RULE,
+                contrasts=ABLATE, factorial=FACTOR, pregrasp_if_clipped=PREGRASP,
+                conditional_reset=FRESH, discrete=DISCRETE, splits=SPLITS, privileged=sorted(PRIV),
+                upstream_commit=REFERENCE, reviewed_pairs=REVIEW, jobs=ALL, free=shutil.disk_usage(RT).free))
+        assert read(ROOT/"design.json")["jobs"] == [list(j) for j in ALL]
+    return fd
+
+
+def pass_zero():
+    return all(mark(j).exists() and read(mark(j))["match"] is True for j in ZERO)
+
+
+def order():
+    # These controls are real trials, not additional samples. The geometry arms
+    # never unlock until all four full zero-correction comparisons have passed.
+    yield from FIRST
+    yield from (j for j in BASE if j not in FIRST)
+    yield from SUPPLEMENT
+    if all(mark(j).exists() for j in BASE+SUPPLEMENT):
+        yield from ZERO
+        yield from ABLATE
+    else:
+        return
+    if not all(mark(j).exists() for j in ABLATE+ZERO):
+        return
+    if not LOCK.exists():
+        publish(LOCK,select())
+    if pass_zero():
+        route = read(LOCK)["route"]
+        for j in FACTOR:
+            a,t,k = j
+            if a == "macro" and k < 5 and (route == "user" or (t == ROT and route == "prefill")):
+                if not mark(j).exists():
+                    origin = ("spatial" if route == "user" else "prefill",t,k)
+                    p = prior(origin) if route == "user" else path(origin)
+                    r = read(p/"summary.json")
+                    assert r["base_revision"] == REVISION
+                    publish(mark(j),dict(job=j,path=str(p),reuse=origin,privileged=True,
+                            commit=r["commit"],success=r["success"],chunks=r["chunks"],elapsed=0))
+                continue
+            if a == "combined" and not mark(("macro",t,k)).exists():
+                continue
+            yield j
+        rods = [("combined",ROD,k) for k in range(10)]
+        if all(mark(j).exists() for j in rods):
+            if any(read(mark(j))["clipped"] for j in rods):
+                yield from PREGRASP
+            else:
+                for j in PREGRASP:
+                    if not ready(j):
+                        publish(skipped(j),dict(reason="no executed wrist clipping on combined rod trials"))
+    for j in FRESH:
+        if ready(j):
+            continue
+        _,t,k = j
+        if t == BAG and k < 5:
+            file = META / f"bag-baseline-{k}.ref"
+            if not file.exists():
+                publish(file,bag_reference(k))
+            b = read(file)
+        else:
+            b = read(mark(("base",t,k)))
+        if not b["eligible"]:
+            publish(skipped(j),dict(reason="no observed natural stop or unmet 40% policy observation"))
+            continue
+        yield j
+    yield from DISCRETE
+
+
+def take():
+    with serial():
+        for j in order():
+            if ready(j):
+                continue
+            a,t,k = j
+            # A crash cannot turn a partial directory into a scored trial.
+            f = (META/(key(j)+".lease")).open("a")
+            try:
+                fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:
+                f.close()
+                continue
+            attempts = ROOT/"attempts"/key(j)
+            attempts.mkdir(exist_ok=True)
+            prev = sorted(attempts.iterdir())
+            if prev and not (prev[-1]/"failure.json").exists():
+                publish(prev[-1]/"failure.json",dict(job=j,reason="orphaned attempt",time=time.time()))
+            if len(prev) >= 3 or (prev and time.time()-prev[-1].stat().st_mtime < 35):
+                f.close()
+                continue
+            # Avoid flooding the queue if a new implementation path fails its first trial.
+            family = t if a == "base" else a
+            failures = list((META/"issues").glob(f"{COMMIT}-{family}-*.json"))
+            if len(failures) >= 3:
+                f.close()
+                continue
+            d = attempts/f"{time.time_ns()}-gpu{GPU}"
+            d.mkdir()
+            return j,d,f,family
+
+
+def sample_gpu(d):
+    with (d/"gpu.csv").open("a") as f:
+        subprocess.run(["nvidia-smi","-i",GPU,
+            "--query-gpu=timestamp,index,memory.used,memory.free,utilization.gpu,power.draw",
+            "--format=csv,noheader,nounits"],stdout=f,timeout=12,check=False)
+
+
+def run(j,d,fd,lease):
+    a,t,k = j
+    mode = "done_or_budget"
+    if a in ("reset","reset_diag"):
+        b = read(path(("base",t,k))/"summary.json")
+        if b["success"] and b["termination_reason"] == "task_done":
+            mode = "done"
+    env = dict(os.environ, ORA_PROBE_ARM=a, ORA_PROBE_ACTIVE=str(d/"active.json"), RESET_TRIGGER=mode)
+    with socket.socket() as one,socket.socket() as two:
+        for sock in (one,two):
+            sock.bind(("127.0.0.1",0))
+        ports = [str(x.getsockname()[1]) for x in (one,two)]
+    p = d/a/suite(t)/t/f"seed-{k:03d}"
+    cmd = [STATION,"-IBu",HERE/"trial.py","--suite",suite(t),"--task",t,"--seed",str(k),
+           "--out",d/a,"--model-port",ports[0],"--station-port",ports[1],"--stride","16"]
+    log("START", j, d.name)
+    publish(d/"start.json",dict(job=j,commit=COMMIT,gpu=GPU,time=time.time(),available=shutil.disk_usage(RT).free))
+    with (d/"worker.log").open("x") as out:
+        child = subprocess.Popen(cmd,env=env,stdin=subprocess.DEVNULL,stdout=out,stderr=subprocess.STDOUT,
+                                 pass_fds=(fd,lease.fileno()),start_new_session=True)
+        started = time.monotonic()
+        while child.poll() is None:
+            try:
+                sample_gpu(d)
+            except Exception as e:
+                log("GPU_SAMPLE",type(e).__name__)
+            try:
+                child.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                # Only an isolated process group created by this call can time out.
+                if time.monotonic()-started > 4200 and child.poll() is None:
+                    os.killpg(child.pid, signal.SIGTERM)
+                    try:
+                        child.wait(timeout=40)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(child.pid,signal.SIGKILL)
+                        child.wait()
+                    raise TimeoutError("isolated worker exceeded 70 min")
+    if child.returncode:
+        raise RuntimeError(f"trial exit={child.returncode}, see {d}/worker.log")
+    evidence = inspect(j,p)
+    assert evidence["commit"] == COMMIT
+    evidence["audit_time"] = time.time()
+    publish(mark(j),evidence)
+    log("VERIFIED", j, evidence["chunks"],evidence["success"],"prefix",evidence["match"],
+        "history",(evidence["history"] or {}).get("changed"))
+
+
+def main():
+    fd = setup()
+    log("BATCH",GPU,COMMIT)
+    for _ in range(4):
+        check_head()
+        if not available():
+            return 22
+        item = take()
+        if item is None:
+            with serial():
+                done = sum(ready(j) for j in ALL)
+                log("NO_AVAILABLE",done,len(ALL))
+                if done == len(ALL):
+                    if not (ROOT/"complete.json").exists():
+                        publish(ROOT/"complete.json",dict(time=time.time(),commit=COMMIT,
+                            verified=sum(mark(j).is_file() for j in ALL),total=done))
+                    return 0
+            return 21
+        j,d,lease,family = item
+        with lease:
+            try:
+                run(j,d,fd,lease)
+            except Exception as e:
+                traceback.print_exc()
+                issue = dict(job=j,path=str(d),time=time.time(),gpu=GPU,commit=COMMIT,
+                             reason=repr(e),trace=traceback.format_exc())
+                publish(d/"failure.json",issue)
+                publish(META/"issues"/f"{COMMIT}-{family}-{d.name}.json",issue)
+                return 20
+    return 20
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
