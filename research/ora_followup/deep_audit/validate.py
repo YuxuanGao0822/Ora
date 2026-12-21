@@ -114,7 +114,7 @@ def inspect(j,p):
                 differences[name] = next((i for i in sorted(u.keys()|v.keys()) if u.get(i) != v.get(i)),None)
             # The FOH boundary of k-1 may depend on the first knot of k.
             end = changed[0] if changed else fresh[0]["chunk"]+1 if fresh else None
-            match = (all(i is None or i > end-d for i,d in zip(differences.values(),(1,1,0,2)))
+            match = (all(i is None or i > end-d for i,d in zip(differences.values(),(1,1,int(bool(fresh)),2)))
                      if end is not None else not any(i is not None for i in differences.values()))
             if a == "zero":
                 match = match and all(base[x] == r[x] for x in audit.OUTCOME)
