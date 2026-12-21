@@ -242,6 +242,10 @@ def run(model, policy, cfg, args, out):
     source, _, _, manifest = episode_info(args.episode)
     start = time.monotonic()
     rows, counts = [], collections.Counter()
+    # Hold transformer hidden states fixed and change only head projection
+    # and categorical grouping. This diagnoses batching drift independently
+    # of GDN recurrence, attention layouts and eviction.
+    single_head = []
     forced, prefill = collections.Counter(), 0
     print("REPLAY", source["sha"], source["seed"], source["turns"], flush=True)
     with (out / "tokens.jsonl").open("x") as tokens, (out / "turns.jsonl").open("x") as turns:
@@ -273,12 +277,27 @@ def run(model, policy, cfg, args, out):
                 print("TURN", s.turn, t["kind"], len(current), "mean", metrics["mean_abs_diff"],
                       "finite", metrics.get("finite_only_mean_abs_diff"), "elapsed",
                       round(time.monotonic()-start, 2), flush=True)
+            if not args.tokenwise:
+                cursor = 0
+                for indices, records, ds in distributions(model, t, hidden, kernel, 1):
+                    rec = records[0]
+                    assert indices[0] == current[cursor]["step"]
+                    cmp = compare_many(ds, records)[0]
+                    single_head.append(dict(turn=t["turn"], step=indices[0], token=rec["token"],
+                                            channel=rec["channel"], old_entropy=rec["entropy"], **cmp))
+                    cursor += 1
+                assert cursor == len(current)
     torch.cuda.synchronize()
     assert sum(counts.values()) == source["turns"]
     assert counts["action"] == source["chunks"]
     assert counts["text"] + counts["truncated"] == source["reasoning_turns"]
     assert counts["done"] == int(source["emitted_done_252173"]) == sum(r["token"] == 252173 for r in rows)
     channels = group(rows)
+    if single_head:
+        assert len(rows) == len(single_head)
+        with (out / "single_head.jsonl").open("x") as f:
+            for row in single_head:
+                line(f, row)
     assert sum(c["token_count"] for c in channels.values()) == len(rows)
     assert all(channels[c]["token_count"] == source["channels"][c]["token_count"] for c in CHANNELS)
     result = dict(
@@ -293,9 +312,14 @@ def run(model, policy, cfg, args, out):
         peak_allocated_gib=torch.cuda.max_memory_allocated() / (1 << 30),
         peak_reserved_gib=torch.cuda.max_memory_reserved() / (1 << 30),
         channels=channels, overall=aggregates(rows),
+        teacher_with_single_head=group(single_head) if single_head else None,
+        lora_projection_sizes={name: sum(p.numel() for k,p in model.named_parameters()
+                                         if ".lora_" in k and f".{name}." in k)
+                               for name in ("linear_attn", "self_attn")},
         alignment_pass=(not args.tokenwise and all(c["pass_alignment"] for c in channels.values())),
         notes=[
             "Forward-only alignment. No backward, optimizer or weight update. grad_norm is unmeasured.",
+            "Single-head control reuses whole-turn hidden states but scores one decision at a time.",
             "Inputs, absolute M-RoPE positions and sampled prefixes from one real trajectory. ViT bypassed.",
             "Policy mask includes the final prediction even when its token is not consumed by the LM.",
             "done covers stochastic route choices plus 252173. It is not a count of episode terminations.",
