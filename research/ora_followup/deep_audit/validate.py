@@ -98,6 +98,8 @@ def inspect(j,p):
     assert all(e["token_id"] == e["token_ids"][-1] == 252173 for e in attempts)
     assert len(fresh) <= 2 and (not fresh or a in ("reset","reset_diag"))
     for e in fresh:
+        assert all(e["before"]["conv_elements"]) and all(e["before"]["recurrent_elements"])
+        assert all(e["before"]["kv_lengths"]) and not any(e["after"]["gdn_initialized"])
         assert e["old_session_released"] and not any(e["after"]["kv_lengths"])
         assert e["after"]["gdn_tensor_elements"] == 0 and e["after"]["turns"] == 0
         assert read(p/e["input_log"])["verified"]

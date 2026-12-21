@@ -147,10 +147,21 @@ def install(stock):
         linear = [x for x in layers if type(x) is LinearAttentionLayer]
         require(len(session._kv) == 8 and len(linear) == 24 and len(layers) == 32,
                 "Unexpected full-attention/GDN architecture")
+        def sizes(layer, name):
+            # Transformers 5.19.0 stores these buffers in dictionaries by
+            # state index. Inspect the actual tensors, never just vars(layer).
+            states = getattr(layer, name)
+            require(isinstance(states, dict) and len(states) == layer.number_of_states, "GDN layout")
+            return [0 if x is None else x.numel() for x in states.values()]
+        conv = [sum(sizes(layer,"conv_states")) for layer in linear]
+        recurrent = [sum(sizes(layer,"recurrent_states")) for layer in linear]
+        initialized = [any(layer.is_conv_states_initialized.values()) or
+                       any(layer.is_recurrent_states_initialized.values()) or
+                       any(layer.has_previous_state.values()) for layer in linear]
         return dict(kv_layers=len(session._kv), gdn_layers=len(linear),
-                    kv_lengths=[layer.get_seq_length() for layer in session._kv],
-                    gdn_tensor_elements=sum(x.numel() for layer in linear
-                                            for x in vars(layer).values() if torch.is_tensor(x)),
+                    kv_lengths=[int(layer.get_seq_length()) for layer in session._kv],
+                    gdn_tensor_elements=sum(conv)+sum(recurrent),
+                    conv_elements=conv, recurrent_elements=recurrent, gdn_initialized=initialized,
                     resident=session.resident_tokens, position=session.next_position,
                     turns=session.turn, seed=session.seed, tokens=dict(session.tokens))
 
@@ -282,6 +293,9 @@ def install(stock):
             text = old.diagnosis(self.task, self.original, metrics, self.job.get("colors")) if diag else ""
             require(not re.search(r"[\d{}]", text), "Diagnosis must be qualitative")
             previous = cache_status(self.session)
+            require(all(previous["kv_lengths"]) and all(previous["conv_elements"])
+                    and all(previous["recurrent_elements"]) and all(previous["gdn_initialized"]),
+                    "No confirmed populated history before reset")
             previous_id = self.session.session_id
             refs = [weakref.ref(x) for x in (self.session, self.session.cache, *self.session.cache.layers)]
             await native.close(self)
@@ -301,6 +315,7 @@ def install(stock):
             await self._open()
             current = cache_status(self.session)
             require(not any(current["kv_lengths"]) and current["gdn_tensor_elements"] == 0
+                    and not any(current["gdn_initialized"])
                     and current["turns"] == current["resident"] == current["position"] == 0
                     and not any(current["tokens"].values()) and current["seed"] == previous["seed"],
                     "New HF session is not empty")
