@@ -12,6 +12,37 @@ def trace(p):
     return audit.read_trace(p,read(p/"summary.json"))
 
 
+def validate_reuse(p,t,k,route):
+    b = path(("base",t,k))
+    x,y = trace(p),trace(b)
+    a,r = read(p/"summary.json"),read(b/"summary.json")
+    assert all(a.get(z) == r.get(z) for z in (*audit.CONFIG,"prompt","base_revision"))
+    assert all(x[z][0] == y[z][0] for z in ("rgbs","states"))
+    assert x["geometry"]["initial"] == y["geometry"]["initial"]
+    opening, = [e for e in map(json.loads,(p/"interventions.jsonl").read_bytes().splitlines())
+                if e["event"] == "intervention" and e["trigger"] == "opening"]
+    if route == "user":
+        assert opening["text"] == y["geometry"]["initial"]["prompt"]
+    else:
+        assert opening["channel"] == "assistant_prefill" and read(p/"opening_input.json")["verified"]
+    return dict(summary_sha256=sha(p/"summary.json"), trace_sha256=x["trace_sha256"])
+
+
+def exact_zero(p,b):
+    def signature(directory):
+        with (directory/"plans.jsonl").open() as rows:
+            return [audit.signed([z[k] for k in ("before","sent","anchor","seed","knots","stationary")])
+                    for z in map(json.loads,rows)]
+    def stops(directory):
+        f = directory/"interventions.jsonl"
+        if not f.exists():
+            return []
+        return [(e["chunk"],e["token_ids"],e["rejected"]) for e in map(json.loads,f.read_bytes().splitlines())
+                if e["event"] == "stop_attempt"]
+    return dict(execution=signature(p)==signature(b),text=read(p/"text_turns.json")==read(b/"text_turns.json"),
+                stop_tokens=stops(p)==stops(b))
+
+
 def arm_stats(p):
     rec = trace(p)
     geo = rec["geometry"]
@@ -95,7 +126,7 @@ def inspect(j,p):
                 nplan += 1
         assert json.loads(line)["phase"] == "terminal"
     assert nend == nplan == count
-    match, differences, history = None, {}, None
+    match, differences, history, zero = None, {}, None, None
     if a == "base":
         history = audit.history(suite(t),t,k,r)
     else:
@@ -117,7 +148,8 @@ def inspect(j,p):
             match = (all(i is None or i > end-d for i,d in zip(differences.values(),(1,1,int(bool(fresh)),2)))
                      if end is not None else not any(i is not None for i in differences.values()))
             if a == "zero":
-                match = match and all(base[x] == r[x] for x in audit.OUTCOME)
+                zero = exact_zero(p,b)
+                match = match and all(zero.values()) and all(base[x] == r[x] for x in audit.OUTCOME)
     budget_ok = bool(count >= 461 and rec["captures"].get(461,{}).get("success") is False)
     stopped = any(not e["rejected"] for e in attempts)
     eligible = bool(stopped or budget_ok)
@@ -126,7 +158,7 @@ def inspect(j,p):
                 privileged=a in PRIV, trace_sha256=rec["trace_sha256"], summary_sha256=files["summary.json"],
                 chunks=count, success=r["success"], history=history, elapsed=r["elapsed_seconds"],
                 eligible=eligible, stop=stopped, budget_unmet=budget_ok, fresh=len(fresh),
-                match=match, first_difference=differences, changed=changed, clipped=clipped,
+                match=match, first_difference=differences, zero=zero, changed=changed, clipped=clipped,
                 files=files, active_sha256=sha(p.parents[3]/"active.json"))
 
 
