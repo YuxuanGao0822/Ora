@@ -67,7 +67,7 @@ def select():
         assert {"ball_tray_joint", "ball_tray_ball_joint"} <= joints
         public = list(render.readlines(ep / "captures_public.jsonl"))
         chosen = [(k, j, r) for k, j, r in sorted(subset)
-                  if r["phase"] in ("carry", "fall", "hover") or r["labels"]["held"]][:N]
+                  if k>=4 and (r["phase"] in ("carry", "fall", "hover") or r["labels"]["held"])][:N]
         assert len(chosen) == N
         targets = []
         for k, j, r in chosen:
@@ -118,7 +118,7 @@ def main():
     render.room()
     with (OUT/f"summary-{stamp}.json").open("x") as f:
         json.dump(dict(revisions=rev, task=TASK, episodes=results, input_sha256=checksum,
-                       rule="first ten carry, fall, hover or both-handle-contact rows per seed"), f,
+                       rule="first ten carry, fall, hover or both-handle-contact rows per seed with k>=4"), f,
                   allow_nan=False)
     # Publish only after all ten histories meet the original SHA checks.
     tmp = OUT / f"selection-{stamp}.json"
