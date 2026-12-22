@@ -17,6 +17,10 @@ _spec = importlib.util.spec_from_file_location(
 _station = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_station)
 _station.P = _station.RT / "followup-09-spatial-bypass-m1"
+# The remote fork advanced its ABC pin while the M1 work was starting.
+# Verify the staged simulator against the last reproducible pre-update
+# checkout, isolated inside M1. No change to the simulator or suite files.
+_station.ROOT = _station.P / "station-pin"
 _station.SCRIPT = HERE
 TRAY = _station.TRAY
 
