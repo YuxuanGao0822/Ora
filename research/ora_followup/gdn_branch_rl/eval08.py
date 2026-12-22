@@ -33,7 +33,7 @@ REV = "88b958391af7f29bcbbd166727d104d45391b713"
 ARMS = ("Base", "A", "B")
 SIZES = {TRAY: 10, DISH: 5, MIRROR: 5}
 METRICS = ("terminal_success", "hold_complete", "table_return_with_ball")
-PROCESS = ("median_abs_dz_mm", "median_tilt")
+PROCESS = ("median_abs_dz_mm", "median_tilt", "descending_abs_dz_mm", "descending_tilt_deg")
 MODEL = SRC/"research/ora_baseline/model.json"
 OUT = P/"deliver/evidence/gdn-branch-rl"
 
@@ -205,7 +205,41 @@ def training(tag, early):
                 gate=plan["gate"], gate_sha256=sha(gate/"gate.json"), gate_update_sha256=plan["gate_hash"],
                 audit_sha256=sha(P/"audit.json"), planned_iterations=wanted, evaluated_iteration=last,
                 safety_stop=stop, metrics_sha256=hashes, options=options, specs=specs)
+    curves.update(branch_comparisons(curves["train-episodes"]))
     return meta, curves
+
+
+def branch_comparisons(rows):
+    """Cluster paired training trajectories by the original snapshot.
+
+    The policy is changing throughout. This is a descriptive audit, not a
+    test of out-of-sample policy success.
+    """
+    keys = ("iteration", "seed", "policy_seed")
+    by = {a:{tuple(r[k] for k in keys):r for r in rows if r["arm"]==a} for a in "AB"}
+    assert by["A"].keys()==by["B"].keys() and 2*len(by["A"])==len(rows)
+    metrics = ("terminal_success","reward","descent","survival","repeated_chunk_rate","chunks")
+    output = []
+    for seed in [None]+sorted({key[1] for key in by["A"]}):
+        ids = [k for k in by["A"] if seed is None or k[1]==seed]
+        out = dict(seed="all" if seed is None else seed, n=len(ids))
+        pairs = [(by["A"][k],by["B"][k]) for k in ids]
+        assert all(a["snapshot_sha256"]==b["snapshot_sha256"] and
+                   a["branch"]==b["branch"] for a,b in pairs)
+        for name in metrics:
+            values = [(a[name],b[name]) for a,b in pairs if a[name] is not None and b[name] is not None]
+            out["paired_n_"+name] = len(values)
+            for i,a in enumerate("AB"):
+                out[a+"_"+name] = st.mean(v[i] for v in values) if values else None
+            out["delta_B_A_"+name] = st.mean(y-x for x,y in values) if values else None
+        for a in "AB":
+            out[a+"_success_count"] = sum(by[a][k]["terminal_success"] for k in ids)
+            out[a+"_budget_count"] = sum(by[a][k]["reason"]=="budget" for k in ids)
+        for suffix in ("00","01","10","11"):
+            out["AB_"+suffix] = sum((a["terminal_success"],b["terminal_success"]) ==
+                                   tuple(map(int,suffix)) for a,b in pairs)
+        output.append(out)
+    return {"train-snapshot-pairs":output}
 
 
 def jobs(specs):
@@ -257,7 +291,25 @@ def tray_details(s, frames):
     assert s["table_return_with_ball"] == (touch is not None)
     assert s["median_tilt"] == median(r["tilt"] for r in view)
     assert s["median_abs_dz_mm"] == median(abs(r["dz"]) for r in view)
+    # Pre-specify a separate actual-descent measure. Use only adjacent live
+    # observations at the same controller phase, never the final drain.
+    falling = []
+    prior = None
+    for rec in frames[:-1]:
+        cur = rec["live"]
+        if not cur["hold_complete"]:
+            continue
+        if not cur["safe"]:
+            break
+        if prior is not None and cur["chunk"]==prior["chunk"]+1 and prior["z"]-cur["z"]>=.001:
+            falling.append(cur)
+        if cur["tray_table_contact"] and not cur["lifted"]:
+            break
+        prior = cur
     return dict(hold_complete=s["hold_complete"],table_return_with_ball=s["table_return_with_ball"],
+        descending_chunks=len(falling),
+        descending_abs_dz_mm=median(abs(r["dz"]) for r in falling),
+        descending_tilt_deg=median(r["tilt"] for r in falling),
         median_abs_dz_mm=s["median_abs_dz_mm"],median_tilt=s["median_tilt"],safe_window_chunks=len(view),
         first_hold_chunk=next((r["chunk"] for r in rows if r["hold_complete"]),None),
         first_unsafe_after_hold=next((r["chunk"] for r in rows if r["hold_complete"] and not r["safe"]),None),
@@ -385,7 +437,9 @@ def summarize(args):
         queue_sha256=sha(folder/"eval.json"),files=files,
         process_window="Recorded hold-complete safe samples through first safe table contact without lift. "
         "Uses live chunk measurements with the final sample replaced by the drained endpoint. "
-        "Includes hovering after hold, excludes unsafe frames. Empty windows are missing, never zero.",
+        "Includes hovering after hold, excludes unsafe frames. Separately, descending_* selects live "
+        "frames with >=1 mm height reduction from the preceding safe post-hold block, before loss or "
+        "through first placement. Empty windows are missing, never zero.",
         counting="Success uses only the settled native evaluator. Binary outcomes are counts over all seeds. "
         "Process summaries are medians across available per-episode medians in degrees and mm. "
         "Contrasts are left minus right. Exact paired binary p-values are exploratory, unadjusted. "

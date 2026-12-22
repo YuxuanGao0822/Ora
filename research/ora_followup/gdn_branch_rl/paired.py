@@ -15,7 +15,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from experiment import START, DEADLINE, RT, P, check, guard, put, read, sha, TRAY, DISH, MIRROR
+from experiment import ORIGINAL_DEADLINE, DEADLINE, RT, P, check, guard, put, read, sha, TRAY
 from queue08 import verified
 
 
@@ -50,7 +50,7 @@ def preflight(args):
                               decay_seed=3100000+100*i+j*4+k)
                          for j,s in enumerate(selected) for k in range(4)])
     return dict(sha=args.sha, gate=args.gate, levels=evidence["levels"],window_turns=verify["window_turns"],
-                train_end=DEADLINE-args.eval_reserve,eval_reserve=args.eval_reserve,
+                train_end=ORIGINAL_DEADLINE-args.eval_reserve,eval_reserve=args.eval_reserve,
                 gate_hash=sha(gate/"update/metrics.json"),projected_s=verify["projected_16_s"], schedule=schedule)
 
 

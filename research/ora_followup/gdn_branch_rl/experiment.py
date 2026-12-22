@@ -25,7 +25,12 @@ TRAY = "ball_tray_balancing"
 DISH = "load_plates_into_dish_rack"
 MIRROR = "reasoning_pnp_a_mirror_image"
 START = int((P/"start").read_text())
-DEADLINE = START+19620
+ORIGINAL_DEADLINE = START+19620
+# The initial schedule stays immutable for audit. A later invocation can
+# explicitly request enough time to finish both arms and the complete eval.
+DEADLINE = ORIGINAL_DEADLINE
+if os.environ.get("ORA08_FINISH_PAIRS") == "1":
+    DEADLINE = int(os.environ["PROBE_DEADLINE"])
 
 
 def guard():
