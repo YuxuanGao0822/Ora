@@ -5,6 +5,7 @@ history is CPU-only and compares completed held-out Base trials to 03.
 """
 from pathlib import Path
 import csv
+import json
 import os
 import sys
 import time
@@ -82,8 +83,12 @@ def compare(batch):
         assert folder.is_relative_to(THREE/"attempts") and folder.resolve()==folder
         a = read(folder/"summary.json")
         opening = read(folder/"opening_input.json")
-        archive = [r["action_tokens"] for r in lines(folder/"episode_trace.jsonl") if r["turn_type"]=="action"]
-        original = lines(folder/"policy_text.jsonl")[0]["token_ids"]
+        for name in ("episode_trace.jsonl","policy_text.jsonl"):
+            checked(folder/name,ctl["files"][name])
+        with (folder/"episode_trace.jsonl").open() as f:
+            archive = [r["action_tokens"] for r in map(json.loads,f) if r["turn_type"]=="action"]
+        with (folder/"policy_text.jsonl").open() as f:
+            original = json.loads(next(f))["token_ids"]
         d=P/"episodes"/job["id"]
         b=read(P/"done"/(job["id"]+".json"))
         loaded=read(d/"loaded.json")
