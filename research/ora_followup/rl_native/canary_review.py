@@ -122,10 +122,28 @@ def paired(eval_rows,selection):
 
 
 def audit_c(c):
+    recovery = None
+    if (c/"previous.json").exists():
+        recovery = c
+        link = read(c/"previous.json")
+        c = Path(link["path"])
+        old, new = read(c/"summary.json"), read(recovery/"summary.json")
+        assert old["sha"] == link["sha"] and old["deadline"]==new["deadline"]==link["deadline"]
+        assert old["status"]=="error" and new["iterations_done"]==0
+        assert read(c/"selection.json")==read(recovery/"selection.json")
+        for i in (1,2):
+            name=f"adapter-{i:02d}.pt"
+            assert digest(c/name)==digest(recovery/name)
     def opt(name):
         return read(c/name) if (c/name).is_file() else {}
     details = {f:opt(f+".json") for f in ("summary","trainer_exit","trainer_error","selection",
                                           "budget-cut","split_check","trainer_ready")}
+    details["source_runs"] = [str(c)]
+    if recovery:
+        details.update(recovery_summary=new,
+                       total_wall_s=new["started"]+new["seconds"]-old["started"],
+                       recovered_missing=[read(x) for x in sorted((recovery/"missing").glob("*.json"))])
+        details["source_runs"].append(str(recovery))
     curves, metrics, optim, durations = [], [], {}, []
     path = c/"trainer_progress.jsonl"
     if path.exists():
@@ -144,14 +162,23 @@ def audit_c(c):
               "policy_loss","clip_frac","mean_is_ratio","kl_to_ref","grad_norm"]
     fields.extend(f"{ch}_{k}" for ch in CH for k in ("mean_entropy","kl_to_ref","grad_norm"))
     table("iterations.csv",curves,fields)
-    for file in sorted((c/"metrics").glob("*.json")):
+    files = sorted((c/"metrics").glob("*.json"))
+    if recovery:
+        files.extend(sorted((recovery/"metrics").glob("*.json")))
+    assert len(set(f.stem for f in files))==len(files)
+    for file in files:
+        src=file.parents[1]
         data = read(file)
         assert file.stem == data["job_id"]
-        job = read(c/"done"/file.name)
+        job = read(src/"done"/file.name)
+        assert job["sha"]==read(src/"start.json")["sha"]
+        assert read(src/"queue"/file.name)==read(c/"queue"/file.name)
+        assert digest(src/"episodes"/file.stem/"think.jsonl")==data["think_sha256"]
         assert job["seed"] == data["seed"] and job["success"] == data["terminal_success"]
         assert data["task"] == job["task"] and job["policy_seed"] == data["policy_seed"]
         adapter = job["adapter_load"]
-        row = dict(**flatten(data),gpu=job["gpu"],worker=job["worker"],load_s=adapter["load_s"],
+        row = dict(**flatten(data),source_run=src.name,git_sha=job["sha"],
+                   gpu=job["gpu"],worker=job["worker"],load_s=adapter["load_s"],
                    bytes_copied=adapter["bytes_copied"],policy_pid=adapter["policy_pid"])
         assert adapter["adapter"] == data["adapter_file"]
         if adapter["bytes_copied"]:
@@ -171,6 +198,15 @@ def audit_c(c):
     table("episodes.csv",metrics,["job_id","stage","task","seed","policy_seed","iteration",
                                   "terminal_success","plan_parseable","plan_feasible","plan_optimal"])
     details["eval"] = paired([r for r in metrics if r["stage"]=="eval"],details["selection"])
+    details["unscored_eval_jobs"] = sorted({f.stem for f in (c/"queue").glob("e*.json")}
+                                           - {r["job_id"] for r in metrics})
+    details["resources"] = {}
+    for source in details["source_runs"]:
+        details["resources"][source] = {}
+        for log in sorted(Path(source).glob("pool-*/resources.jsonl")):
+            points = [json.loads(s) for s in log.read_text().splitlines()]
+            details["resources"][source][log.parent.name] = dict(peak_mib=max(x["used_mib"] for x in points),
+                   min_free_disk_bytes=min(x["disk_free"] for x in points))
     details.update(hot_load_count=len(durations),hot_load_median=statistics.median(durations) if durations else None,
                    hot_load_max=max(durations,default=None),jobs=len(metrics),replayed=len(optim),
                    train_count=sum(m["stage"]=="train" for m in metrics),
