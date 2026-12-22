@@ -584,6 +584,14 @@ def cross_fit(rows, targets):
         summarize(targets,predictions,test_fold,np.array([r["phase"]=="pre_release" for r in rows]),"pre_release_")
         near = np.array([abs(r["labels"]["cube_signed_margin_mm"])<=4. for r in rows])
         summarize(targets,predictions,test_fold,near,"margin_4mm_")
+    # These stratify the same out-of-fold predictions. No extra fitting or selection.
+    if not args.history:
+        held = np.array([r["labels"]["held"] for r in rows],dtype=bool)
+        summarize(targets,predictions,test_fold,held,"held_")
+        if args.task=="tray":
+            inside = np.array([r["labels"]["ball_inside"] for r in rows],dtype=bool)
+            summarize(targets,predictions,test_fold,inside,"inside_")
+            summarize(targets,predictions,test_fold,inside & held,"inside_held_")
 
 
 if __name__ == "__main__":
