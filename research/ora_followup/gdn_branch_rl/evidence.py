@@ -87,7 +87,7 @@ def scan(out,tag):
         m = read(P/"done"/(ep["id"]+".json"))
         fields = {k:v for k,v in ep.items() if k not in ("path","channels","trials")}
         rows.append(dict(**fields,**ep["channels"],gpu=m["gpu"],seconds=m["seconds"],restore_s=m["reset_s"],
-                         **m["parts"],repeat=m["repeated_chunk_rate"]))
+                         **{"reward_"+k:v for k,v in m["parts"].items()},repeat=m["repeated_chunk_rate"]))
     csvout(out/"branches.csv",rows)
     csvout(out/"routes.csv",[dict(id=r["id"],seed=r["seed"],**event)
                               for r in gate["episodes"] for event in r["trials"]])
