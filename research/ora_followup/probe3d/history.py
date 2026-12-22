@@ -39,14 +39,6 @@ def frame_id(chunk):
     return f"{chunk:04d}-" + ("initial" if not chunk else "start")
 
 
-def pick(choices, n):
-    if len(choices) <= n:
-        return choices
-    if n == 1:
-        return [choices[-1]]
-    return [choices[round(i*(len(choices)-1)/(n-1))] for i in range(n)]
-
-
 def episode(task, seed, subset, cap, per_seed):
     room()
     directory, = {Path(r["episode"]) for j,r in subset}
@@ -113,11 +105,11 @@ def episode(task, seed, subset, cap, per_seed):
         seq += 1
         prefix.append(dict(chunk=k, seed=seed, state=cap_row["state20"], images=frames, rgb_sha256=refs,
                            text=texts[k], action=actions[k]["action_tokens"]))
-    usable = sorted((r["chunk"],j) for j,r in subset if 2<=r["chunk"]<len(prefix))
-    selected = dict(pick([pair for pair in usable if pair[0] <= cap],per_seed))
+    usable = sorted((r["chunk"],j) for j,r in subset if 9<=r["chunk"]<=cap and r["chunk"]<len(prefix))
+    selected = dict(usable[:per_seed])
     consumed = prefix[:max(selected,default=-1)+1]
     profile = dict(seed=seed, actions=len(actions), contiguous=len(prefix), first_gap=missing,
-                   eligible_after_two_evictions=len(usable), selected_chunks=sorted(selected),
+                   eligible_after_nine_evictions=len(usable), selected_chunks=sorted(selected),
                    selected_indices=[selected[k] for k in sorted(selected)],
                    prefill_count=sum(1+len(row["text"]) for row in consumed),
                    text_tokens=sum(len(t["token_ids"]) for row in consumed for t in row["text"]))
@@ -141,7 +133,7 @@ def inventory(args):
                 per_seed=args.per_seed, max_chunk=args.max_chunk, prefix_profiles=profiles,
                 count=sum(len(p[-1]) for p in plans), rows=len(data),
                 required="strict archived JPEG SHA256 and native state20 at every prefix observation",
-                target="n-1 immediately before the recorded action, >=2 prior action evictions",
+                target="n-1 before the recorded action, first sampled decisions after >=9 action evictions",
                 history="observed text and FSQ suffixes teacher-forced tokenwise, no new action selected",
                 promptless="identical current tokens and pixels, fresh cache, zero position offset")
     out = P/f"history-inventory-{args.task}-{time.time_ns()}.json"
@@ -276,11 +268,11 @@ if __name__=="__main__":
     parser.add_argument("sha")
     parser.add_argument("task",choices=("bar","cube"))
     parser.add_argument("--inventory",action="store_true")
-    parser.add_argument("--max-chunk",type=int,default=180)
+    parser.add_argument("--max-chunk",type=int,default=1152)
     parser.add_argument("--per-seed",type=int,default=20)
     args = parser.parse_args()
     assert __debug__ and sys.flags.isolated and os.geteuid() and Path.cwd()==RT
-    assert REPO==P/"src" and P.resolve(strict=True)==P and args.max_chunk>=2 and args.per_seed>0
+    assert REPO==P/"src" and P.resolve(strict=True)==P and 9<=args.max_chunk<=1152 and args.per_seed>0
     if args.inventory:
         assert os.environ["CUDA_VISIBLE_DEVICES"]==""
         git = ["git","--no-optional-locks","-C",REPO]
