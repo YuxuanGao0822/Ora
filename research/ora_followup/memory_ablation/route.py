@@ -168,9 +168,7 @@ def timeline(seed, ep):
                 done_capture_met=at.get("success"),stop_connected_mm=at.get("connected_mm"),
                 fsq_repeats=sum(actions[k]==actions[k-1] for k in range(1,n)),
                 guard_events=sum(bool(x) for x in guard.values()))
-    def audit(row):
-        k = row["chunk"]
-        assert row["state"]==states[k] and row["rgb_sha256"]==hashes[k]
+    def motion(k):
         # start(k) sees the physical state after k-1. Only use preceding observed states.
         span = flat = quiet = None
         if k>=21:
@@ -180,7 +178,19 @@ def timeline(seed, ep):
             length = [metrics[i].get("connected_mm") for i in obs]
             if all(v is not None for v in length):
                 flat = int(max(length)==min(length))
-                quiet = int(span<=5 and flat and metrics[k].get("success") is False)
+                if type(metrics[k].get("success")) is bool:
+                    quiet = int(span<=5 and flat and metrics[k]["success"] is False)
+        return span,flat,quiet
+    moves = [motion(k) for k in range(n)]
+    candidates = [k for k,m in enumerate(moves) if m[2]==1]
+    streaks = [len(list(group)) for _,group in itertools.groupby(
+        enumerate(candidates), lambda pair:pair[1]-pair[0])]
+    info.update(quiet_assessable=sum(m[2] is not None for m in moves),quiet_count=len(candidates),
+                quiet_longest_run=max(streaks,default=0),first_quiet=candidates[0] if candidates else None)
+    def audit(row):
+        k = row["chunk"]
+        assert row["state"]==states[k] and row["rgb_sha256"]==hashes[k]
+        span,flat,quiet=moves[k] if k<n else motion(k)
         return dict(done_failed=int(fail),done_unmet_failed=info["done_unmet_failed"],
                     blocks_to_done=n-k if stop else None,actual_done_frame=int(stop and k==n),
                     last20_before_failed_done=int(fail and 0<n-k<=20),
@@ -298,6 +308,7 @@ def report(tmp,episodes,frames,stats):
         say()
         say(f"样本含真实结束帧 {n('actual_done_frame')} 个。误停终局前 20 块关联锚点 "
             f"{n('last20_before_failed_done')} 个。整局关联不能替代结束帧。"
+            f"全轨迹 {counts('quiet_assessable')} 个可判定动作前帧中，低位移候选 {counts('quiet_count')} 个。"
             f"双腕低位移且无进展的候选帧 {n('quiet')} 个，可判定 {sum(r['quiet'] is not None for r in frames)} 个。"
             "定义为此前 20 个观测间隔中每腕 XYZ 两两最大距离均 ≤5 mm、connected_mm 恒定且当前未成功。"
             "该代理量可能漏掉重复转圈，也可能包含正常原地操作。"
