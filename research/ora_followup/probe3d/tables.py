@@ -54,7 +54,7 @@ FOCUS = ("mean", "prop", "vit", "vggt3", "vggt1", "vggt_best", "fusion")
 COMP = (("vit","vggt3"), ("vit","vggt1"), ("vit","vggt_best"), ("vit","fusion"), ("vggt1","vggt3"))
 LAYERS = ("l8", "l16", "l28")
 SCOPES = {"pre_release":"预释放候选", "margin_4mm":"距边界不超过 4 mm"}
-CONDITIONS = {"held":"抓持中", "inside":"球在盘内", "inside_held":"球在盘内且握双柄"}
+CONDITIONS = {"held":"夹持或双柄接触", "inside":"球心投影在盘内", "inside_held":"投影在内且双柄接触"}
 EMPTY = "—"
 
 
@@ -256,7 +256,8 @@ class Book:
                        "杆件由二倍角正余弦还原轴向，按 180° 周期取最短角差。分类以 0.5 为阈值。"
                        "杆偏差小于 20° 为正类、至少 70° 为负类，中间角度只参加回归。"
                        "网格与挂杯分别以越界、已穿柄为正类。AUROC 和平衡准确率要求每个测试种子同时有两类，"
-                       "正类 F1 只在有正例时定义。训练只有单类时回退到该折先验。")
+                       "正类 F1 只在有正例时定义。纯负种子的误报应结合 summary.csv 的 pooled F1 查看。"
+                       "训练只有单类时回退到该折先验。")
         for task, title in TASKS.items():
             self.paragraph(f"### {title}")
             self.table(["目标","探针","n",*(ARMS[a] for a in FOCUS)],
@@ -412,7 +413,7 @@ class Book:
         self.table(["任务","目标","线性选联合 / 独立折数","MLP 选联合 / 独立折数"],rows,2)
         self.paragraph("CSV 的 scope 标注样本范围。all 表示主样本，history 表示同帧历史配对，"
                        "pre_release 和 margin_4mm 分别为预释放和 ±4 mm 切片。额外的 held、inside、inside_held "
-                       "依次表示抓持、球在盘内、球在盘内且握双柄，限核心七臂和五个主对照。task 采用 bar、cube、mug、tray。"
+                       "依次表示夹持或双柄接触、球心投影在盘内、投影在内且双柄接触，限核心七臂和五个主对照。task 采用 bar、cube、mug、tray。"
                        "arm 的 last、grid、promptless 和 history 分别为末位、网格、去提示单帧和历史末位。"
                        "vggt3 与 vggt1 分别为联合和独立，fusion3 与 fusion1 为对应固定拼接。")
         self.table(["文件","口径与关键字段"],[
@@ -437,9 +438,9 @@ class Book:
                     rows.append([title,*self.title(key),scores[0]["n_frames"],count(scores+tests),
                                  *(estimate(r) for r in scores),*(delta(r) for r in tests)])
         if rows:
-            self.start("展开抓持中、球在盘内等条件下的读出")
-            self.paragraph("拼杆、网格、挂杯的抓持表示当前活跃物体被夹住，托盘的抓持表示两柄同时被握住。"
-                           "球在盘内由当前仿真状态判定，不要求全程留在盘内。各条件均截取同一批折外预测，可重叠。"
+            self.start("展开夹持、球心投影在盘内等条件下的读出")
+            self.paragraph("拼杆、网格、挂杯用原日志的对向指夹持判据。托盘要求两柄各自接触手部几何，不能保证稳固。"
+                           "盘内只要求球心在盘局部平面的投影处于可用矩形，不检查盘球接触。各条件均截取同一批折外预测，可重叠。"
                            "表中帧数统计有效预测，n 为有效种子数。后两列为相对 ViT 网格的改善及逐种子配对 p 值。")
             self.table(["条件","目标","探针","帧数","n","本体","ViT","择优","拼接","择优改善","拼接改善"],rows,3)
             self.end()
