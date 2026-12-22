@@ -57,6 +57,12 @@ def analyze(task):
         after = np.array([mapped[r["seed"], r["chunk"], r["row"]]["arm_class"] for r in samples])
         assert set(after) == {"action", "think"}
         groups.update(A4_action=after == "action", A4_think=after == "think")
+        # A geometric label also requires choosing a particular bar. Condition
+        # on the pre-intervention physical record, not a policy prediction.
+        mode = np.array([r["labels"]["active_mode"] for r in selected])
+        assert set(mode) <= {"pinch", "two_fingers", "touch", "nearest"}
+        groups.update(pinch=mode == "pinch", nearest=mode == "nearest",
+                      contact_no_pinch=np.isin(mode, ("two_fingers", "touch")))
         targets = ("bar_lane_offset_3d",)
     else:
         phase = np.array([r["phase"] for r in selected])
@@ -90,7 +96,8 @@ def analyze(task):
                                 delta_seed_mean=by_seed.mean(), positive_seeds=int((by_seed>0).sum()),
                                 seed_ids=" ".join(map(str, subset))))
     guard()
-    with (root.parent/(task+"-support.csv")).open("x", newline="") as f:
+    filename = "bar-objects.csv" if task == "bar" else "tray-support.csv"
+    with (root.parent/filename).open("x", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(results[0]))
         w.writeheader()
         w.writerows(results)
