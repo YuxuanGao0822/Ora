@@ -28,9 +28,9 @@ META = ("id","arm","iteration","slot","seed","noise_seed","policy_seed","chunks"
 COLS = (*BOOL,*CONT)
 
 
-def save(out,name,rows):
+def save(path,rows):
     assert rows
-    with (out/name).open("x",newline="") as f:
+    with path.open("x",newline="") as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
