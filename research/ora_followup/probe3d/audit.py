@@ -22,9 +22,11 @@ def test(row):
     with (path/"episode_trace.jsonl").open("rb") as f:
         obs = [r for r in map(json.loads,f) if r["turn_type"]=="capture" and r["phase"] in ("initial","start")]
     assert [r["chunk_idx"] for r in obs]==list(range(len(obs)))
-    assert len(obs)==len(phys)==row["observations"]
+    assert len(phys)==row["chunks"]+1 and len(obs)==row["observations"]
+    # Budget exhaustion can stop before the next observation after the last action.
+    assert len(phys)-len(obs) in (0,1)
     a = np.array([r["q14"] for r in obs[1:]])
-    b = np.array([r["q14"] for r in phys])
+    b = np.array([r["q14"] for r in phys[:len(obs)]])
     true = np.abs(a-b[:-1]).max(1)
     late = np.abs(a-b[1:]).max(1)
     early = np.abs(a[1:]-b[:-2]).max(1)
