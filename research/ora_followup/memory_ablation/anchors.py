@@ -108,6 +108,7 @@ def tray_prefix(ep,seed,maximum):
 if __name__=="__main__":
     assert os.environ["CUDA_VISIBLE_DEVICES"]==""
     plans("bar")
+    sys.path.insert(0,str(HERE))
     from tray import select
     selected,episodes,checksum=select()
     total=0
