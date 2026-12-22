@@ -54,12 +54,66 @@ def preflight(args):
                 gate_hash=sha(gate/"update/metrics.json"),projected_s=verify["projected_16_s"], schedule=schedule)
 
 
+def recovery(plan):
+    """Read-only handover of the two committed steps and two sampled batches."""
+    old = P/"study1"
+    first = read(old/"design.json")
+    assert first["sha"]=="2f6646cb1e5173452f17144bb14148cc3eeaab33"
+    assert dict(first,sha=plan["sha"])==plan
+    assert (old/"finish").exists() and (P/"control/study1-stop").exists()
+    assert "EXIT_CODE=0" in (P/"logs/paired1.log").read_text()
+    last = {arm:str(old/(arm+"-01")) for arm in "AB"}
+    assert read(old/"final.json")==last
+    assert read(old/"early.json")==dict(arm="A",iteration=2,previous=last["A"])
+    assert read(old/"receipt-02.json")==dict(out=str(old/"A-02"),valid=False)
+    fail = read(old/"A-02/metrics.json")
+    assert fail["should_stop"] and fail["stop_reasons"]==["repeated_chunk_rate"]
+    assert .5 < fail["repeated_chunk_rate"] <= .92 and fail["consecutive"]["repeated_chunk_rate"]==2
+    assert not fail["optimizer_step"] and fail["adapter"] is None
+    assert not (old/"B-02").exists() and not (old/"request-03.json").exists()
+    assert all(not (old/"A-02"/f).exists() for f in ("optimizer.pt","adapter.pt"))
+    info = dict(source="study1",old_sha=first["sha"],new_sha=plan["sha"],
+                old_limit=.50,repeat_limit=.92,old_attempt=sha(old/"A-02/metrics.json"),
+                source_design=sha(old/"design.json"),previous=last,states={},batches={})
+    for n,arm in enumerate("AB"):
+        prev = Path(last[arm])
+        m = read(prev/"metrics.json")
+        assert read(old/f"receipt-{n:02d}.json")==dict(out=str(prev),valid=True)
+        assert m["arm"]==arm and m["iteration"]==1 and m["sha"]==first["sha"]
+        assert m["optimizer_step"] and not m["should_stop"] and m["behavior_sha256"] is None
+        assert sha(prev/"adapter.pt")==m["adapter_sha256"] and sha(prev/"optimizer.pt")==m["optimizer_sha256"]
+        info["states"][arm] = dict(metrics=sha(prev/"metrics.json"), adapter=m["adapter_sha256"],
+            optimizer=m["optimizer_sha256"], old=m["consecutive"], revised=dict(m["consecutive"],
+                repeated_chunk_rate=int(m["repeated_chunk_rate"]>.92)))
+        ids = []
+        for j,expected in enumerate(plan["schedule"][1]):
+            guard()
+            key=f"study1-{n+2:02d}-{j:02d}"
+            spec=read(P/"queue/study1"/f"job-{n+2:02d}-{j:02d}.json")
+            result=read(P/"done"/(key+".json"))
+            ep=P/"episodes"/key
+            assert result==read(ep/"summary.json") and result["status"]=="complete"
+            assert result["sha"]==first["sha"] and result["mode"]=="train"
+            assert spec["id"]==result["id"]==key and spec["arm"]==arm and spec["levels"]==plan["levels"]
+            assert spec["digest"]==m["adapter_sha256"]==result["adapter_sha256"]
+            assert spec["adapter"]==str(prev/"adapter.pt") and spec["horizon"]==result["horizon"]==140
+            assert all(spec[k]==v for k,v in expected.items())
+            assert all(result[k]==expected[k] for k in ("seed","policy_seed"))
+            assert result["snapshot"]==str(Path(expected["snapshot"])/"policy.pt")
+            info["batches"][key]=sha(ep/"shas.json")
+            ids.append(str(ep))
+        if arm=="A":
+            assert [e["path"] for g in fail["groups"] for e in g["episodes"]]==ids
+            assert fail["behavior_sha256"]==m["adapter_sha256"]
+    return info
+
+
 def trainer(args,root,plan):
     from update import Trainer
     t = Trainer(args.sha)
     try:
         put(root/"ready.json",dict(pid=os.getpid()))
-        for number in range(20):
+        for number in range(2 if (root/"resume.json").exists() else 0,20):
             path = root/f"request-{number:02d}.json"
             while not path.exists():
                 guard()
@@ -75,12 +129,15 @@ def trainer(args,root,plan):
 
 def coordinate(args):
     plan = preflight(args)
+    resume = recovery(plan) if args.resume_pair else None
     root, queue = P/args.tag, P/"queue"/args.tag
     end = plan["train_end"]
     assert time.time()<end
     root.mkdir()
     queue.mkdir()
     put(root/"design.json",plan)
+    if resume:
+        put(root/"resume.json",resume)
     put(queue/"config.json",dict(gpus="3456",lanes=3,until=DEADLINE,persistent=True))
     stop = P/"control"/(args.tag+"-stop")
     workers = []
@@ -110,19 +167,25 @@ def coordinate(args):
                 raise RuntimeError("Worker error or phase limit")
             time.sleep(1.)
     try:
-        publish(0)
-        publish(1)
+        if resume:
+            latest = {arm:Path(path) for arm,path in resume["previous"].items()}
+            for n,which in enumerate("AB",2):
+                parents[n] = ([f"study1-{n:02d}-{j:02d}" for j in range(16)],latest[which])
+            print("RESUMED",args.tag, resume["states"],flush=True)
+        else:
+            publish(0)
+            publish(1)
         for gpu in "3456":
             workers.append(launch(args.sha,args.tag,gpu,"experiment.py",args.tag))
         workers.append(launch(args.sha,args.tag,"1","paired.py",args.tag,args.gate,"--learner"))
-        for n in range(20):
+        for n in range(2 if resume else 0,20):
             arm = "AB"[n%2]
             if arm=="A":
                 pair_start = time.time()
                 if pair_times:
                     forecast = 1.10 * statistics.mean(pair_times[-3:]) + 45.
                     if end-pair_start < forecast:
-                        put(root/"budget.json", dict(pairs=n//2, at=pair_start, end=end,
+                        put(root/"budget.json", dict(pairs=n//2, resumed_pairs=int(bool(resume)), at=pair_start, end=end,
                             previous_pair_times=pair_times, forecast_s=forecast))
                         print("PAIRED_BUDGET_STOP",n//2,end-pair_start,forecast,flush=True)
                         break
@@ -135,6 +198,7 @@ def coordinate(args):
                 assert not result["guard"] and not result["adaptive"] and result["horizon"]==140
             dirs = [str(P/"episodes"/k) for k in items]
             request = dict(stage="train",iteration=n//2+1,arm=arm,deadline=end,window_turns=plan["window_turns"],
+                           resumed_pair=bool(resume and n in (2,3)),
                            previous=str(prev) if prev else None,groups=[dirs[j:j+4] for j in range(0,16,4)],
                            out=str(root/f"{arm}-{n//2+1:02d}"))
             put(root/f"request-{n:02d}.json",request)
@@ -163,6 +227,7 @@ if __name__ == "__main__":
     parser.add_argument("tag")
     parser.add_argument("gate")
     parser.add_argument("--learner",action="store_true")
+    parser.add_argument("--resume-pair",action="store_true")
     parser.add_argument("--eval-reserve",type=int,default=6000)
     args = parser.parse_args()
     check(args.sha)

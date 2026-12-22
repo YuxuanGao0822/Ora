@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from experiment import RT, SRC, P, DEADLINE, TRAY, DISH, MIRROR, check, guard, put, read, sha
 from gate import lines, checked, local
-from paired import preflight
+from paired import preflight, recovery
 from queue08 import queue
 
 REV = "88b958391af7f29bcbbd166727d104d45391b713"
@@ -63,7 +63,7 @@ def selection(root, n, early):
     budget = root/"budget.json"
     if budget.exists():
         b = read(budget)
-        assert early == b["pairs"] == len(b["previous_pair_times"]) and 1 <= early < n
+        assert early == b["pairs"] == len(b["previous_pair_times"])+b.get("resumed_pairs",0) and 1 <= early < n
         assert b["end"] == read(root/"design.json")["train_end"]
         assert b["end"]-b["at"] < b["forecast_s"] and not (root/"early.json").exists()
         assert b["forecast_s"] == 1.10*st.mean(b["previous_pair_times"][-3:])+45.
@@ -80,14 +80,16 @@ def selection(root, n, early):
         marker = read(root/"early.json")
         arm = marker["arm"]
         assert arm in ("A","B") and marker["iteration"] == i
-        assert marker["previous"] == str(root/f"{arm}-{early:02d}")
+        prev_root = P/"study1" if early==1 and (root/"resume.json").exists() else root
+        assert marker["previous"] == str(prev_root/f"{arm}-{early:02d}")
         src = root/f"{arm}-{i:02d}"/"metrics.json"
         m = read(src)
         assert m["arm"] == arm and m["iteration"] == i and m["should_stop"]
         reasons = m["stop_reasons"]
         assert reasons and set(reasons) <= {"kl_to_ref","repeated_chunk_rate"}
         assert all(m["consecutive"][r] >= 2 for r in reasons) and not m["optimizer_step"]
-        assert read(final) == {a:str(root/f"{a}-{early+int(a=='A' and arm=='B'):02d}") for a in "AB"}
+        assert read(final) == {a:str(root/f"{a}-{early+1:02d}" if a=="A" and arm=="B" else
+                                    prev_root/f"{a}-{early:02d}") for a in "AB"}
     else:
         # A nonfinite objective/gradient raises before the next receipt.
         # Support loss, OOM, timeouts and unrelated failures are not a waiver.
@@ -123,6 +125,9 @@ def training(tag, early):
     plan = read(root/"design.json")
     assert plan["gate"].isalnum()
     assert plan == preflight(SimpleNamespace(**plan))
+    resume = read(root/"resume.json") if (root/"resume.json").is_file() else None
+    if resume:
+        assert resume == recovery(plan)
     gate = local(P/"gate"/plan["gate"])
     assert read(gate/"update/metrics.json")["revision"] == REV
     audit = read(P/"audit.json")
@@ -141,11 +146,15 @@ def training(tag, early):
         for i in range(1,last+1):
             guard()
             j = (i-1)*2 + int(arm=="B")
-            d = local(root/f"{arm}-{i:02d}")
-            assert read(root/f"receipt-{j:02d}.json") == dict(out=str(d),valid=True)
+            update_root = P/resume["source"] if resume and i==1 else root
+            batch = resume["source"] if resume and i<=2 else tag
+            d = local(update_root/f"{arm}-{i:02d}")
+            assert read(update_root/f"receipt-{j:02d}.json") == dict(out=str(d),valid=True)
             m = read(d/"metrics.json")
             assert m["stage"] == "train" and (m["arm"],m["iteration"]) == (arm,i)
-            assert m["sha"] == plan["sha"] and m["revision"] == REV
+            assert m["sha"] == (resume["old_sha"] if resume and i==1 else plan["sha"]) and m["revision"] == REV
+            if resume and i>=2:
+                assert m["repeat_limit"]==resume["repeat_limit"]==.92
             assert not m["should_stop"] and not m["stop_reasons"] and m["behavior_sha256"] == prior
             assert m["window_turns"] == plan["window_turns"] and len(m["groups"]) == 4
             options = options or m["options"]
@@ -155,7 +164,7 @@ def training(tag, early):
             assert m["optimizer_step"] == (m["active_episodes"] > 0)
             steps += int(m["optimizer_step"])
             hashes[d.name] = sha(d/"metrics.json")
-            head = dict(arm=arm, iteration=i)
+            head = dict(arm=arm, iteration=i, update_sha=m["sha"], rollout_batch=batch)
             curves["training"].append(dict(**head, **take(m,"adapter_sha256 behavior_sha256 optimizer_step "
                 "active_episodes zero_var_group_frac binary_success mean_reward repeated_chunk_rate grad_norm "
                 "peak_gpu_gib peak_allocated_gib elapsed_s chunks turns"), **channel_metrics(m),
@@ -170,12 +179,13 @@ def training(tag, early):
                     assert 20 <= ref["seed"] <= 43 and ref["seed"] == ep["seed"] == group["seed"]
                     assert ep["snapshot"] == str(Path(ref["snapshot"])/"policy.pt")
                     assert ep["policy_seed"] == ref["policy_seed"]
-                    key = f"{tag}-{j:02d}-{4*g+k:02d}"
+                    key = f"{batch}-{j:02d}-{4*g+k:02d}"
                     assert ep["path"] == str(P/"episodes"/key)
-                    job = read(P/"queue"/tag/f"job-{j:02d}-{4*g+k:02d}.json")
+                    job = read(P/"queue"/batch/f"job-{j:02d}-{4*g+k:02d}.json")
                     assert all(job[name] == v for name,v in ref.items()) and job["arm"] == arm
                     assert job["levels"] == plan["levels"] and job["id"] == key
                     s = read(P/"done"/(key+".json"))
+                    assert s["sha"]==(resume["old_sha"] if resume and i<=2 else plan["sha"])
                     assert s["mode"] == "train" and s["status"] == "complete" and s["task"] == TRAY
                     assert not s["adaptive"] and not s["guard"] and s["horizon"] == 140
                     assert s["adapter_sha256"] == job["digest"] == prior and s["id"] == key
@@ -191,6 +201,7 @@ def training(tag, early):
         assert steps > 0
         specs[arm] = dict(adapter=m["adapter"],digest=prior)
     meta = dict(training=tag, train_sha=plan["sha"], design_sha256=sha(root/"design.json"),
+                resume_sha256=sha(root/"resume.json") if resume else None,
                 gate=plan["gate"], gate_sha256=sha(gate/"gate.json"), gate_update_sha256=plan["gate_hash"],
                 audit_sha256=sha(P/"audit.json"), planned_iterations=wanted, evaluated_iteration=last,
                 safety_stop=stop, metrics_sha256=hashes, options=options, specs=specs)

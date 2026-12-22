@@ -32,6 +32,7 @@ GIB = 1 << 30
 OPTIONS = dict(lr=5e-6, weight_decay=.01, grad_clip=1., eps=.2, tis=2., beta=.02,
                std_floor=1e-6, head_block=1, arm="gdn_only", rank=16, alpha=32)
 CHANNELS = ("think", "action", "done")
+REPEAT_LIMIT = .92
 
 
 def safe(path, exists=True):
@@ -241,7 +242,16 @@ class Trainer:
             behavior = info["adapter_sha256"]
             state = replay.load_turn(prev / "adapter.pt", behavior)
             opt.load_state_dict(replay.load_turn(prev / "optimizer.pt", info["optimizer_sha256"]))
-            consecutive = info["consecutive"]
+            consecutive = dict(info["consecutive"])
+            if req.get("resumed_pair"):
+                # One completed optimizer step per arm. Re-evaluate only this
+                # streak using the newly requested threshold. Keep KL intact.
+                assert req["iteration"] == 2 and info["iteration"] == 1
+                assert prev == P/"study1"/(req["arm"]+"-01")
+                assert info["optimizer_step"] and info["repeated_chunk_rate"] is not None
+                consecutive["repeated_chunk_rate"] = int(info["repeated_chunk_rate"] > REPEAT_LIMIT)
+            else:
+                assert info["repeat_limit"] == REPEAT_LIMIT
         else:
             assert req["iteration"] == (1 if req["stage"] == "train" else 0)
         assert state.keys() == self.named.keys()
@@ -410,7 +420,8 @@ class Trainer:
                      decay_replayed=any(e["scales"] for e in all_eps))
         reasons = []
         if train:
-            for key, limit in (("kl_to_ref", .3), ("repeated_chunk_rate", .5)):
+            result["repeat_limit"] = REPEAT_LIMIT
+            for key, limit in (("kl_to_ref", .3), ("repeated_chunk_rate", REPEAT_LIMIT)):
                 consecutive[key] = consecutive[key]+1 if (result[key] or 0.) > limit else 0
                 if consecutive[key] >= 2:
                     reasons.append(key)
