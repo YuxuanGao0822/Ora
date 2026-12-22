@@ -285,7 +285,8 @@ def worker(args):
     from physical import Station
     from policy import Policy
     queue, stop = P/"queue"/args.batch, P/"control"/(args.batch+"-stop")
-    deadline = read(queue/"config.json")["until"]
+    config = read(queue/"config.json")
+    deadline = config["until"]
     pol = Policy()
     try:
         with Station(home,fd) as station:
@@ -311,7 +312,7 @@ def worker(args):
                     print("END",key,result["reason"],result["chunks"],round(result["seconds"],1),flush=True)
                     break
                 else:
-                    if all((P/"done"/(read(item)["id"]+".json")).exists() for item in queue.glob("job-*.json")):
+                    if not config.get("persistent") and all((P/"done"/(read(item)["id"]+".json")).exists() for item in queue.glob("job-*.json")):
                         return
                     time.sleep(1.)
     finally:
