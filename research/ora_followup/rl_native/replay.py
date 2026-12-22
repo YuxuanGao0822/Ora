@@ -148,6 +148,11 @@ def forward_turn(model, s, t, next_position, *, tokenwise=False):
         hs = [forward(0, n)[-1:].clone()]
         hs.extend(forward(i, i + 1) for i in range(n, length))
         hidden = torch.cat(hs, dim=0)
+    elif t.get("canary_mode") == "split" and length - n >= 2:
+        # The first suffix decision is predicted by the last observation row.
+        # Never send a length-1 suffix to the forward-only fused recurrent kernel.
+        route = forward(0, n)[-1:].clone()
+        hidden = torch.cat((route, forward(n, length)), dim=0)
     else:
         hidden = forward(0, length)[n - 1:]
     assert hidden.shape == (len(t["steps"]), x.shape[-1])
