@@ -276,16 +276,22 @@ def short_test(model, policy, cfg, params, out):
         turn = load_turn(EPISODE / name, shas[name])
         counts.update(x["channel"] for x in turn["steps"] if x["mask"])
     rows, vectors = [], []
-    for flag in (False, True):
+    # First six turns warm both backward kernels. Keep cold and all paired
+    # measurements; require all warmed comparisons to pass original limits.
+    for flag in (False, False, True, True, False):
         model.zero_grad(set_to_none=True)
         with monitor() as mem:
             row, grad = traverse(model, policy, cfg, params, out, SHORT, counts, flag)
             vectors.append(grad.cpu())
             del grad
         rows.append(dict(**row, memory=mem))
-    metrics = comparison(*vectors)
-    passed = metrics["relative_l2"] <= RELATIVE_LIMIT and metrics["cosine"] >= COSINE_FLOOR
-    result = dict(**metrics, measurements=rows, max_relative_l2=RELATIVE_LIMIT, min_cosine=COSINE_FLOOR)
+    comparisons = {f"{i}-{j}":comparison(vectors[i],vectors[j])
+                   for i in range(len(vectors)) for j in range(i+1,len(vectors))}
+    metrics = comparisons["1-2"]
+    passed = all(m["relative_l2"] <= RELATIVE_LIMIT and m["cosine"] >= COSINE_FLOOR
+                 for pair,m in comparisons.items() if not pair.startswith("0-"))
+    result = dict(**metrics, measurements=rows, comparisons=comparisons,
+                  max_relative_l2=RELATIVE_LIMIT, min_cosine=COSINE_FLOOR)
     result["pass"] = passed
     write(out / "short.json", result)
     print("SHORT", passed, metrics, flush=True)
