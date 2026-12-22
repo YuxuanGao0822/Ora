@@ -40,6 +40,14 @@ EXPECTED = {"all_lm": 18112512, "full_attn_only": 3932160, "gdn_only": 14180352}
 now = time.monotonic
 
 
+def deterministic():
+    """Process-local SDPA backward repeatability. Still require pairwise tests."""
+    os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
+    import torch
+    torch.use_deterministic_algorithms(True, warn_only=True)
+    print("DETERMINISTIC", torch.are_deterministic_algorithms_enabled(), flush=True)
+
+
 def write(path, obj):
     with path.open("x") as f:
         print(json.dumps(obj, indent=2, allow_nan=False), file=f)
@@ -344,6 +352,7 @@ def main():
     print("STEP_B_DIR", out, flush=True)
     write(out / "run.json", info)
     try:
+        deterministic()
         import replay
         original = replay.load_turn
 
