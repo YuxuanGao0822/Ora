@@ -35,7 +35,7 @@ def digest(p):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def select():
+def select(include_exit=False):
     """Fixed chronological rule, never conditioned on predictions or accuracy."""
     path = Q / "data/tray.jsonl"
     source = json.loads((Q / "data/tray.json").read_bytes())
@@ -66,8 +66,13 @@ def select():
         joints = {obj["joint"] for obj in first["objects"].values()}
         assert {"ball_tray_joint", "ball_tray_ball_joint"} <= joints
         public = list(render.readlines(ep / "captures_public.jsonl"))
-        chosen = [(k, j, r) for k, j, r in sorted(subset)
-                  if k>=4 and (r["phase"] in ("carry", "fall", "hover") or r["labels"]["held"])][:N]
+        eligible = [(k, j, r) for k, j, r in sorted(subset)
+                    if k>=4 and (r["phase"] in ("carry", "fall", "hover") or r["labels"]["held"])]
+        chosen = eligible[:N]
+        # If the time budget covers each seed's first sampled exit, keep
+        # the same N and reserve slot ten to ensure exit coverage.
+        if include_exit and not any(r["phase"]=="fall" for _,_,r in chosen):
+            chosen[-1] = next(entry for entry in eligible[N:] if entry[2]["phase"]=="fall")
         assert len(chosen) == N
         targets = []
         for k, j, r in chosen:
@@ -86,6 +91,7 @@ def select():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("sha")
+    parser.add_argument("--include-exit",action="store_true")
     args = parser.parse_args()
     assert HERE.parents[2] == P/"src" and Path(render.__file__).resolve() == HERE.parent/"probe3d/render.py"
     # The imported module resolves globals at call time, including the cache
@@ -95,7 +101,7 @@ def main():
     dest = P / "tray.json"
     if dest.exists():
         raise FileExistsError(dest)
-    selected, plans, checksum = select()
+    selected, plans, checksum = select(args.include_exit)
     from ora.playground import station_server
 
     cfg = SimpleNamespace(task="put_plastic_bottles_in_bin", seed=0, variant="abc_crank", view=False,
@@ -118,7 +124,8 @@ def main():
     render.room()
     with (OUT/f"summary-{stamp}.json").open("x") as f:
         json.dump(dict(revisions=rev, task=TASK, episodes=results, input_sha256=checksum,
-                       rule="first ten carry, fall, hover or both-handle-contact rows per seed with k>=4"), f,
+                       rule="first ten carry, fall, hover or both-handle-contact rows per seed with k>=4",
+                       replace_last_with_first_exit_if_missing=args.include_exit), f,
                   allow_nan=False)
     # Publish only after all ten histories meet the original SHA checks.
     tmp = OUT / f"selection-{stamp}.json"
