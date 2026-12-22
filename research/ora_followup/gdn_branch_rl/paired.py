@@ -86,6 +86,7 @@ def coordinate(args):
     workers = []
     parents = {}
     latest = dict(A=None,B=None)
+    pair_times = []
     # Each cohort is released only after its own preceding optimizer receipt.
     def publish(n):
         i,arm = n//2,"AB"[n%2]
@@ -116,6 +117,15 @@ def coordinate(args):
         workers.append(launch(args.sha,args.tag,"1","paired.py",args.tag,args.gate,"--learner"))
         for n in range(20):
             arm = "AB"[n%2]
+            if arm=="A":
+                pair_start = time.time()
+                if pair_times:
+                    forecast = 1.10 * statistics.mean(pair_times[-3:]) + 45.
+                    if end-pair_start < forecast:
+                        put(root/"budget.json", dict(pairs=n//2, at=pair_start, end=end,
+                            previous_pair_times=pair_times, forecast_s=forecast))
+                        print("PAIRED_BUDGET_STOP",n//2,end-pair_start,forecast,flush=True)
+                        break
             items,prev = parents[n]
             wait_ready(lambda:all((P/"done"/(k+".json")).exists() for k in items),end)
             for j,k in enumerate(items):
@@ -134,6 +144,8 @@ def coordinate(args):
                 put(root/"early.json",dict(arm=arm,iteration=n//2+1,previous=str(prev)))
                 break
             latest[arm] = Path(request["out"])
+            if arm=="B":
+                pair_times.append(time.time()-pair_start)
             print("UPDATED",n,arm,read(latest[arm]/"metrics.json")["elapsed_s"],time.time(),flush=True)
             if n+2<20:
                 publish(n+2)
