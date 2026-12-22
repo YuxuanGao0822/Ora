@@ -406,6 +406,7 @@ def finish_episode(path, row, sha, train, table):
 
 async def station(run, out, ports, sha, deadline, fd):
     import worker
+    import websockets
     sport, mport = ports
     bg = Path("agent_ui_backgrounds/v2")
     shutil.copytree(w.SIM / "cache" / bg, Path(os.environ["ABC_SIM_CACHE_DIR"]) / bg)
@@ -506,6 +507,13 @@ async def station(run, out, ports, sha, deadline, fd):
         assert path == run / "episodes" / key and seed == spec["seed"] and task == spec["task"]
         if result.get("status") != "complete":
             w.write(path / "failed.json", result)
+            if not spec["train"] and "ConnectionClosedError" in result.get("error",""):
+                # A disconnected station is not a measured model outcome. _one
+                # drains the websocket before returning. Never score this trial.
+                w.write(run/"missing"/(key+".json"),dict(gpu=int(GPU),worker=out.name,
+                        job_id=key,sha=sha,reason=result["error"],chunks=None,success=None))
+                count += 1
+                return
             raise RuntimeError(f"Episode failed, see {path}/failed.json")
         assert result["policy_seed"] == spec["policy_seed"]
         loaded = w.read(path / "loaded.json")
@@ -518,7 +526,20 @@ async def station(run, out, ports, sha, deadline, fd):
                                                  adapter_load=loaded, completed=time.time()))
 
     args = SimpleNamespace(station_port=sport, model_port=mport, max_trials=512)
-    with patch.multiple(worker, _startup=setup, _one=trial, _observe=physical, _policy=service):
+    old_serve, old_connect = websockets.serve, websockets.connect
+
+    def serve(*args,**kw):
+        kw["ping_timeout"] = 600
+        return old_serve(*args,**kw)
+
+    def connect(*args,**kw):
+        # Avoid pausing the private station's receive queue (including
+        # keepalives) while the same client waits for a long model response.
+        kw["max_queue"] = 512
+        return old_connect(*args,**kw)
+
+    with patch.multiple(websockets, serve=serve, connect=connect), \
+            patch.multiple(worker, _startup=setup, _one=trial, _observe=physical, _policy=service):
         completed = await worker.run_worker(args, reserve, complete)
     assert completed == count
     w.write(out / "exit.json", dict(completed=completed, time=time.time()))
@@ -680,6 +701,8 @@ def supervise(run, sha, fd, deadline):
             guard()
             for d, key in list(active.items()):
                 marker = run / "done" / f"{key}.json"
+                if (run/"missing"/marker.name).exists():
+                    marker = run/"missing"/marker.name
                 if marker.is_file():
                     summary = w.read(marker)
                     assert summary["gpu"] == int(GPU) and summary["worker"] == d.name and summary["sha"] == sha

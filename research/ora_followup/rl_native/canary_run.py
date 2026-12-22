@@ -97,6 +97,10 @@ def jobs(entries, it):
     while pending:
         monitor()
         for key in pending.copy():
+            if not it and (run/"missing"/(key+".json")).exists():
+                print("MISSING",key,flush=True)
+                pending.remove(key)
+                continue
             if not (run/"done"/(key+".json")).is_file():
                 continue
             spec = info[key]
@@ -176,12 +180,52 @@ def loop():
         candidates.append(target)
     write(run/"selection.json", dict(best=best, best_reward=top if best else None, final=incumbent,
                                      evaluated=candidates, early=early))
+    evaluate(candidates)
+    return "early_stop_evaluated" if early else ("budget_cut_evaluated" if budget_cut else "complete")
+
+
+def evaluate(candidates, previous=None):
     cases = [(task, i) for i in range(5) for task in (KNAP,MIRROR,PLATES)]
     cases.extend((KNAP, i) for i in range(5,10))
     entries = [(f"e{index:02d}-{idx}",task,seed,10000+seed,weight)
                for index,(task,seed) in enumerate(cases) for idx,weight in enumerate(candidates)]
+    if previous:
+        remaining = []
+        for entry in entries:
+            key,task,i,ps,weight = entry
+            name = key+".json"
+            original = read(previous/"queue"/name)
+            assert (original["task"],original["seed"],original["policy_seed"],original["digest"]) == (task,i,ps,digests[weight])
+            if (previous/"metrics"/name).exists():
+                assert (previous/"done"/name).exists()
+                continue
+            remaining.append(entry)
+        entries = remaining
     jobs(entries, 0)
-    return "early_stop_evaluated" if early else ("budget_cut_evaluated" if budget_cut else "complete")
+
+
+def continue_eval(previous):
+    assert previous.resolve(strict=True)==previous and previous.parent==P
+    prev = read(previous/"summary.json")
+    assert prev["deadline"]==deadline and prev["gate_dirs"]==config["gate_dirs"]
+    assert prev["status"]=="error" and prev["mode"]==mode and prev["iterations_done"]==2
+    assert read(previous/"trainer_exit.json")["updates"]==2
+    selection = read(previous/"selection.json")
+    assert selection["evaluated"] == [0,2,1]
+    for i in (1,2):
+        name=f"adapter-{i:02d}.pt"
+        sig=read(previous/f"trained-{i:02d}.json")["adapter_sha256"]
+        assert digest(previous/name)==sig
+        os.link(previous/name,run/name)
+        digests[i]=sig
+    write(run/"selection.json",selection)
+    write(run/"previous.json",dict(path=str(previous),sha=prev["sha"],deadline=deadline))
+    for gpu in GPUS:
+        launch(gpu,"canary_pool.py",str(deadline))
+    wait_for([run/f"ready-{g}.json" for g in GPUS])
+    print("POOLS_READY", round(now()-started,2), flush=True)
+    evaluate(selection["evaluated"],previous)
+    return "eval_recovered" if not list((run/"missing").glob("*.json")) else "partial"
 
 
 def gate(a_dir, b_dirs):
@@ -235,6 +279,7 @@ if __name__ == "__main__":
     sha = sys.argv[1]
     assert subprocess.check_output(["git","-C",repo,"rev-parse","HEAD"],text=True).strip() == sha
     assert not subprocess.check_output(["git","-C",repo,"status","--porcelain"])
+    prior = Path(os.environ["CANARY_EVAL_FROM"]) if "CANARY_EVAL_FROM" in os.environ else None
     a_dir, *b_dirs = [Path(name) for name in sys.argv[2:]]
     assert all(x.resolve() == x and x.parent == P for x in (a_dir,*b_dirs))
     mode = gate(a_dir,b_dirs)
@@ -248,7 +293,7 @@ if __name__ == "__main__":
     assert deadline-clock["started"] == LIMIT and started < deadline <= started + LIMIT
     run = P/f"canary-c-{time.time_ns()}"
     run.mkdir()
-    for sub in ("queue","claimed","episodes","done","metrics"):
+    for sub in ("queue","claimed","episodes","done","metrics","missing"):
         (run/sub).mkdir()
     processes, history, digests = {}, [], {0:None}
     seeds = random.Random(6101).sample(list(range(21,120)),32)
@@ -272,10 +317,13 @@ if __name__ == "__main__":
             assert fresh[key] == previous[key]
         write(run/"split_check.json", dict(source=str(split),sha256=digest(split),
                 previous_sha256=digest(P/"evidence/split.json"),same_entries=True))
-        launch(1,"canary_train.py")
-        for gpu in GPUS:
-            launch(gpu,"canary_pool.py",str(deadline))
-        status = loop()
+        if prior:
+            status = continue_eval(prior)
+        else:
+            launch(1,"canary_train.py")
+            for gpu in GPUS:
+                launch(gpu,"canary_pool.py",str(deadline))
+            status = loop()
     except Deadline:
         status = "wall_limit"
         print("C_TIME_CAP", now()-started, flush=True)
