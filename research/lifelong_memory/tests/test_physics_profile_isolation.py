@@ -25,7 +25,7 @@ def check_pairs(test, c, friction):
         if targeted and friction is not None:
             expected[:2] = [friction] * 2
         if not targeted and b in bottles:
-            seen.add(c["geoms"][a]["body"])
+            seen.update((c["geoms"][a]["name"], c["geoms"][a]["body"]))
         test.assertEqual(pair["effective"], expected, pair)
     test.assertEqual(c["changed_contacts"], 0 if friction is None else c["target_contacts"])
     return seen
@@ -57,4 +57,4 @@ class ProfileTest(unittest.TestCase):
                 c = json.loads((root / name / "contacts.json").read_bytes())
                 seen = check_pairs(self, c, PROFILES[key])
                 self.assertGreater(c["target_contacts"], 0)
-                self.assertTrue({"world", "bin_container"} <= seen, seen)
+                self.assertTrue({"table_plane", "bin_container"} <= seen, seen)
