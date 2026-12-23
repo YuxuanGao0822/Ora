@@ -36,20 +36,23 @@ def _events(name, dt, normal, other, z, xyz, rot, aperture, thresholds=THRESHOLD
 
     loaded = (normal >= p["finger_normal_n"]).all(axis=-1)
     held = loaded.copy()
+    grasp_ticks = steps("grasp_s")
     for hand in held.T:
         for start, end in _runs(~hand):
             if start and end < len(hand) and (end - start) * dt <= p["bridge_s"]:
                 hand[start:end] = True
+        # Only a qualifying grasp by either arm can interrupt a fall.
+        for start, end in _runs(hand):
+            if end - start < grasp_ticks:
+                hand[start:end] = False
 
     events = []
     for a, arm in enumerate(SIDES):
-        def mark(kind, tick, **fields):
-            events.append(dict(name=name, arm=arm, kind=kind, tick=tick, **fields))
-
         for start, end in _runs(held[:, a]):
-            if end - start < steps("grasp_s"):
-                continue
-            ref = start + steps("grasp_s") - 1
+            def mark(kind, tick, **fields):
+                events.append(dict(name=name, arm=arm, kind=kind, tick=tick, grasp_tick=start, **fields))
+
+            ref = start + grasp_ticks - 1
             delta = xyz[ref:end, a] - xyz[ref, a]
             distance = np.linalg.norm(delta, axis=-1)
             trace = np.einsum("tij,ij->t", rot[ref:end, a], rot[ref, a])
@@ -69,23 +72,35 @@ def _events(name, dt, normal, other, z, xyz, rot, aperture, thresholds=THRESHOLD
                 if j - i >= steps("slip_s"):
                     mark("slip", ref + i, last_tick=ref + j - 1)
 
-            # Loss at the recording boundary is censored. Opening is observed
-            # jaw motion, not an inference about the policy's intended action.
+            # Keep opening and falling independent, including their timing relative to loss.
             if end == len(z):
+                mark("censored", end - 1, windows=["grasp_end"])
                 continue
             w = steps("opening_window_s")
             before = aperture[max(start, end - w):end, a].min()
-            opened = aperture[end:end + w, a].max() - before
-            if opened >= p["opening_m"]:
-                mark("release", end, opening_m=float(opened))
-                continue
-            # Stop at the next bilateral grasp by either hand (including a transfer).
+            opening = aperture[end:end + w, a] - before
+            opened = np.flatnonzero(opening >= p["opening_m"])
+            incomplete = []
+            if opened.size:
+                tick = end + int(opened[0])
+                mark("release", end, opening_m=float(opening.max()), opening_tick=tick)
+                mark("opening", tick, loss_tick=end)
+            elif len(opening) < w:
+                incomplete.append("opening")
+
             stop = end + steps("drop_window_s")
             falling = (z[end - 1] - z[end:stop] >= p["drop_m"])
             free = ~np.maximum.accumulate(held[end:stop].any(axis=-1))
             fall = np.flatnonzero(free & falling)
             if fall.size:
-                mark("drop", end, fall_tick=end + int(fall[0]))
+                tick = end + int(fall[0])
+                if not opened.size and len(opening) == w:
+                    mark("drop", end, fall_tick=tick)
+                mark("fall", tick, loss_tick=end)
+            elif stop > len(z) and free[-1]:
+                incomplete.append("fall")
+            if incomplete:
+                mark("censored", end, windows=incomplete)
     return events
 
 
@@ -198,6 +213,7 @@ class Diagnostics:
                 drift_deg=max((e.get("drift_deg", 0.) for e in spans), default=0.),
                 stable_lift="stable_lift" in kinds, slip="slip" in kinds,
                 drop="drop" in kinds, release="release" in kinds,
+                fall="fall" in kinds, opening="opening" in kinds, censored="censored" in kinds,
                 final_placement=bool(placement[name]),
             ))
 

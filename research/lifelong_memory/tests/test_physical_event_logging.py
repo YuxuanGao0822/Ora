@@ -104,12 +104,41 @@ class EventTest(unittest.TestCase):
         self.xyz[40:70, 0, 0] = .02
         events = self.events()
         self.assertEqual([(e["kind"], e["tick"]) for e in events],
-                         [("grasp", 5), ("stable_lift", 20), ("slip", 40), ("drop", 70)])
+                         [("grasp", 5), ("stable_lift", 20), ("slip", 40), ("drop", 70), ("fall", 80)])
         self.assertEqual(events[0]["drift_m"], .02)
-        self.assertEqual(events[-1]["fall_tick"], 80)
+        self.assertEqual(events[-2]["fall_tick"], 80)
         self.aperture[71:, 0] = .01
         self.assertEqual([e["kind"] for e in self.events()],
-                         ["grasp", "stable_lift", "slip", "release"])
+                         ["grasp", "stable_lift", "slip", "release", "opening", "fall"])
+
+    def test_fall_before_opening(self):
+        self.z[72:] = 0
+        self.aperture[73:, 0] = .01
+        events = {e["kind"]: e for e in self.events()}
+        self.assertEqual(events["fall"]["tick"], 72)
+        self.assertEqual(events["opening"]["tick"], 73)
+        self.assertEqual(events["release"]["tick"], 70)
+        self.assertNotIn("drop", events)
+
+    def test_only_qualified_regrasp_or_transfer_stops_fall(self):
+        for arm in range(2):
+            with self.subTest(arm=arm):
+                self.normal[74:86] = 0
+                self.normal[74, arm] = 1
+                self.assertIn("drop", [e["kind"] for e in self.events()])
+                self.normal[74:86, arm] = 1
+                self.assertNotIn("fall", [e["kind"] for e in self.events()])
+
+    def test_incomplete_followup(self):
+        self.normal[70:118, 0] = 1
+        self.z[80:119] = .06
+        events = {e["kind"]: e for e in self.events()}
+        self.assertIn("fall", events)
+        self.assertNotIn("drop", events)
+        self.assertEqual(events["censored"]["windows"], ["opening"])
+        self.normal[110:, 0] = 0
+        self.z[119] = .06
+        self.assertEqual(self.events()[-1]["windows"], ["fall"])
 
     def test_separate_hands_handoff_and_regrasp(self):
         self.normal[5:70, 0, 1] = 0
@@ -120,8 +149,10 @@ class EventTest(unittest.TestCase):
         self.normal[97:, 0] = 1
         self.xyz[97:, 0, 1] = .1
         self.other[20:80] = True
-        self.assertEqual([(e["kind"], e["arm"]) for e in self.events()],
-                         [("grasp", "left"), ("grasp", "left"), ("grasp", "right")])
+        events = self.events()
+        self.assertEqual([(e["kind"], e["arm"]) for e in events],
+                         [("grasp", "left"), ("grasp", "left"), ("censored", "left"), ("grasp", "right")])
+        self.assertEqual(events[2]["windows"], ["grasp_end"])
 
 
 if __name__ == "__main__":
