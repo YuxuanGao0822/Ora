@@ -40,10 +40,10 @@ def make_env(seed):
     return env
 
 
-def replay(seed, commands, friction, out):
+def replay(seed, commands, friction, out, rebuild_only=False):
     env = make_env(seed)
     try:
-        intervention = FingerBottle(env, friction)
+        intervention = FingerBottle(env, friction, rebuild_only=rebuild_only)
         diag = Diagnostics(env.model, env.data)
         qvel = [env.data.qvel.copy()]
         for q in commands:
@@ -66,7 +66,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("source", type=Path, help="Original successful four-bottle MCAP")
     p.add_argument("out", type=Path)
-    p.add_argument("--friction", type=float)
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--friction", type=float)
+    mode.add_argument("--rebuild-only", action="store_true")
     p.add_argument("--ticks", type=int)
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=False)
@@ -75,7 +77,7 @@ def main():
         raise ValueError("Expected a successful four-bottle episode")
     times, q = read_commands(a.source)
     np.testing.assert_allclose(times, (np.arange(len(times)) + 1) * .002, atol=1e-9, rtol=0)
-    report = replay(task["seed"], q[:a.ticks], a.friction, a.out)
+    report = replay(task["seed"], q[:a.ticks], a.friction, a.out, a.rebuild_only)
     report["source"] = str(a.source)
     # The native recorder saves a subset of qpos. Validate the unmodified tape
     # at those exact simulation ticks before attributing any treatment effects.
