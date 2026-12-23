@@ -21,7 +21,7 @@ from research.ora_followup.rl_native.adapters import load_model
 from research.ora_sim.hf_session import HFSession
 from serving.sglang.serve import SglangSession, canonical_groundings
 
-from .protocol import CAMERAS, instructions, parse
+from .protocol import CAMERAS, instructions, operator_prompt, parse
 from .tools import run_python, zoom
 
 
@@ -40,9 +40,19 @@ def literal(text):
 
 
 class ChatHF(HFSession):
-    """Retain the full reply, including parts hidden by the streaming UI."""
+    """Stop at an emitted XML boundary before the model guesses the tool result."""
+
+    def _sample(self, logits, ids, rule, *, chat, guard):
+        if chat and ids and self.direct:
+            tail = self.tokenizer.decode(ids[-12:], skip_special_tokens=False).rstrip()
+            if tail.endswith(("</tool:python>", "</tool:zoom>", "</plan>", "</fold>", "<done/>")):
+                self.tag_stop = True
+                return self.protocol.stop_token_id, False
+        return super()._sample(logits, ids, rule, chat=chat, guard=guard)
 
     async def generate(self, *args, **kwargs):
+        self.tag_stop = False
+        self.direct = kwargs.get("force") != self.protocol.think_token_id
         result = await super().generate(*args, **kwargs)
         self.kind, self.ids, _ = result
         return result
@@ -70,6 +80,8 @@ class FrozenOra:
         cls = ChatHF if chat else HFSession
         stream.session = cls(self.engine, self.session_cfg, p.protocol, None,
                              (p.terminal_id, p.terminal_b_id), stream.session.session_id, seed)
+        if chat:
+            stream.session.tokenizer = p.tokenizer
         await stream._open()
         try:
             yield stream
@@ -90,16 +102,18 @@ async def motor_step(stream, obs):
             return action
 
 
-async def ask(stream, text, obs, attachment, sampling):
+async def ask(stream, text, obs, attachment, sampling, *, enable_thinking=False):
     if obs is not None:
         obs = replace(obs, **sampling)
-    chat = StreamingChat(text, obs, attachment, **(sampling if obs is None else {}))
+    chat = StreamingChat(text, obs, attachment, enable_thinking=enable_thinking,
+                         **(sampling if obs is None else {}))
     async for _ in stream.infer_chat(chat):
         pass
     hf = stream.session
     raw = stream.backend.policy.tokenizer.decode(hf.ids, skip_special_tokens=False,
                                                  clean_up_tokenization_spaces=False)
     return dict(request=text, response=raw, **parse(raw), truncated=hf.kind == "truncated",
+                enable_thinking=enable_thinking, tag_stop=hf.tag_stop, response_ids=hf.ids,
                 tokens_in=hf.tokens["turn_in"], tokens_out=hf.tokens["turn_out"],
                 resident=hf.resident_tokens, executed=False, error=False, result=None)
 
@@ -135,7 +149,7 @@ async def cognition(model, job, folder: Path, prompt, obs, jpegs, chunk, trigger
         images[camera] = str(path)
     turns = []
     request, attachment = instructions(stage, left), None
-    async with model.session(prompt, seed, chat=True) as stream:
+    async with model.session(operator_prompt(prompt), seed, chat=True) as stream:
         while True:
             t0 = perf_counter()
             request = literal(request)
@@ -155,7 +169,6 @@ async def cognition(model, job, folder: Path, prompt, obs, jpegs, chunk, trigger
         rendered_prompt = stream.prompt
     expected = ("plan",) if stage == "opening" else ("done", "fold")
     valid = kind in expected and turn["valid"] and not turn["truncated"]
-    clean = valid and not any(t["error"] for t in turns)
     value = turn["value"] if valid else None
     if stage == "opening" and kind == "invalid" and not turn["truncated"]:
         # Untagged, finished prose can guide execution, but cannot train the tag protocol.
@@ -163,5 +176,5 @@ async def cognition(model, job, folder: Path, prompt, obs, jpegs, chunk, trigger
         thought, _, reply = prose.partition("</think>")
         value = (reply.strip() or thought.strip())[:800]
     return dict(stage=stage, trigger=trigger, chunk=chunk, seed=seed, prompt=rendered_prompt,
-                images=images, state=obs.state.tolist(), turns=turns, clean=clean, tokens=tokens,
+                images=images, state=obs.state.tolist(), turns=turns, clean=valid, tokens=tokens,
                 kind=kind if valid else "invalid", value=value, elapsed_s=perf_counter() - start)

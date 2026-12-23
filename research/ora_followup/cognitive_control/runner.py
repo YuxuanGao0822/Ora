@@ -68,14 +68,15 @@ async def episode(job, folder, station, model, *, stall_chunks=120):
     import numpy as np
     from research.ora_followup.cognitive_control.session import cognition, literal, motor_step, observe
 
-    started = perf_counter()
+    reset = perf_counter()
     task, images, state = station.reset(job["seed"], job["task"])
+    started = perf_counter()  # Suite.trial starts after reset and initial camera capture
     obs = observe(images, state)
     rounds, legs = [], []
     chunks = folds = 0
     anchor = plan = None
     prompt = task
-    cognitive_s = 0.
+    cognitive_s = fold_s = 0.
 
     async def think(trigger):
         row = await cognition(model, job, folder, prompt, obs, images, chunks, trigger, len(rounds))
@@ -93,12 +94,23 @@ async def episode(job, folder, station, model, *, stall_chunks=120):
     while True:
         # Only positions of the two measured end effectors, in metres.
         reference, moved = obs.state.reshape(2, 10)[:, :3], chunks
-        start_chunk = chunks
+        start_chunk, leg_start = chunks, perf_counter()
+        first_response_s = None
         async with model.session(prompt, job["policy_seed"]) as stream:
             if folds:
-                cognitive_s += perf_counter() - restart
+                overhead = perf_counter() - restart
+                cognitive_s += overhead
+                fold_s += overhead
             while chunks < job["budget"]:
-                action = await motor_step(stream, obs)
+                try:
+                    action = await motor_step(stream, obs)
+                except RuntimeError as exc:
+                    if not str(exc).startswith("context budget exhausted"):
+                        raise
+                    trigger = "token_limit"
+                    break
+                if first_response_s is None:
+                    first_response_s = perf_counter() - leg_start
                 if action is None:
                     trigger = "done"
                     break
@@ -118,13 +130,15 @@ async def episode(job, folder, station, model, *, stall_chunks=120):
                 trigger = "budget"
             t0 = perf_counter()
             legs.append(dict(start=start_chunk, end=chunks, prompt=stream.prompt, trigger=trigger,
+                             first_response_s=first_response_s,
                              tokens=stream.session.tokens.copy(), turns=stream.turns))
-        if job["arm"] == "Base" or trigger == "budget":
+        if job["arm"] == "Base" or trigger in ("budget", "token_limit"):
             reason = trigger
             break
         # The previous motor session is closed, including any unfinished done turn.
         check = await think(trigger)
-        cognitive_s += perf_counter() - t0
+        check_s = perf_counter() - t0
+        cognitive_s += check_s
         if check["kind"] == "done":
             reason = "done"
             anchor = dict(chunk=chunks, trigger=trigger, round=len(rounds)-1, turn=len(check["turns"])-1)
@@ -136,15 +150,19 @@ async def episode(job, folder, station, model, *, stall_chunks=120):
             reason = "fold_limit"
             break
         restart = perf_counter()
+        fold_s += check_s
         folds += 1
         prompt = f"{task}\n[Folded Progress State]\n{literal(check['value'])}"
 
     score = station.score()
+    score["scene_success"] = score["success"]
+    if reason == "token_limit":
+        score["success"] = False
     calls = [t for r in rounds for t in r["turns"] if t["executed"]]
     result = dict(**job, **score, prompt=task, plan=plan, reason=reason, chunks=chunks, legs=legs,
                   rounds=rounds, folds=folds, done_anchor=anchor,
                   clean=bool(rounds) and all(r["clean"] for r in rounds),
-                  elapsed_s=perf_counter()-started, cognitive_s=cognitive_s,
+                  reset_s=started-reset, elapsed_s=perf_counter()-started, cognitive_s=cognitive_s, fold_s=fold_s,
                   tool_s=sum(t["tool_s"] for t in calls),
                   zoom=sum(t["kind"] == "zoom" for t in calls),
                   python=sum(t["kind"] == "python" for t in calls))
@@ -195,7 +213,7 @@ async def smoke(work, station, model):
 async def worker(sha, slot, test=False):
     work = ROOT / ("smoke" if test else "workers") / slot
     prepare(work)
-    from research.ora_followup.cognitive_control.session import FrozenOra
+    from research.ora_followup.cognitive_control.session import FrozenOra, ask, observe
     from research.ora_followup.cognitive_control.station import Station
 
     station = Station("v1", work)
@@ -205,6 +223,12 @@ async def worker(sha, slot, test=False):
         if test:
             await smoke(work, station, model)
         else:
+            # Exclude one-off kernel compilation from the first randomized arm.
+            _, images, state = station.reset(0, GUARDS[1])
+            async with model.session("", 0, chat=True) as stream:
+                await ask(stream, "Name a color in one word.", observe(images, state), None, {})
+            station.score()
+            print("WARM", slot, time())
             for job, folder in claim_jobs(ROOT):
                 print("START", job["id"], time())
                 row = await episode(job, folder, station, model)

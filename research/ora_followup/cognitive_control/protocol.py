@@ -7,10 +7,10 @@ import re
 
 CAMERAS = ("base_0_rgb", "left_wrist_0_rgb", "right_wrist_0_rgb")
 
-_OPENING = "Inspect the current views. Give a concise, concrete robot plan in <plan>...</plan>."
+_OPENING = "Inspect the current views. Give one short plaintext robot plan in <plan>...</plan>."
 _CHECK = (
-    "Check the current views against every task requirement. Reply <done/> only if complete. "
-    "Otherwise describe visible progress, what is wrong or missing, and the next action in "
+    "Check the current views against every task requirement. Reply <done/> only if visibly complete. "
+    "Otherwise give one short sentence per field using these exact labels: "
     "<fold>Completed: ... | Remaining/Error: ... | Next: ...</fold>."
 )
 _TOOLS = (
@@ -24,8 +24,18 @@ _TOOLS = (
 
 def instructions(stage: str, tools_left: int) -> str:
     goal = {"opening": _OPENING, "check": _CHECK}[stage]
-    tools = f" {_TOOLS} Calls left: {tools_left}." if tools_left else ""
-    return f"{goal}{tools} Output exactly one tag, without markdown or commentary."
+    tools = (f" {_TOOLS} Calls left: {tools_left}. Use Python to check nontrivial calculations; "
+             "zoom if visual details are unclear.") if tools_left else ""
+    choices = "<tool:python> or <tool:zoom> or " if tools_left else ""
+    choices += "<plan>" if stage == "opening" else "<fold>Completed: or <done/>"
+    return f"{goal}{tools}\nReturn ONE XML command. Begin with {choices}."
+
+
+def operator_prompt(task: str) -> str:
+    return ("You are a visual planning assistant. You can send exactly one XML command per message "
+            "to a robot controller. No other text is understood.\n"
+            "The three images in order are base_0_rgb, left_wrist_0_rgb, right_wrist_0_rgb.\n"
+            f"Robot task: {task}")
 
 
 _TAG = re.compile(r"<(?:tool:(zoom|python)|(plan|fold|done))(?=[\s/>]|$)")

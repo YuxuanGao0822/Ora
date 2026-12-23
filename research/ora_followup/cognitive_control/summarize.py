@@ -51,7 +51,7 @@ def metrics(task, arm, rows):
     m["false_stop_rate"] = m["false_stops"] / len(rows)
     m["false_given_stop"] = m["false_stops"] / m["stops"] if m["stops"] else None
     m["failed_before_budget"] = sum(not r["success"] and r["chunks"] < r["budget"] for r in rows)
-    for key in ("elapsed_s", "cognitive_s", "chunks", "zoom", "python", "folds",
+    for key in ("elapsed_s", "reset_s", "cognitive_s", "fold_s", "tool_s", "chunks", "zoom", "python", "folds",
                 "tokens_in", "tokens_out", "chat_in", "chat_out"):
         m["mean_" + key] = fmean(r[key] for r in rows)
     m["seconds_per_seed"] = sum(r["elapsed_s"] for r in rows) / m["seeds"]
@@ -164,8 +164,8 @@ def summarize(root: Path):
     rows.sort(key=itemgetter("task", "seed", "arm", "sample"))
     kept = harvest(root, rows)
     exported = {r["id"] for r in kept}
-    fields = ("id suite task arm seed sample policy_seed text_T top_k budget sha success reason chunks "
-              "elapsed_s cognitive_s zoom python folds tokens_in tokens_out chat_in chat_out clean").split()
+    fields = ("id suite task arm seed sample policy_seed text_T top_k budget sha slot success reason chunks "
+              "elapsed_s reset_s cognitive_s tool_s fold_s zoom python folds tokens_in tokens_out chat_in chat_out clean").split()
     save(evidence / "episodes.csv", [
         dict({k: r[k] for k in fields}, false_stop=false_stop(r), anchor=bool(r["done_anchor"]),
              exported=r["id"] in exported) for r in rows])
@@ -194,7 +194,12 @@ def summarize(root: Path):
         "\n冻结 Ora-BF16。v1 使用 1,152 块、策略种子 10000 + seed，abc_crank 使用 768 块、策略种子 0。"
         "前三组使用种子 0–19，Unified 表示 pass@1。@8 只统计 v1 种子 0–9 中完整的八次尝试，成功指至少一次终局成功。"
         "其余列均按单局平均，误停指发出最终结束信号且终局失败的局占全部局的比例。"
-        "预算耗尽、折叠达上限和核查无效分别记账。认知时间已包含在总耗时内。",
+        "预算耗尽、折叠达上限和核查无效分别记账。耗时从初始观测返回到终局评分，重置另计。"
+        "认知时间包含工具、认知对话及切换会话，折叠后的首个运动推理计入总耗时。30 Hz 是仿真动作频率。",
+        "\n运动流始终用原生采样。除 Base 外，运动流报告结束或双臂末端连续 120 块均未偏离参考位置 1 cm 时核查。"
+        "最多执行三次折叠。全程只用相机、本体状态和任务文本决策，最后排空在途动作并读取评分。"
+        "仿真沿用历史 ABC 版本 `254140d8`。认知对话采用 infer_chat 直接回复模式，模型发出闭合标签即结束该轮。"
+        "没有补写标签或强制选择工具。语法遵循率按此停止规则计算。",
         "\n|任务|组别|成功种子|秒/局|认知秒/局|zoom|python|fold|误停率|",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
@@ -242,7 +247,8 @@ def summarize(root: Path):
     save(evidence / "diagnostics.csv", tools)
     lines += ["\n## 认知轨迹摘录", *examples(rows),
               "\n## Material Passport", f"\nARS experiment-agent · run · {date.today()} · exp_result_v1 · UNVERIFIED（未独立复跑）",
-              f"\nAmax · 代码提交 `{shas}`。汇总命令为 `summarize.py {root}`。"
+              f"\nAmax · 代码提交 `{shas}`。从 `{root.parent}` 使用 venv-native 执行 `runner.py run <SHA>`，"
+              f"由 `followup-01/run_card.py` 分配 1、3、4、5、6 号卡，每卡三个进程。汇总命令为 `summarize.py {root}`。"
               f"训练文件为 `{root}/sft_trajectories.jsonl`。"
               "[逐局记录](evidence/cognitive-control-step1/episodes.csv)、"
               "[耗时与 token](evidence/cognitive-control-step1/summary.csv)、"
