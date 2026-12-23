@@ -192,36 +192,32 @@ def prepare(work):
 
 async def smoke(work, station, model):
     """Probe the three execution paths with explicit requests on one real camera snapshot."""
-    from research.ora_followup.cognitive_control.protocol import parse
     from research.ora_followup.cognitive_control.session import ask, call_tool, motor_step, observe
 
     task, images, state = station.reset(0, GUARDS[1])
     obs = observe(images, state)
     cases = {
         "zoom": '<tool:zoom>{"camera":"base_0_rgb","bbox_2d":[300,300,500,600],"label":"crop"}</tool:zoom>',
-        "python": "<tool:python>print(sum(range(11)))</tool:python>",
-        "fold": "<fold>Nothing moved yet. Inspect the table and start the task.</fold>",
+        "python": "<tool:python>print(sum(x*x for x in range(13)))</tool:python>",
+        "fold": "<fold>Completed: no actions yet. | Remaining/Error: items still on table. | Next: grasp an item.</fold>",
     }
-    attachment, feedback, records = None, "", []
-    async with model.session("Repeat the requested XML verbatim.", 0, chat=True) as stream:
-        for kind, example in cases.items():
-            request = feedback + "Respond with only this exact XML command:\n" + example
-            turn = await ask(stream, request, None if records else obs, attachment, {})
+    records = []
+    for kind, example in cases.items():
+        async with model.session("Repeat the requested XML verbatim.", 0, chat=True) as stream:
+            request = "Respond with only this exact XML command:\n" + example
+            turn = await ask(stream, request, obs, None, {})
             records.append(turn)
-            command = turn
+            print("SMOKE", kind, "prompted", f"valid={turn['valid']}", f"tag_stop={turn['tag_stop']}",
+                  turn["response"].rsplit("</think>", 1)[-1].strip())
             if not turn["valid"] or turn["kind"] != kind or (kind == "zoom" and '"label"' not in turn["response"]):
-                # Distinguish a replayed parser test from an actual model response.
-                command = parse("Inspection complete. " + example)
-                turn["replay"] = command
-            print("SMOKE", kind, "prompted" if command is turn else "replay",
-                  f"valid={command['valid']}", f"tag_stop={turn['tag_stop']}", turn["resident"])
+                raise ValueError(f"Model did not issue requested {kind} command")
             if kind != "fold":
-                attachment = call_tool(command, obs, work / "crop.png")
-                feedback = command["result"] + "\n"
-                print("EXEC", kind, command.get("pixel_bounds"), command["result"])
-                if command["error"]:
-                    raise RuntimeError(command["result"])
-    async with model.session(folded_prompt(task, command["value"]), 0) as stream:
+                attachment = call_tool(turn, obs, work / "crop.png")
+                reply = await ask(stream, turn["result"] + " Acknowledge receipt.", None, attachment, {})
+                print("EXEC", kind, turn.get("pixel_bounds"), turn["result"], "KV", turn["resident"], reply["resident"])
+                if turn["error"]:
+                    raise RuntimeError(turn["result"])
+    async with model.session(folded_prompt(task, turn["value"]), 0) as stream:
         action = await motor_step(stream, obs)
         station.step(action, last=True)
         print("EXEC fold", stream.turns, action.shape, stream.session.tokens["in"])
