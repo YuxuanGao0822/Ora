@@ -11,7 +11,7 @@ from ..environments.task_wrapper import BottleEpisode
 
 
 def main():
-    root = Path(os.environ["D"]) / "checks"
+    root = Path(os.environ["D"]) / os.environ.get("CHECKS", "checks")
     reference = Path(os.environ["ORA_RUNTIME"]) / "lifelong-memory-m1/calibration/native/trajectory.npz"
     with np.load(reference) as tape:
         resting = tape["qpos"][-1]

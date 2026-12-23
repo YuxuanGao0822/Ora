@@ -14,6 +14,14 @@ def encode(image):
     return encode_jpeg_rgb(image, 85)
 
 
+class CampaignStation(DaAbcStation):
+    """Apply the requested object layout even during the station's construction reset."""
+
+    def __init__(self, task, seed, request):
+        self.randomization = request
+        super().__init__(task, seed, "abc_crank", view=False, preset="abc-sim", sim_clock="lockstep")
+
+
 class BottleEpisode:
     def __init__(self, spec, out: Path):
         self.out = out
@@ -26,8 +34,7 @@ class BottleEpisode:
         self.jobs, self.rows, self.ticks = [], [], []
 
     def __enter__(self):
-        station = self.station = DaAbcStation(self.task, self.seed, "abc_crank", view=False,
-                                               preset="abc-sim", sim_clock="lockstep")
+        station = self.station = CampaignStation(self.task, self.seed, self.spec.get("request"))
         if (station.room, station.table) != ("studio", "white"):
             station.background("studio", "white")
         station.reset(self.seed, self.task, randomization=self.spec.get("request", REQUEST.copy()))
