@@ -113,7 +113,7 @@ async def motor_step(stream, obs):
 async def ask(stream, text, obs, attachment, sampling):
     if obs is not None:
         obs = replace(obs, **sampling)
-    chat = StreamingChat(text, obs, attachment, enable_thinking=True,
+    chat = StreamingChat(text, obs, attachment, enable_thinking=False,
                          **(sampling if obs is None else {}))
     async for _ in stream.infer_chat(chat):
         pass
@@ -121,7 +121,7 @@ async def ask(stream, text, obs, attachment, sampling):
     raw = stream.backend.policy.tokenizer.decode(hf.ids, skip_special_tokens=False,
                                                  clean_up_tokenization_spaces=False)
     return dict(request=text, response=raw, **parse(raw), truncated=hf.kind == "truncated",
-                enable_thinking=True, tag_stop=hf.tag_stop, response_ids=hf.ids,
+                enable_thinking=chat.enable_thinking, tag_stop=hf.tag_stop, response_ids=hf.ids,
                 think_budget_hit=hf.think_budget_hit,
                 tokens_in=hf.tokens["turn_in"], tokens_out=hf.tokens["turn_out"],
                 resident=hf.resident_tokens, executed=False, error=False, result=None)

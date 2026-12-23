@@ -28,7 +28,7 @@ def instructions(stage: str, tools_left: int) -> str:
     tools = f" {_TOOLS} Calls left: {tools_left}. Zoom only if details are unclear." if tools_left else ""
     choices = "<tool:python> or <tool:zoom> or " if tools_left else ""
     choices += "<plan>" if stage == "opening" else "<fold>Completed: or <done/>"
-    return f"{goal}{tools}\nThink briefly, then return ONE XML command. Begin with {choices}."
+    return f"{goal}{tools}\nReturn ONE XML command. Begin with {choices}."
 
 
 def operator_prompt(task: str) -> str:
