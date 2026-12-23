@@ -78,6 +78,8 @@ def record(attempt: Path, episode_id: str, episode_success: bool, centers, axes,
         key = event["name"], event["arm"], event["grasp_tick"]
         by_grasp.setdefault(key, []).append(i)
 
+    # Attribute final placement only to the last confirmed lift of a placed object.
+    last_lift = {e["name"]: e["grasp_tick"] for e in report["events"] if e["kind"] == "stable_lift"}
     rows, segments = [], []
     for (name, arm, start), indices in by_grasp.items():
         events = {report["events"][i]["kind"]: report["events"][i] for i in indices}
@@ -102,6 +104,7 @@ def record(attempt: Path, episode_id: str, episode_success: bool, centers, axes,
             lift_duration_s=float(times[after] - times[ref]), confidence=coverage,
             **{k: k in events for k in ("stable_lift", "slip", "drop", "release", "fall", "censored")},
             drift_mm=1000 * grasp["drift_m"], in_bin=placement[name], episode_success=bool(episode_success),
+            positive=bool(placement[name] and last_lift.get(name) == start),
         ))
         segments.append(dict(
             experience_line=len(rows), name=name, arm=arm, grasp_tick=start, reference_tick=ref,

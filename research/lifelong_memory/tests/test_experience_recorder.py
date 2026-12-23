@@ -103,6 +103,8 @@ class RecorderTest(unittest.TestCase):
         self.assertAlmostEqual(failed["confidence"], 14 / 15)
         self.assertTrue(failed["in_bin"] and recovered["in_bin"])
         self.assertFalse(recovered["episode_success"])
+        self.assertFalse(failed["positive"])
+        self.assertTrue(recovered["positive"])
 
     def test_canonical_motion_is_invariant_to_world_transform(self):
         for moved in (False, True):
@@ -126,7 +128,7 @@ class RecorderTest(unittest.TestCase):
         self.assertEqual(set(rows[0]), {"schema_version", "context", "arm", "grasp_mm", "grasp_rot",
                                        "axis_offset_mm", "approach_mm", "lift_mm", "lift_duration_s",
                                        "confidence", "stable_lift", "slip", "drop", "release", "fall",
-                                       "censored", "drift_mm", "in_bin", "episode_success"})
+                                       "censored", "drift_mm", "in_bin", "episode_success", "positive"})
         self.events.clear()
         self.write_physical()
         self.assertEqual(self.record(), [])
