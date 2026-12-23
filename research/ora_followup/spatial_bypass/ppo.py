@@ -15,9 +15,10 @@ from expert import Expert, LOG_STD_MIN, LOG_STD_MAX, architecture, entropy_estim
 
 
 CONFIG = dict(gamma=.99, gae_lambda=.95, clip_eps=.2, value_clip_eps=.2, value_coef=.5,
-              entropy_coef=.001, lr=3.e-4, lr_min=3.e-5, weight_decay=1.e-4,
-              max_grad_norm=.5, minibatch=128, epochs=4, target_kl=.05, iterations=40,
-              terminal_bootstrap=0., entropy_estimator="normal_plus_reparameterized_log_jacobian",
+              entropy_coef=.001, lr=5.e-5, lr_min=5.e-6, critic_lr=1.5e-4, critic_lr_min=1.5e-5,
+              weight_decay=1.e-4, max_grad_norm=.5, minibatch=128, epochs=4, target_kl=.05,
+              iterations=40, terminal_bootstrap=0.,
+              entropy_estimator="normal_plus_reparameterized_log_jacobian",
               kl_stop="before_minibatch_update_on_joint_sample_k3", ratio_tolerance=1.e-5)
 
 
@@ -143,8 +144,17 @@ class Trainer:
             self.model = Expert(arm).float()
         self.architecture = architecture(self.model)
         self.model.to(self.device).eval()
-        self.opt = torch.optim.AdamW(self.model.parameters(), lr=CONFIG["lr"],
-                                     weight_decay=CONFIG["weight_decay"])
+        critic_ids = {id(p) for p in self.model.critic.parameters()}
+        policy_params = [p for p in self.model.parameters() if id(p) not in critic_ids]
+        critic_params = list(self.model.critic.parameters())
+        assert len(policy_params) + len(critic_params) == len(list(self.model.parameters()))
+        self.opt = torch.optim.AdamW(
+            [
+                {"params": policy_params, "lr": CONFIG["lr"]},
+                {"params": critic_params, "lr": CONFIG["critic_lr"]},
+            ],
+            weight_decay=CONFIG["weight_decay"],
+        )
 
     def update(self, episodes, iteration):
         assert 1 <= iteration <= CONFIG["iterations"]
@@ -155,9 +165,11 @@ class Trainer:
         n = len(batch["v"])
         # Exact endpoints at rounds 1 and 40, independent of KL early stopping.
         phase = math.pi * (iteration-1)/(CONFIG["iterations"]-1)
-        lr = CONFIG["lr_min"] + .5 * (CONFIG["lr"]-CONFIG["lr_min"]) * (1.+math.cos(phase))
-        for group in self.opt.param_groups:
-            group["lr"] = lr
+        cos_scale = .5 * (1.+math.cos(phase))
+        lr = CONFIG["lr_min"] + (CONFIG["lr"]-CONFIG["lr_min"]) * cos_scale
+        critic_lr = CONFIG["critic_lr_min"] + (CONFIG["critic_lr"]-CONFIG["critic_lr_min"]) * cos_scale
+        self.opt.param_groups[0]["lr"] = lr
+        self.opt.param_groups[1]["lr"] = critic_lr
         order_rng = torch.Generator(device=self.device).manual_seed(self.seed + 1000 + iteration)
         ent_rng = torch.Generator(device=self.device).manual_seed(self.seed + 2000 + iteration)
         checks, history, stats = {}, [], {}
@@ -221,7 +233,7 @@ class Trainer:
         stats = {k: x/used for k, x in stats.items()}
         torch.cuda.synchronize()
         return dict(arm=self.arm, iteration=iteration, n=n, episodes=len(episodes),
-                    gate_pass=True, all_finite=True, oom=False, lr=lr,
+                    gate_pass=True, all_finite=True, oom=False, lr=lr, critic_lr=critic_lr,
                     advantage_variance=variance, optimizer_steps=steps, updated_samples=used,
                     epochs=len(history), kl_stop=stop, epoch_stats=history,
                     log_std=float(self.model.log_std.detach().mean()),
