@@ -2,7 +2,7 @@
 from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 from pathlib import Path
-import sys
+import argparse
 
 import numpy as np
 
@@ -32,12 +32,20 @@ def replay(job):
 
 
 if __name__ == "__main__":
-    root = Path(sys.argv[1])
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("root", type=Path)
+    p.add_argument("--mass", nargs="+", type=float, default=[.080, .110, .150])
+    p.add_argument("--offset", nargs="+", type=float, default=[.040])
+    p.add_argument("--slide", nargs="+", type=float, default=[.15, .22, .30])
+    p.add_argument("--torsion", nargs="+", type=float, default=[.006])
+    p.add_argument("--name", default="replay_grid")
+    a = p.parse_args()
+    root = a.root
     refs = [(d, r["seed"]) for r, d in attempts(root / "sweep")
             if r["seed"] in (100, 101) and r["task"] == TASK and r["condition"] == "P0"]
-    configs = [{}] + [dict(mass=m, offset=d, slide=s, torsion=.006)
-                      for m, d, s in product((.080, .110, .150), (.040, -.040), (.15, .22, .30))]
+    configs = [{}] + [dict(mass=m, offset=d*sign, slide=s, torsion=t)
+                      for m, d, s, t, sign in product(a.mass, a.offset, a.slide, a.torsion, (1, -1))]
     with ProcessPoolExecutor(4) as pool:
         rows = list(pool.map(replay, [(d, seed, c) for d, seed in refs for c in configs]))
-    write(root / "development/replay_grid.csv", rows)
+    write(root / "development" / (a.name + ".csv"), rows)
     print("Replayed", len(rows), "tapes")

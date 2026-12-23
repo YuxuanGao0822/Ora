@@ -67,8 +67,10 @@ def physical(summary, directory):
                 uncontacted=sum(b["contact_s"] == 0 for b in not_placed))
 
 
-def inspect(root, enrich=False):
-    results, samples, reference = [], [], {}
+def inspect(root, enrich=False, reference=None):
+    if reference is None:
+        reference = {}
+    results, samples = [], []
     for s, d in attempts(root):
         k = (s["task"], s["seed"], s["appearance"])
         with np.load(d / "first.npz") as f, np.load(d / "oracle/initial.npz") as g:
@@ -84,9 +86,15 @@ def inspect(root, enrich=False):
         results.append(row)
         if enrich and s["task"] == TASK:
             with np.load(d / "oracle/frames.npz") as frames:
-                episodes = record(d, s["stream"], s["success"], frames["centers"], frames["axes"], opening(d))
-            for item in episodes:
-                samples.append(dict(seed=s["seed"], condition=s["condition"], sample=s["sample"],
+                episodes = record(d, root.name + "/" + s["stream"], s["success"], frames["centers"], frames["axes"], opening(d))
+            audit = json.loads((d / "oracle/contacts.json").read_bytes())
+            com = np.array([p["com_after"] for p in audit["properties"]])
+            shift_mm = 1000 * np.sum((com - audit["centers"]) * np.asarray(audit["axes"]), axis=1)
+            np.testing.assert_allclose(shift_mm, shift_mm[0], atol=1.e-4)
+            for segment, item in enumerate(episodes, 1):
+                # Oracle-only distance; the transferable record never uses actual COM.
+                samples.append(dict(segment=segment, appearance=s["appearance"],
+                                    com_offset_mm=item["axis_offset_mm"] - shift_mm[0], seed=s["seed"], condition=s["condition"], sample=s["sample"],
                                     **{k: item[k] for k in ("arm", "positive", "axis_offset_mm", "drift_mm",
                                          "drop", "slip", "stable_lift", "in_bin", "confidence", "episode_success")},
                                     **{f"{key}_{i}": x for key in ("grasp_mm", "grasp_rot", "lift_mm")
@@ -164,9 +172,9 @@ def main():
     root = args.base
     out = root / "development"
     out.mkdir(exist_ok=True)
-    rows, grips = [], []
+    rows, grips, reference = [], [], {}
     for phase in args.phases:
-        current, samples = inspect(root / phase, args.enrich)
+        current, samples = inspect(root / phase, args.enrich, reference)
         rows.extend(dict(phase=phase, **row) for row in current)
         grips.extend(dict(phase=phase, **g) for g in samples)
     groups = list(aggregate(rows))
