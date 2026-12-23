@@ -69,9 +69,9 @@ class Expert(nn.Module):
         self.clock = nn.Linear(18, 128)
         self.mix = nn.Sequential(nn.Linear(1024, D), nn.LayerNorm(D))
         self.trunk = nn.Sequential(MLPBlock(), MLPBlock(), MLPBlock(), nn.LayerNorm(D))
-        self.actor = nn.Sequential(nn.Linear(D, 64), nn.SiLU(), nn.Linear(64, 70))
+        self.actor = nn.Sequential(nn.Linear(D, 64), nn.SiLU(), nn.Linear(64, 14))
         self.critic = nn.Sequential(nn.Linear(D, 256), nn.SiLU(), nn.Linear(256, 1))
-        self.log_std = nn.Parameter(torch.full((5, 14), LOG_STD_INIT))
+        self.log_std = nn.Parameter(torch.full((14,), LOG_STD_INIT))
         for head in (self.actor, self.critic):
             nn.init.zeros_(head[-1].weight)
             nn.init.zeros_(head[-1].bias)
@@ -92,7 +92,7 @@ class Expert(nn.Module):
             assert grid is None
             c = self.branch(c)
         c = self.trunk(c)
-        mu = self.actor(c).reshape(n, 5, 14)
+        mu = self.actor(c)
         log_std = self.log_std.clamp(LOG_STD_MIN, LOG_STD_MAX).expand_as(mu)
         value = self.critic(c).squeeze(-1)
         assert mu.dtype == log_std.dtype == value.dtype == torch.float32
@@ -127,17 +127,17 @@ def log_jacobian(z):
 
 def log_prob(mu, log_std, z):
     """One joint density per action block in tanh coordinates, before SE(3) execution."""
-    assert mu.shape == log_std.shape == z.shape and mu.shape[1:] == (5, 14)
+    assert mu.shape == log_std.shape == z.shape and mu.shape[1:] == (14,)
     e = (z - mu) * (-log_std).exp()
     lp = -.5 * (e.square() + math.log(2.*math.pi)) - log_std - log_jacobian(z)
-    # Accumulate the 70 terms once with extra precision. Network and outputs are FP32.
-    return lp.sum(dim=(1, 2), dtype=torch.float64).float()
+    # Accumulate the 14 terms once with extra precision. Network and outputs are FP32.
+    return lp.sum(dim=1, dtype=torch.float64).float()
 
 
 def entropy_estimate(mu, log_std, noise):
     """Base Gaussian entropy plus a reparameterized estimate of E[log |J|]."""
     z = mu + log_std.exp() * noise
-    return (log_std + .5 * (1. + math.log(2.*math.pi)) + log_jacobian(z)).sum(dim=(1, 2))
+    return (log_std + .5 * (1. + math.log(2.*math.pi)) + log_jacobian(z)).sum(dim=1)
 
 
 @torch.no_grad()

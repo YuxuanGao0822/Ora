@@ -54,7 +54,7 @@ def run(sha, folder):
                 logits = b.first_logits.cpu().contiguous()
                 assert torch.isfinite(logits).all()
                 logsha = hashlib.sha256(logits.view(torch.uint8).numpy().tobytes()).hexdigest()
-                u = np.zeros((5,14),np.float32)
+                u = np.zeros((14,),np.float32)
                 if hooks:
                     old, prior, old_logits = ref[k]
                     assert meta["fsq"] == old["fsq"] and torch.equal(logits,old_logits), k

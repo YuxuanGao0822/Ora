@@ -8,15 +8,18 @@ from ora.utils.math_utils import rot6d_to_rotmat, rotmat_to_rot6d
 from expert import rollout
 
 
+RAMP = np.array([0.2, 0.4, 0.6, 0.8, 1.0], dtype=np.float64)[:, None, None]
+
+
 def compose_se3(base, u):
-    assert base.shape == (5, 20) and u.shape == (5, 14)
-    assert np.isfinite(base).all() and np.max(np.abs(u)) <= 1.
+    assert base.shape == (5, 20) and u.shape == (14,)
+    assert np.isfinite(base).all() and np.isfinite(u).all() and np.max(np.abs(u)) <= 1.
     raw = base.astype(np.float64).reshape(10, 10)
-    delta = u.astype(np.float64).reshape(10, 7)
+    delta = (RAMP * u.astype(np.float64).reshape(1, 2, 7)).reshape(10, 7)
     out = np.empty_like(raw)
-    out[:, :3] = raw[:, :3]+.025*delta[:, :3]
+    out[:, :3] = raw[:, :3]+.030*delta[:, :3]
     rot = rot6d_to_rotmat(raw[:, 3:9])
-    left = Rotation.from_rotvec(.12*delta[:, 3:6]).as_matrix()
+    left = Rotation.from_rotvec(.15*delta[:, 3:6]).as_matrix()
     out[:, 3:9] = rotmat_to_rot6d(left @ rot)
     out[:, 9] = np.clip(raw[:, 9]+.05*delta[:, 6], 0., 1.)
     assert np.isfinite(out).all()
@@ -32,7 +35,7 @@ def execute(base, u):
 
 
 def identity(base):
-    result = compose_se3(base, np.zeros((5, 14))).reshape(10, 10)
+    result = compose_se3(base, np.zeros((14,))).reshape(10, 10)
     ref = base.astype(np.float64).reshape(10, 10)
     ref[:, 3:9] = rotmat_to_rot6d(rot6d_to_rotmat(ref[:, 3:9]))
     grip_clip = np.max(np.abs(ref[:, 9]-ref[:, 9].clip(0., 1.)))

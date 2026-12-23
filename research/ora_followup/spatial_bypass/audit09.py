@@ -94,7 +94,7 @@ def audit_episode(run,r):
         u=data["u"]
         assert np.isfinite(u).all()
         if n:
-            assert u.shape==(n,5,14) and data["base"].shape==data["executed"].shape==(n,5,20)
+            assert u.shape==(n,14) and data["base"].shape==data["executed"].shape==(n,5,20)
             assert np.max(np.abs(u))<=1.
             if r["arm"]=="Base":
                 assert (u==0).all() and np.array_equal(data["base"],data["executed"])
@@ -108,8 +108,8 @@ def audit_episode(run,r):
     norm=[None]*3
     if lower:
         a=np.array(lower,dtype=float).reshape(-1,7)
-        norm=[float(np.median(x)) for x in (25*np.linalg.norm(a[:,:3],axis=1),
-              math.degrees(.12)*np.linalg.norm(a[:,3:6],axis=1),.05*np.abs(a[:,6]))]
+        norm=[float(np.median(x)) for x in (30*np.linalg.norm(a[:,:3],axis=1),
+              math.degrees(.15)*np.linalg.norm(a[:,3:6],axis=1),.05*np.abs(a[:,6]))]
     r.update(lower_chunks=len(lower),lower_pos_mm=norm[0],lower_rot_deg=norm[1],lower_grip=norm[2])
     return {k:r[k] for k in META+COLS}
 
@@ -122,7 +122,8 @@ def paired_motion(run,r,s):
           np.load(run/"episodes"/s["id"]/"motion.npz") as b):
         n=min(r["chunks"],s["chunks"])
         for key in ("base","u","executed"):
-            changed=np.flatnonzero(np.any(a[key][:n]!=b[key][:n],axis=(1,2))) if n else ()
+            axes=tuple(range(1,a[key].ndim))
+            changed=np.flatnonzero(np.any(a[key][:n]!=b[key][:n],axis=axes)) if n else ()
             out[key+"_first_difference"]=int(changed[0]+1) if len(changed) else None
             out[key+"_equal"]=not len(changed) and r["chunks"]==s["chunks"]
     out["physical_end_equal"]=r["drained"]==s["drained"]

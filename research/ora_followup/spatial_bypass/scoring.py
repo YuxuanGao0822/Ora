@@ -48,34 +48,33 @@ def _clip01(v):
 
 
 def _potential(row, zref):
-    if row["ball_lost_after_hold"]:
-        return 0.
     if not row["hold_complete"]:
         return 2. * _clip01(row["air_s"] / 10.)
+    if row["ball_lost_after_hold"]:
+        return 2.
     if row["inside_tray"]:
-        return 4. * _clip01(1. - row["tray_lift_m"] / zref)
-    return 0.
+        return 2. + 4. * _clip01(1. - row["tray_lift_m"] / zref)
+    return 2.
 
 
 def _costs(row, touched):
     costs = dict(tilt=0., dz=0., radial=0., urgency=0.)
     if row["tray_lift_m"] >= .03 and row["inside_tray"]:
-        costs.update(tilt=max(-.1, -.02 * (row["tray_tilt_deg"] / 5.)**2),
-                     dz=max(-.1, -.02 * (row["handle_height_diff_m"] / .015)**2),
-                     radial=max(-.1, -.01 * (row["ball_radial_offset_m"] / .08)**2))
+        costs.update(tilt=max(-.05, -.01 * (row["tray_tilt_deg"] / 5.)**2),
+                     dz=max(-.05, -.01 * (row["handle_height_diff_m"] / .015)**2),
+                     radial=max(-.05, -.005 * (row["ball_radial_offset_m"] / .08)**2))
     if row["hold_complete"] and not touched:
-        costs["urgency"] = -.03 if row["air_s"] <= 14. else -.08
+        costs["urgency"] = -.02 if row["air_s"] <= 14. else -.06
     return costs
 
 
 def _residuals(u):
     a = np.asarray(u, dtype=np.float64)
-    assert a.shape == (5, 14) and np.isfinite(a).all() and np.abs(a).max() <= 1.
-    a = a.reshape(10, 7)
-    # Requested residuals before gripper clipping. Each chunk contributes
-    # five substeps on each of the two arms, all with the same weight.
-    norms = np.column_stack((25. * np.linalg.norm(a[:, :3], axis=1),
-                             math.degrees(.12) * np.linalg.norm(a[:, 3:6], axis=1),
+    assert a.shape == (14,) and np.isfinite(a).all() and np.abs(a).max() <= 1.
+    a = a.reshape(2, 7)
+    # Chunk-end ramp residuals (at substep k=4) before gripper clipping, one row per arm.
+    norms = np.column_stack((30. * np.linalg.norm(a[:, :3], axis=1),
+                             math.degrees(.15) * np.linalg.norm(a[:, 3:6], axis=1),
                              .05 * np.abs(a[:, 6])))
     return norms, -.01 * float(np.mean(a**2))
 
@@ -111,7 +110,7 @@ class Score:
             parts["lift"] = 1.
         if row["hold_complete"] and not row["ball_lost_after_hold"]:
             if "hold" not in self.awarded:
-                parts["hold"] = 3.
+                parts["hold"] = 4.
             if row["tray_table_contact"] and row["inside_tray"] and not self.touch_bonus:
                 parts["touch"] = self.touch_bonus = 1. if row["late_at_touch"] else 6.
         if self.touch_bonus == 6. and row["late_at_touch"]:
@@ -119,8 +118,8 @@ class Score:
             self.touch_bonus = 1.
         if row["success"] and "terminal" not in self.awarded:
             parts["terminal"] = 20. * row["final_reward"]
-        if any(row[f] for f in FAILURES) and "failure" not in self.awarded:
-            parts["failure"] = -3.
+        if (any(row[f] for f in FAILURES) or (not row["hold_complete"] and row["ball_dropped"])) and "failure" not in self.awarded:
+            parts["failure"] = -1.
         self.awarded.update(parts)
         row["phi"] = _potential(row, self.zref)
         parts["potential"] = row["phi"] - self.rows[-1]["phi"]

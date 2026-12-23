@@ -15,7 +15,7 @@ from expert import Expert, LOG_STD_MIN, LOG_STD_MAX, architecture, entropy_estim
 
 
 CONFIG = dict(gamma=.99, gae_lambda=.95, clip_eps=.2, value_clip_eps=.2, value_coef=.5,
-              entropy_coef=.001, lr=5.e-5, lr_min=5.e-6, critic_lr=1.5e-4, critic_lr_min=1.5e-5,
+              entropy_coef=.001, lr=1.2e-4, lr_min=1.2e-5, critic_lr=3.e-4, critic_lr_min=3.e-5,
               weight_decay=1.e-4, max_grad_norm=.5, minibatch=128, epochs=4, target_kl=.05,
               iterations=40, terminal_bootstrap=0.,
               entropy_estimator="normal_plus_reparameterized_log_jacobian",
@@ -36,7 +36,7 @@ def _gae(reward, value):
 
 
 def _validate(ep, arm):
-    shapes = dict(h=(4096,), base=(100,), q=(20,), tau=(18,), z=(5, 14),
+    shapes = dict(h=(4096,), base=(100,), q=(20,), tau=(18,), z=(14,),
                   logp=(), v=(), r=())
     if arm == "S":
         shapes["grid"] = (48, 4096)
@@ -79,7 +79,7 @@ def _forward(model, batch, index):
 
 
 def _k3(diff):
-    # old || new on samples from the behavior policy. One ratio per 70-vector.
+    # old || new on samples from the behavior policy. One ratio per 14-vector.
     x = diff.detach().double()
     return torch.expm1(x) - x
 

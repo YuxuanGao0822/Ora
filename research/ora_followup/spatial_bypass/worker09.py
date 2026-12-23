@@ -89,11 +89,11 @@ def collect(run, job, station, policy, experts):
                 if arm=="Static":
                     first = grid.clone()
             if model is None:
-                u = np.zeros((5,14),np.float32)
+                u = np.zeros((14,),np.float32)
                 cmd = base
             else:
                 seen_grid = first if arm=="Static" else grid if group=="S" else None
-                noise = torch.randn(1,5,14,device="cuda",generator=generator) if train else None
+                noise = torch.randn(1,14,device="cuda",generator=generator) if train else None
                 u, item = decide(model,h,base,obs["state"],k,obs["sim_time_s"],seen_grid,noise)
                 cmd = execute(base,u)
                 if train:
@@ -125,7 +125,7 @@ def collect(run, job, station, policy, experts):
         if packets:
             batch = {k:torch.stack([x[k] for x in packets]) for k in packets[0]}
         else:
-            shapes = dict(h=(4096,),base=(100,),q=(20,),tau=(18,),z=(5,14),v=(),logp=())
+            shapes = dict(h=(4096,),base=(100,),q=(20,),tau=(18,),z=(14,),v=(),logp=())
             if arm=="S":
                 shapes["grid"] = (48,4096)
             batch = {k:torch.empty(0,*tail,dtype=torch.bfloat16 if k in ("grid","h") else torch.float32)
