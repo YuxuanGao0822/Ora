@@ -13,6 +13,11 @@ GRID = {
     "C_hard": dict(mass=.350, offset=.055, slide=.08, torsion=.004),
     "C_sym": dict(mass=.250, offset=0., slide=.06, torsion=.003),
 }
+# Intermediate mass and contact settings from the paired development replays.
+REFINED = {
+    name: dict(mass=m, offset=.040, slide=s, torsion=.015)
+    for name, m, s in (("R1", .080, .22), ("R2", .080, .38), ("R3", .125, .38), ("R4", .125, .58))
+}
 REQUESTS = {
     TASK: REQUEST,
     MUG: dict(mug_count=2, mug_variant="mug_0", randomize_scales=False),
@@ -84,6 +89,8 @@ def chains(root):
         return
     if phase == "sweep":
         trials = sweep()
+    elif phase == "refine":
+        trials = (episode(seed, name, cfg) for seed in DEV for name, cfg in REFINED.items())
     elif phase == "recovery":
         trials = recovery(json.loads((root.parent / "gold.json").read_text()))
     else:

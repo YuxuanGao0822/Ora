@@ -94,6 +94,9 @@ def _batch(hf, logits, pos, rows, rule, guard, native=None):
 
 def _rank(hf, decoder, reranker, logits, pos, rule, guard, native, k, batch_size, temperature, top_k):
     start = perf_counter()
+    # Full attention holds 32 KiB/token per row for Ora-BF16. Keep at most
+    # ~2 GiB of temporary replicated KV per worker, even after long reasoning.
+    batch_size = min(batch_size, max(1, 65536 // max(1, hf.resident_tokens)))
     # Preserve the single-row kernels and RNG order of B0 for candidate zero.
     batches = [_batch(hf, logits, pos, 1, rule, guard, native)]
     proposal = [*rule[:2], temperature, top_k]

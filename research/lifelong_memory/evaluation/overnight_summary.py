@@ -52,6 +52,7 @@ def _episodes(root):
             arm=arm, stream=stream, index=i, seed=r["seed"], stage=r["stage"], within=r["within"],
             condition=r["condition"], appearance=r["appearance"], offset_mm=1000 * offset,
             previous_stage=prior and prior["stage"], previous_condition=prior and prior["condition"],
+            previous_appearance=prior and prior["appearance"], attempt=str(oracle.parent.relative_to(root)),
             reversal=prior and prior["offset_mm"] * offset < 0,
             success=int(r["success"]), in_bin=r["in_bin"], in_bin_rate=r["in_bin"] / 4,
             grasp=len({e["name"] for e in physical["events"] if e["kind"] == "grasp"}) / 4,
@@ -75,11 +76,14 @@ def _scores(rows):
     acquisition = values["Acquisition"][1:].mean(0)
     c3 = values["C3"]
     tail = c3[1:].mean(0)
+    pre_shift = values[stages["C3"][0]["previous_stage"]][1:].mean(0)
     scores = {stage: v.mean(0) for stage, v in values.items()}
     scores.update(overall=np.mean(list(scores.values()), axis=0), Acquisition_last4=acquisition,
-                  C3_first=c3[0], C3_decline=acquisition - c3[0], C3_last4=tail,
+                  C3_first=c3[0], C3_decline=acquisition - c3[0], C3_local_decline=pre_shift - c3[0], C3_last4=tail,
                   C3_recovery=tail - c3[0], C3_slope_last4=_slope(c3[1:]), C3_slope_all5=_slope(c3),
-                  C1_vs_Acquisition_last4=scores["C1"] - acquisition)
+                  C1_vs_Acquisition_last4=scores["C1"] - acquisition,
+                  C2_vs_Acquisition_last4=scores["C2"] - acquisition,
+                  target_only=np.mean([v for k, v in scores.items() if k != "Distractor"], axis=0))
     for scope, score in scores.items():
         block = stages.get(scope.split("_")[0])
         yield scope, score, block[0] if block else {}
@@ -126,6 +130,10 @@ def summarize(root: Path) -> dict:
             by_scope.setdefault((scope, "all"), {})[arm, stream] = score
             if scope.startswith("C3") and block["reversal"]:
                 by_scope.setdefault((scope, "reversal"), {})[arm, stream] = score
+                if block["appearance"] == block["previous_appearance"]:
+                    by_scope.setdefault((scope, "physics_only"), {})[arm, stream] = score
+            if scope.startswith("C2") and not block["reversal"] and block["appearance"] != block["previous_appearance"]:
+                by_scope.setdefault((scope, "appearance_only"), {})[arm, stream] = score
 
     for (scope, subset), scores in by_scope.items():
         for arm, reference in [*((arm, None) for arm in ARMS), *PAIRS]:
@@ -137,7 +145,7 @@ def summarize(root: Path) -> dict:
             if not values:
                 continue
             out = paired if reference else means
-            for stat in _statistics(values, bool(reference), scope == "C3_decline"):
+            for stat in _statistics(values, bool(reference), scope.endswith("_decline")):
                 out.append(dict(arm=arm, reference=reference, scope=scope, subset=subset, **stat))
 
     directory = root / "evaluation"

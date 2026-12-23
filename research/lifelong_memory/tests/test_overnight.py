@@ -3,9 +3,9 @@ import unittest
 
 import numpy as np
 
-from ..memory import bank
-from ..memory.steering import project, ranker, Guide
-from ..overnight.protocol import formal, GRID
+from research.lifelong_memory.memory import bank
+from research.lifelong_memory.memory.steering import project, ranker, Guide
+from research.lifelong_memory.overnight.protocol import formal, GRID
 
 CTX = dict(visual=[0.]*144, proprio=[0.]*20, chroma=[20.]*12)
 

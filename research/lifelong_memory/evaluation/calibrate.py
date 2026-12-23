@@ -95,7 +95,7 @@ def inspect(root, enrich=False, reference=None):
                 # Oracle-only distance; the transferable record never uses actual COM.
                 samples.append(dict(segment=segment, appearance=s["appearance"],
                                     com_offset_mm=item["axis_offset_mm"] - shift_mm[0], seed=s["seed"], condition=s["condition"], sample=s["sample"],
-                                    **{k: item[k] for k in ("arm", "positive", "axis_offset_mm", "drift_mm",
+                                    **{k: item[k] for k in ("arm", "positive", "axis_offset_mm", "drift_mm", "release", "censored", "lift_duration_s",
                                          "drop", "slip", "stable_lift", "in_bin", "confidence", "episode_success")},
                                     **{f"{key}_{i}": x for key in ("grasp_mm", "grasp_rot", "lift_mm")
                                        for i, x in enumerate(np.ravel(item[key]))}))
@@ -203,7 +203,18 @@ def main():
                                   pass8=int(any(x["success"] for x in eight)), wins=sum(x["success"] for x in eight),
                                   best_placed=max(x["placed"] for x in eight)))
         write(out / "pass8.csv", table)
-        write(out / "separation.csv", separation([g for g in grips if g["sample"]]))
+        explored = [g for g in grips if g["sample"]]
+        breakdown = {"all": explored, "slip_or_drop": [g for g in explored
+                     if g["positive"] or g["slip"] or g["drop"]]}
+        write(out / "separation.csv", [dict(failures=group, **score) for group, data in breakdown.items()
+                                       for score in separation(data)])
+        write(out / "grasp_features.csv", [dict(failures=group, positive=positive, n=len(items),
+              seeds=len(set(x["seed"] for x in items)), feature=key, mean=mean(x[key] for x in items),
+              sd=np.std([x[key] for x in items]), median=np.median([x[key] for x in items]))
+              for group, data in breakdown.items() for positive in (True, False)
+              if (items := [g for g in data if g["positive"] == positive])
+              for key in ("axis_offset_mm", "com_offset_mm", "drift_mm", "lift_duration_s",
+                          "grasp_mm_0", "grasp_mm_1", "lift_mm_0", "lift_mm_1", "lift_mm_2")])
 
 
 if __name__ == "__main__":
