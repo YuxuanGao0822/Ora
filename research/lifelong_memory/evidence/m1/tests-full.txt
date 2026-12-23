@@ -1,0 +1,52 @@
+test_manifest_shared_across_methods_and_immutable_on_resume (test_determinism.ManifestTest.test_manifest_shared_across_methods_and_immutable_on_resume) ... ok
+test_paired_conditions_preserve_input_order (test_determinism.ManifestTest.test_paired_conditions_preserve_input_order) ... ok
+test_processes_and_session_boundaries (test_episode_reset.EpisodeResetTest.test_processes_and_session_boundaries) ... ok
+test_same_first_free_route_and_motor_chunk (test_episode_reset.EpisodeResetTest.test_same_first_free_route_and_motor_chunk) ... ok
+test_same_initial_physics_and_observation (test_episode_reset.EpisodeResetTest.test_same_initial_physics_and_observation) ... ok
+test_native_reproduces_source_and_rebuilding_is_neutral (test_fixed_action_replay.FixedReplayTest.test_native_reproduces_source_and_rebuilding_is_neutral) ... ok
+test_same_commands_and_first_divergence_at_target_contact (test_fixed_action_replay.FixedReplayTest.test_same_commands_and_first_divergence_at_target_contact) ... ok
+test_commit_is_atomic_and_idempotent (test_memory_persistence.PersistenceTest.test_commit_is_atomic_and_idempotent) ... ok
+test_restart_resumes_only_after_committed_failure (test_memory_persistence.PersistenceTest.test_restart_resumes_only_after_committed_failure) ... ok
+test_separate_streams_methods_and_one_writer (test_memory_persistence.PersistenceTest.test_separate_streams_methods_and_one_writer) ... ok
+test_no_extra_camera_or_state_channel (test_no_privileged_leakage.PolicyBoundaryTest.test_no_extra_camera_or_state_channel) ... ok
+test_privileged_fields_and_episode_identity_do_not_cross (test_no_privileged_leakage.PolicyBoundaryTest.test_privileged_fields_and_episode_identity_do_not_cross) ... ok
+test_projection_copies_the_station_buffers (test_no_privileged_leakage.PolicyBoundaryTest.test_projection_copies_the_station_buffers) ... ok
+test_fall_before_opening (test_physical_event_logging.EventTest.test_fall_before_opening) ... ok
+test_incomplete_followup (test_physical_event_logging.EventTest.test_incomplete_followup) ... ok
+test_only_qualified_regrasp_or_transfer_stops_fall (test_physical_event_logging.EventTest.test_only_qualified_regrasp_or_transfer_stops_fall) ... ok
+test_separate_hands_handoff_and_regrasp (test_physical_event_logging.EventTest.test_separate_hands_handoff_and_regrasp) ... ok
+test_slip_and_drop_vs_opening (test_physical_event_logging.EventTest.test_slip_and_drop_vs_opening) ... ok
+test_missing_native_tick (test_physical_event_logging.PhysicalLogTest.test_missing_native_tick) ... ok
+test_tick_alignment_contacts_and_abc_mask (test_physical_event_logging.PhysicalLogTest.test_tick_alignment_contacts_and_abc_mask) ... ok
+test_rebuild_a_b_c_a (test_physics_profile_isolation.ProfileTest.test_rebuild_a_b_c_a) ... ok
+test_target_and_environment_pairs (test_physics_profile_isolation.ProfileTest.test_target_and_environment_pairs) ... ok
+test_exact_physical_reproduction (test_rollout_reproduction.RolloutReproductionTest.test_exact_physical_reproduction) ... reproduced 100 P0 128 10713 3
+reproduced 100 P0 192 16047 4
+reproduced 100 P1 128 10713 3
+reproduced 100 P1 192 16047 4
+reproduced 101 P0 128 10717 4
+reproduced 101 P0 192 16051 4
+reproduced 101 P1 128 10717 4
+reproduced 101 P1 192 16051 4
+reproduced 102 P0 128 10714 3
+reproduced 102 P0 192 16048 4
+reproduced 102 P1 128 10714 2
+reproduced 102 P1 192 16048 2
+reproduced 103 P0 128 10721 3
+reproduced 103 P0 192 16055 4
+reproduced 103 P1 128 10721 3
+reproduced 103 P1 192 16055 4
+reproduced 104 P0 128 10725 4
+reproduced 104 P0 192 16059 4
+reproduced 104 P1 128 10725 4
+reproduced 104 P1 192 16059 4
+reproduced 105 P0 128 10709 4
+reproduced 105 P0 192 16043 4
+reproduced 105 P1 128 10709 3
+reproduced 105 P1 192 16043 4
+ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 191.202s
+
+OK

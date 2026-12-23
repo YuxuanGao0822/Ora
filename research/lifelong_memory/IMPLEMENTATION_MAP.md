@@ -1,4 +1,18 @@
-# M0 → M1 · 实施顺序与首轮 Pilot
+# 实施地图 · M1 已实现范围
+
+审计基线 [4807945](https://github.com/YuxuanGao0822/Ora/tree/480794575ee2d1a0f2cce8ee625e61803d40868b/research/lifelong_memory) 保留。当前以 [M1_PROTOCOL](M1_PROTOCOL.md) 为准。下方 M0 草案中的全局摩擦、历史输入与 270 局方案已搁置。未实施 M2。
+
+| 当前入口 | 实际功能与验证位置 |
+|---|---|
+| [runner.main](runner.py#L128) → [run_stream](runner.py#L85) → [run_episode](runner.py#L62) | 每个 seed 一条流，独立 station 进程和策略子进程通过本地 socketpair 交换投影后的输入。每局新建站对象和 HF 会话。见 [复现命令](M1_PROTOCOL.md) 与 [逐局结果](evidence/m1/episodes.csv)。 |
+| [make_manifest](environments/episode_stream.py#L4)、[StreamState](stream_state.py#L28) | 有序清单、单写锁、尝试目录、原子提交、独立外部值与恢复。详见 [存储格式](EPISODE_STREAM_SCHEMA.md) 和 [中断测试](tests/test_memory_persistence.py#L33)。 |
+| [FreshOra.start](policy.py#L62)、[step](policy.py#L84)、[close_episode](policy.py#L136) | 复用 SimulationSession 和联合 FSQ 解码，检查空 GDN/KV 与关闭后的对象释放。[复位](tests/test_episode_reset.py) 和 [投影测试](tests/test_no_privileged_leakage.py) 见 [测试输出](evidence/m1/tests.txt)。 |
+| [BottleEpisode](environments/task_wrapper.py#L17)、[FingerBottle](environments/physics_randomization.py#L31)、[Diagnostics](environments/diagnostics.py#L107) | 原生控制、运行时指瓶摩擦、独立真值记录。[回放](fixed_action_replay.py#L43) 和 [六条命令带验证](evaluation/replay_validation.py#L13) 见 [干预结果](PHYSICS_INTERVENTION.md)。 |
+| [evaluate](evaluation/evaluate_fresh_ora.py#L128)、[audit](evaluation/audit_pairs.py#L84) | 已提交局及逐瓶、同 seed 差值、初态和前缀复核。[transport](evaluation/transport.py#L17) 与 [measure](evaluation/contact_motion.py#L47) 区分持物位姿漂移与接触点相对运动。见 [任务判读](TASK_SENSITIVITY.md) 和 [验收](M1_RESULTS.md)。 |
+
+---
+
+# M0 → M1 · 实施顺序与首轮 Pilot（历史草案）
 
 **建议下一步只做可复现的回合流与 Fresh Ora 评测。** 先使同一局在任意前序下都能从相同的模型状态和初始物理状态开始，再谈记忆收益。[计划的 M1 / M2 / M3 分界](RESEARCH_PLAN.md#L1120) 分别是流、记录器、基线记忆。这里列出拟新增路径和验收实验，M0 没有实现它们。
 
