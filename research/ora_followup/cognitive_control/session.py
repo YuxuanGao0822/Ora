@@ -21,7 +21,7 @@ from research.ora_followup.rl_native.adapters import load_model
 from research.ora_sim.hf_session import HFSession
 from serving.sglang.serve import SglangSession, canonical_groundings
 
-from .protocol import CAMERAS, instructions, operator_prompt, parse
+from .protocol import CAMERAS, answer, instructions, operator_prompt, parse
 from .tools import run_python, zoom
 
 
@@ -43,7 +43,13 @@ class ChatHF(HFSession):
     """Stop at an emitted XML boundary before the model guesses the tool result."""
 
     def _sample(self, logits, ids, rule, *, chat, guard):
-        if chat and ids and self.direct:
+        if chat and ids and self.thinking:
+            self.thinking = ids[-1] != self.end_think
+            # Leave room for the visible command even if the model keeps deliberating.
+            if self.thinking and len(ids) >= self.cfg.max_text_tokens - 160:
+                self.think_budget_hit = True
+                return self.end_think, False
+        if chat and ids and not self.thinking:
             tail = self.tokenizer.decode(ids[-12:], skip_special_tokens=False).rstrip()
             if tail.endswith(("</tool:python>", "</tool:zoom>", "</plan>", "</fold>", "<done/>")):
                 self.tag_stop = True
@@ -51,8 +57,8 @@ class ChatHF(HFSession):
         return super()._sample(logits, ids, rule, chat=chat, guard=guard)
 
     async def generate(self, *args, **kwargs):
-        self.tag_stop = False
-        self.direct = kwargs.get("force") != self.protocol.think_token_id
+        self.tag_stop = self.think_budget_hit = False
+        self.thinking = kwargs.get("force") == self.protocol.think_token_id
         result = await super().generate(*args, **kwargs)
         self.kind, self.ids, _ = result
         return result
@@ -66,6 +72,7 @@ class FrozenOra:
 
     def __init__(self):
         self.engine, self.policy, self.session_cfg = load_model(None)
+        self.chat_cfg = self.session_cfg.model_copy(update={"max_text_tokens": 512})
         self.fsq = self
 
     async def decode(self, ids):
@@ -78,10 +85,11 @@ class FrozenOra:
         stream = SglangSession(self, ctx)
         p = self.policy
         cls = ChatHF if chat else HFSession
-        stream.session = cls(self.engine, self.session_cfg, p.protocol, None,
+        stream.session = cls(self.engine, self.chat_cfg if chat else self.session_cfg, p.protocol, None,
                              (p.terminal_id, p.terminal_b_id), stream.session.session_id, seed)
         if chat:
             stream.session.tokenizer = p.tokenizer
+            stream.session.end_think = p.tokenizer.convert_tokens_to_ids("</think>")
         await stream._open()
         try:
             yield stream
@@ -102,10 +110,10 @@ async def motor_step(stream, obs):
             return action
 
 
-async def ask(stream, text, obs, attachment, sampling, *, enable_thinking=False):
+async def ask(stream, text, obs, attachment, sampling):
     if obs is not None:
         obs = replace(obs, **sampling)
-    chat = StreamingChat(text, obs, attachment, enable_thinking=enable_thinking,
+    chat = StreamingChat(text, obs, attachment, enable_thinking=True,
                          **(sampling if obs is None else {}))
     async for _ in stream.infer_chat(chat):
         pass
@@ -113,7 +121,8 @@ async def ask(stream, text, obs, attachment, sampling, *, enable_thinking=False)
     raw = stream.backend.policy.tokenizer.decode(hf.ids, skip_special_tokens=False,
                                                  clean_up_tokenization_spaces=False)
     return dict(request=text, response=raw, **parse(raw), truncated=hf.kind == "truncated",
-                enable_thinking=enable_thinking, tag_stop=hf.tag_stop, response_ids=hf.ids,
+                enable_thinking=True, tag_stop=hf.tag_stop, response_ids=hf.ids,
+                think_budget_hit=hf.think_budget_hit,
                 tokens_in=hf.tokens["turn_in"], tokens_out=hf.tokens["turn_out"],
                 resident=hf.resident_tokens, executed=False, error=False, result=None)
 
@@ -135,7 +144,7 @@ def call_tool(turn, obs, path):
     return attachment
 
 
-async def cognition(model, job, folder: Path, prompt, obs, jpegs, chunk, trigger, index):
+async def cognition(model, job, folder: Path, task, obs, jpegs, chunk, trigger, index):
     """Handle a single snapshot, retaining KV only across its tool exchanges."""
     start = perf_counter()
     stage = "opening" if trigger == "start" else "check"
@@ -149,7 +158,7 @@ async def cognition(model, job, folder: Path, prompt, obs, jpegs, chunk, trigger
         images[camera] = str(path)
     turns = []
     request, attachment = instructions(stage, left), None
-    async with model.session(operator_prompt(prompt), seed, chat=True) as stream:
+    async with model.session(operator_prompt(task), seed, chat=True) as stream:
         while True:
             t0 = perf_counter()
             request = literal(request)
@@ -162,19 +171,23 @@ async def cognition(model, job, folder: Path, prompt, obs, jpegs, chunk, trigger
                 left -= 1
                 request = turn["result"] + "\n" + instructions(stage, left)
             turn["elapsed_s"] = perf_counter() - t0
-            print("CHAT", job["id"], chunk, stage, kind, turn["valid"], turn["tokens_out"], flush=True)
+            print("CHAT", job["id"], chunk, stage, kind, f"valid={turn['valid']}",
+                  f"strict_tag={turn['strict_tag']}", turn["tokens_out"], flush=True)
             if not use_tool:
                 break
         tokens = stream.session.tokens.copy()
         rendered_prompt = stream.prompt
     expected = ("plan",) if stage == "opening" else ("done", "fold")
     valid = kind in expected and turn["valid"] and not turn["truncated"]
-    value = turn["value"] if valid else None
-    if stage == "opening" and kind == "invalid" and not turn["truncated"]:
-        # Untagged, finished prose can guide execution, but cannot train the tag protocol.
-        prose = turn["response"].replace("<|im_end|>", "").replace("<think>", "").strip()
-        thought, _, reply = prose.partition("</think>")
-        value = (reply.strip() or thought.strip())[:800]
+    value = turn["value"]
+    if not valid:
+        # Free prose can guide the next leg, but never becomes a training label or a stop.
+        prose = re.sub(r"<tool:[^>]+>.*?(?:</tool:[^>]+>|$)", "", answer(turn["response"]), flags=re.S)
+        value = re.sub(r"</?(?:fold|plan|done)\s*/?>", "", prose).strip()
+        kind = "fold" if stage == "check" else "plan"
+        turn.update(attempted_kind=turn["kind"], attempted_valid=turn["valid"], fallback=True,
+                    kind=kind, value=value, valid=bool(value), strict_tag=False)
+    strict = valid and all(t["strict_tag"] for t in turns)
     return dict(stage=stage, trigger=trigger, chunk=chunk, seed=seed, prompt=rendered_prompt,
                 images=images, state=obs.state.tolist(), turns=turns, clean=valid, tokens=tokens,
-                kind=kind if valid else "invalid", value=value, elapsed_s=perf_counter() - start)
+                kind=kind, value=value, strict_tag=strict, fallback=not valid, elapsed_s=perf_counter() - start)

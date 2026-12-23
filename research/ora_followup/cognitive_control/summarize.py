@@ -4,7 +4,7 @@ from __future__ import annotations
 import csv
 import json
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from html import escape
 from operator import itemgetter
@@ -75,15 +75,20 @@ def turns(r):
             yield dialog["chunk"], turn
 
 
+def attempted(t):
+    return t.get("attempted_kind", "invalid" if t.get("fallback") else t["kind"])
+
+
 def diagnostics(arm, group):
     kinds = ("fold",) if arm == "FoldOnly" else ("python", "zoom", "fold")
     for kind in kinds:
-        requests = [(r["id"], t) for r in group for _, t in turns(r) if t["kind"] == kind]
-        valid = sum(t["valid"] for _, t in requests)
+        requests = [(r["id"], t) for r in group for _, t in turns(r) if attempted(t) == kind]
+        valid = sum(t.get("attempted_valid", t["valid"]) for _, t in requests)
+        strict = sum(t.get("strict_tag", False) for _, t in requests)
         executed = sum(r["folds" if kind == "fold" else kind] for r in group)
         errors = sum(t["error"] for _, t in requests if t.get("executed"))
         yield dict(arm=arm, primitive=kind, episodes=len(group), requesting=len({i for i, _ in requests}),
-                   requests=len(requests), parsed=valid, executed=executed, errors=errors)
+                   requests=len(requests), strict=strict, parsed=valid, executed=executed, errors=errors)
 
 
 def examples(rows):
@@ -97,7 +102,7 @@ def examples(rows):
         for r, chunk, t in events:
             if r["id"] in selected or r["success"] != success:
                 continue
-            if kind is not None and t["kind"] != kind:
+            if kind is not None and attempted(t) != kind:
                 continue
             selected[r["id"]] = (r, chunk, t)
             if kind or len(selected) == 5:
@@ -106,8 +111,9 @@ def examples(rows):
             break
     for r, chunk, t in selected.values():
         outcome = "成功" if r["success"] else "失败"
-        yield f'\n`{r["id"]}` · 第 {chunk} 块 · {outcome} · `{r["reason"]}`'
-        excerpt = t["response"]
+        parse_mode = "文本回退" if t.get("fallback") else "严格" if t.get("strict_tag") else "非严格"
+        yield f'\n`{r["id"]}` · 第 {chunk} 块 · {parse_mode} · {outcome} · `{r["reason"]}`'
+        excerpt = t["response"].rsplit("</think>", 1)[-1].strip()
         if len(excerpt) > 450:
             excerpt = "…" + excerpt[-450:]
         if t["result"]:
@@ -168,6 +174,9 @@ def summarize(root: Path):
               "elapsed_s reset_s cognitive_s tool_s fold_s zoom python folds tokens_in tokens_out chat_in chat_out clean").split()
     save(evidence / "episodes.csv", [
         dict({k: r[k] for k in fields}, false_stop=false_stop(r), anchor=bool(r["done_anchor"]),
+             strict_rounds=sum(d.get("strict_tag", False) for d in r["rounds"]),
+             fallback_rounds=sum(d.get("fallback", False) for d in r["rounds"]),
+             rounds=len(r["rounds"]),
              exported=r["id"] in exported) for r in rows])
     summary, contrasts, buckets, samples = tables(tasks, rows, kept)
     save(evidence / "summary.csv", summary)
@@ -177,7 +186,8 @@ def summarize(root: Path):
 
     n_a = sum(r["sample"] == 0 for r in rows)
     status = "全部完成" if len(rows) == len(jobs) else "部分完成，结果仅描述已落盘的局"
-    shas = ", ".join(sorted({r["sha"] for r in rows})) or "—"
+    versions = Counter((r["sha"], r["arm"]) for r in rows)
+    shas = "、".join(f"`{sha}` {arm} {n} 局" for (sha, arm), n in sorted(versions.items())) or "—"
     lines = [
         "# Unified Cognitive Control over Streaming Motor Primitives · Step 1",
         f"\n**{status}**。Part A 已完成 {n_a}/540，Part B 已完成 {len(rows) - n_a}/490。"
@@ -194,12 +204,12 @@ def summarize(root: Path):
         "\n冻结 Ora-BF16。v1 使用 1,152 块、策略种子 10000 + seed，abc_crank 使用 768 块、策略种子 0。"
         "前三组使用种子 0–19，Unified 表示 pass@1。@8 只统计 v1 种子 0–9 中完整的八次尝试，成功指至少一次终局成功。"
         "其余列均按单局平均，误停指发出最终结束信号且终局失败的局占全部局的比例。"
-        "预算耗尽、折叠达上限和核查无效分别记账。耗时从初始观测返回到终局评分，重置另计。"
+        "预算耗尽、上下文耗尽和折叠达上限分别记账。耗时从初始观测返回到终局评分，重置另计。"
         "认知时间包含工具、认知对话及切换会话，折叠后的首个运动推理计入总耗时。30 Hz 是仿真动作频率。",
         "\n运动流始终用原生采样。除 Base 外，运动流报告结束或双臂末端连续 120 块均未偏离参考位置 1 cm 时核查。"
         "最多执行三次折叠。全程只用相机、本体状态和任务文本决策，最后排空在途动作并读取评分。"
-        "仿真沿用历史 ABC 版本 `254140d8`。认知对话采用 infer_chat 直接回复模式，模型发出闭合标签即结束该轮。"
-        "没有补写标签或强制选择工具。语法遵循率按此停止规则计算。",
+        "仿真沿用历史 ABC 版本 `254140d8`。认知对话使用 infer_chat 思考模式，每次最多 512 个 token。"
+        "若思考用满 352 个 token，关闭思考并为回复留出 160 个 token。只在 `</think>` 之后按闭合标签提前结束该轮。",
         "\n|任务|组别|成功种子|秒/局|认知秒/局|zoom|python|fold|误停率|",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
@@ -225,29 +235,39 @@ def summarize(root: Path):
     for b in buckets:
         lines.append(f'|{b["task"].removeprefix("reasoning_pnp_")}|{rate(b["greedy"], b["bundles"])}|'
                      f'{rate(b["pass8"], b["bundles"])}|{b["trajectories"]}|{b["seeds"]}|')
-    lines += ["\n## 语法与执行", "\n核查无效或达到折叠上限也可能提前结束失败局。结合全部提前失败解读误停率，避免把无效回答当作成功纠错。",
-              "\n|组别|开局合规|核查合规|核查无效终止|达折叠上限终止|预算前失败 / 总局数|",
-              "|---|---:|---:|---:|---:|---:|"]
+    lines += ["\n## 语法与执行", "\n严格率按原始标签计算。宽松解析接受 zoom 额外字段，以及在 `im_end` 前缺少结束标签的 plan 和 fold。"
+              "核查时未能解析的非空文本可作为折叠摘要继续执行。可用率包含文本回退，回退次数按轮统计，折叠上限另计。",
+              "\n|组别|开局严格|开局可用|核查严格|核查可用|核查回退|折叠达上限|预算前失败 / 总局数|",
+              "|---|---:|---:|---:|---:|---:|---:|---:|"]
     tools = []
     for arm in ("Base", "FoldOnly", "Unified", "Unified-B"):
         subset = [r for r in rows if ("Unified-B" if r["sample"] else r["arm"]) == arm]
         if arm != "Base":
             tools.extend(diagnostics(arm, subset))
-        stages = [[d for r in subset for d in r["rounds"] if d["stage"] == stage] for stage in ("opening", "check")]
-        opening, check = (rate(sum(d["clean"] for d in ds), len(ds)) for ds in stages)
-        invalid, cap = (sum(r["reason"] == why for r in subset) for why in ("invalid_check", "fold_limit"))
+        columns = []
+        stages = defaultdict(list)
+        for r in subset:
+            for d in r["rounds"]:
+                stages[d["stage"]].append(d)
+        for stage, ds in (("opening", stages["opening"]), ("check", stages["check"])):
+            columns.append(rate(sum(d.get("strict_tag", False) for d in ds), len(ds)))
+            usable = sum(bool(d["value"]) or d["kind"] == "done" for d in ds)
+            columns.append(rate(usable, len(ds)))
+        fallback = sum(d.get("fallback", False) for d in stages["check"])
+        cap = sum(r["reason"] == "fold_limit" for r in subset)
         early = sum(not r["success"] and r["chunks"] < r["budget"] for r in subset)
-        lines.append(f"|{arm}|{opening}|{check}|{invalid}|{cap}|{rate(early, len(subset))}|")
-    lines += ["\n调用率按至少请求一次的局计算。解析率分母为请求数，执行报错率分母为实际执行数。"
-              "折叠到达上限后未执行的请求不计作执行错误。空分母用横线表示。",
-              "\n|组别|原语|调用率|解析率|执行次数|执行报错率|", "|---|---|---:|---:|---:|---:|"]
+        lines.append(f"|{arm}|{'|'.join(columns)}|{fallback}|{cap}|{rate(early, len(subset))}|")
+    lines += ["\n调用率按至少发出一次原始请求的局计算。严格率与宽松解析率均以原始请求为分母。"
+              "文本回退不增加 fold 请求数，实际折叠次数包含已执行的回退。执行报错率按执行次数计算。空分母用横线表示。",
+              "\n|组别|原语|调用率|严格率|宽松解析率|执行次数|执行报错率|", "|---|---|---:|---:|---:|---:|---:|"]
     for d in tools:
         lines.append(f'|{d["arm"]}|{d["primitive"]}|{rate(d["requesting"], d["episodes"])}|'
-                     f'{rate(d["parsed"], d["requests"])}|{d["executed"]}|{rate(d["errors"], d["executed"])}|')
+                     f'{rate(d["strict"], d["requests"])}|{rate(d["parsed"], d["requests"])}|'
+                     f'{d["executed"]}|{rate(d["errors"], d["executed"])}|')
     save(evidence / "diagnostics.csv", tools)
     lines += ["\n## 认知轨迹摘录", *examples(rows),
               "\n## Material Passport", f"\nARS experiment-agent · run · {date.today()} · exp_result_v1 · UNVERIFIED（未独立复跑）",
-              f"\nAmax · 代码提交 `{shas}`。从 `{root.parent}` 使用 venv-native 执行 `runner.py run <SHA>`，"
+              f"\nAmax · 代码提交 {shas}。从 `{root.parent}` 使用 venv-native 执行 `runner.py run <SHA>`，"
               f"由 `followup-01/run_card.py` 分配 1、3、4、5、6 号卡，每卡三个进程。汇总命令为 `summarize.py {root}`。"
               f"训练文件为 `{root}/sft_trajectories.jsonl`。"
               "[逐局记录](evidence/cognitive-control-step1/episodes.csv)、"

@@ -79,7 +79,7 @@ async def episode(job, folder, station, model, *, stall_chunks=120):
     cognitive_s = fold_s = 0.
 
     async def think(trigger):
-        row = await cognition(model, job, folder, prompt, obs, images, chunks, trigger, len(rounds))
+        row = await cognition(model, job, folder, task, obs, images, chunks, trigger, len(rounds))
         rounds.append(row)
         write(folder / f"round-{len(rounds)}.json", row)
         return row
@@ -143,16 +143,14 @@ async def episode(job, folder, station, model, *, stall_chunks=120):
             reason = "done"
             anchor = dict(chunk=chunks, trigger=trigger, round=len(rounds)-1, turn=len(check["turns"])-1)
             break
-        if check["kind"] != "fold":
-            reason = "invalid_check"
-            break
         if folds == 3:
             reason = "fold_limit"
             break
         restart = perf_counter()
         fold_s += check_s
         folds += 1
-        prompt = f"{task}\n[Folded Progress State]\n{literal(check['value'])}"
+        prompt = folded_prompt(task, check["value"])
+        print("FOLD", job["id"], chunks, folds, f"fallback={check['fallback']}", flush=True)
 
     score = station.score()
     score["scene_success"] = score["success"]
@@ -172,6 +170,11 @@ async def episode(job, folder, station, model, *, stall_chunks=120):
     return result
 
 
+def folded_prompt(task, note):
+    from research.ora_followup.cognitive_control.session import literal
+    return f"{task}\n[Folded Progress State]\n{literal(note)}" if note else task
+
+
 def prepare(work):
     for key in ("HOME", "XDG_CACHE_HOME", "TMPDIR", "ABC_SIM_CACHE_DIR", "YAMCTL_BUILD",
                 "TRITON_CACHE_DIR", "TORCHINDUCTOR_CACHE_DIR", "CUDA_CACHE_PATH"):
@@ -188,26 +191,41 @@ def prepare(work):
 
 
 async def smoke(work, station, model):
-    """Exercise deployment code on real observations, outside the evaluation directory."""
-    from research.ora_followup.cognitive_control.session import ask, call_tool, observe
+    """Probe the three execution paths with explicit requests on one real camera snapshot."""
+    from research.ora_followup.cognitive_control.protocol import parse
+    from research.ora_followup.cognitive_control.session import ask, call_tool, motor_step, observe
 
-    job = next(j for j in matrix() if j["arm"] == "Unified")
-    prompt, images, state = station.reset(0, job["task"])
+    task, images, state = station.reset(0, GUARDS[1])
     obs = observe(images, state)
-    async with model.session(prompt, job["policy_seed"], chat=True) as stream:
-        turn = await ask(stream, "Describe the workspace briefly.", obs, None, {})
-        tool = dict(kind="zoom", value=dict(camera="base_0_rgb", bbox_2d=[350, 320, 450, 440]))
-        attachment = call_tool(tool, obs, work / "crop.png")
-        reply = await ask(stream, tool["result"] + " Name one visible color.", None, attachment, {})
-        print("MEDIA", turn["resident"], reply["resident"], reply["response"][-160:])
-    station.score()
-    for j in (job, next(j for j in matrix() if j["task"] == GUARDS[0])):
-        path = work / j["id"]
-        path.mkdir(exist_ok=True)
-        row = await episode(dict(j, budget=3), path, station, model, stall_chunks=1)
-        write(path / "result.json", row)
-        print("SMOKE", j["suite"], row["chunks"], row["reason"], row["folds"],
-              [r["turns"][-1]["response"][-350:] for r in row["rounds"]])
+    cases = {
+        "zoom": '<tool:zoom>{"camera":"base_0_rgb","bbox_2d":[300,300,500,600],"label":"crop"}</tool:zoom>',
+        "python": "<tool:python>print(sum(range(11)))</tool:python>",
+        "fold": "<fold>Nothing moved yet. Inspect the table and start the task.</fold>",
+    }
+    attachment, feedback, records = None, "", []
+    async with model.session("Repeat the requested XML verbatim.", 0, chat=True) as stream:
+        for kind, example in cases.items():
+            request = feedback + "Respond with only this exact XML command:\n" + example
+            turn = await ask(stream, request, None if records else obs, attachment, {})
+            records.append(turn)
+            command = turn
+            if not turn["valid"] or turn["kind"] != kind or (kind == "zoom" and '"label"' not in turn["response"]):
+                # Distinguish a replayed parser test from an actual model response.
+                command = parse("Inspection complete. " + example)
+                turn["replay"] = command
+            print("SMOKE", kind, "prompted" if command is turn else "replay",
+                  f"valid={command['valid']}", f"tag_stop={turn['tag_stop']}", turn["resident"])
+            if kind != "fold":
+                attachment = call_tool(command, obs, work / "crop.png")
+                feedback = command["result"] + "\n"
+                print("EXEC", kind, command.get("pixel_bounds"), command["result"])
+                if command["error"]:
+                    raise RuntimeError(command["result"])
+    async with model.session(folded_prompt(task, command["value"]), 0) as stream:
+        action = await motor_step(stream, obs)
+        station.step(action, last=True)
+        print("EXEC fold", stream.turns, action.shape, stream.session.tokens["in"])
+    write(work / "smoke.json", dict(turns=records, outcome=station.score()))
 
 
 async def worker(sha, slot, test=False):
