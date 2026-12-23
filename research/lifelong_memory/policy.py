@@ -59,11 +59,13 @@ class FreshOra:
         args = SimpleNamespace(station_port=8893, episodes=sys.maxsize)  # identity only, no socket
         self.backend = serve.SimulationBackend(model, policy, serve.session_config(policy), args)
 
-    async def start(self, prompt: str, seed: int = 0) -> dict:
+    async def start(self, prompt: str, seed: int = 0, *, explore=False) -> dict:
         from ora.inference.streaming.backend import EpisodeContext
 
         if self.stream is not None:
             raise RuntimeError("Close the current episode before opening another")
+        self.backend.default_sampling = (*self.native.SIM[:2], .30, 50) if explore else self.native.SIM
+        self.backend.adaptive_action_temperature = not explore
         self.native.torch.cuda.reset_peak_memory_stats()
         context = EpisodeContext(session_id="fresh", prompt=prompt, seed=seed, debug_fields=True,
                                  robot_id=self.backend.station_id, action_space_id=self.native.EMBODIMENT)
@@ -131,6 +133,7 @@ class FreshOra:
             model_ms=(perf_counter() - t0) * 1000, timing={} if self.done else dict(action.timing),
             guard_fired=debug.get("anti_stall.repeat_attempted", False),
             action_temperature=debug.get("sampling.action_temperature"),
+            action_top_k=debug.get("sampling.action_top_k"),
         )
 
     async def close_episode(self) -> dict:

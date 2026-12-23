@@ -107,10 +107,17 @@ def _events(name, dt, normal, other, z, xyz, rot, aperture, thresholds=THRESHOLD
 class Diagnostics:
     """Bind after ABC reset/reload. Sample once per solved MuJoCo timestep."""
 
-    def __init__(self, model, data):
+    def __init__(self, model, data, objects=None, centers=None):
         self.model = model
-        self.names, self.addrs = _resolve_bottle_qpos_addrs(model)
-        self.offsets = _resolve_bottle_center_offsets(model, self.names)
+        if objects is None:
+            self.names, self.addrs = _resolve_bottle_qpos_addrs(model)
+            self.offsets = _resolve_bottle_center_offsets(model, self.names)
+        else:
+            self.names = list(objects)
+            joints = model.body_jntadr[[model.body(n).id for n in objects]]
+            self.addrs = model.jnt_qposadr[joints]
+            self.offsets = np.asarray(centers)
+        self.center_kind = "COM" if objects is None else "fixed object reference"
         self.sites = [model.site(f"{arm}_grasp_site").id for arm in SIDES]
         self.jaws = np.array([
             [model.jnt_qposadr[model.joint(f"{arm}_{side}_finger").id] for side in SIDES]
@@ -221,7 +228,7 @@ class Diagnostics:
             ticks=len(self.times) - 1, dt_s=dt, thresholds=THRESHOLDS,
             bottles=bottles, events=sorted(events, key=lambda e: e["tick"]),
             alignment="Row 0 reset, then post-step poses and loads over each preceding interval",
-            pose="Root xyz + wxyz. Relative pose uses COM and root axes in grasp-site frame",
+            pose=f"Root xyz + wxyz. Relative pose uses {self.center_kind} and root axes in grasp-site frame",
             load="Tick, bottle, arm, finger (left then right). Sum of force magnitudes, excluding torque",
         )
         directory.mkdir(parents=True, exist_ok=True)

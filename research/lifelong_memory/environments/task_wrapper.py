@@ -20,19 +20,28 @@ class BottleEpisode:
         self.oracle = out / "oracle"
         self.oracle.mkdir(parents=True)
         self.seed = spec["seed"]
-        self.friction = spec["friction"]
+        self.spec = spec
+        self.task = spec["task"]
+        self.played = {}
         self.jobs, self.rows, self.ticks = [], [], []
 
     def __enter__(self):
-        station = self.station = DaAbcStation(TASK, self.seed, "abc_crank", view=False,
+        station = self.station = DaAbcStation(self.task, self.seed, "abc_crank", view=False,
                                                preset="abc-sim", sim_clock="lockstep")
         if (station.room, station.table) != ("studio", "white"):
             station.background("studio", "white")
-        station.reset(self.seed, TASK, randomization=REQUEST.copy())
+        station.reset(self.seed, self.task, randomization=self.spec.get("request", REQUEST.copy()))
         station.clock = 1024.0  # fixed epoch for the lockstep clock, same 2 ms increments
         env = station.env
-        self.profile = FingerBottle(env, self.friction)
-        self.diag = Diagnostics(env.model, env.data)
+        if "profile" in self.spec:
+            from .physics_randomization import apply_profile
+
+            self.profile = apply_profile(env, self.task, self.spec["profile"], self.spec["appearance"])
+            self.diag = Diagnostics(env.model, env.data, self.profile.objects, self.profile.centers)
+            np.savez(self.oracle / "frames.npz", centers=self.profile.centers, axes=self.profile.axes)
+        else:
+            self.profile = FingerBottle(env, self.spec["friction"])
+            self.diag = Diagnostics(env.model, env.data)
         station.rec_tap = self._record
         self.prompt = station.prompt
         self.capture = station.capture(jpeg=encode)
@@ -43,7 +52,11 @@ class BottleEpisode:
 
     def _record(self, wall, sim_time, measured, hold):
         env = self.station.env
-        self.ticks.append((sim_time, hold.copy(), measured.copy(), env.data.ctrl.copy(), env.data.qvel.copy()))
+        identity = self.station.engine.active_identity
+        if identity is not None:
+            self.played.setdefault(identity, len(self.played) + 1)
+        self.ticks.append((sim_time, hold.copy(), measured.copy(), env.data.ctrl.copy(), env.data.qvel.copy(),
+                           max(len(self.played), 1)))
         self.diag.sample(env.model, env.data)
 
     def submit(self, command, last):
@@ -64,18 +77,23 @@ class BottleEpisode:
             final = metrics[-1] if metrics else station._evaluate()
             end = station._evaluate()
         self.profile.save(self.oracle)
-        self.diag.save(self.oracle, end)
-        execution = dict(zip(("time_s", "hold", "measured", "ctrl", "qvel"), zip(*self.ticks)))
+        score, mask = "num_bottles_in_bin", "bottle_in_bin_mask"
+        if "num_upright_mugs" in end:
+            score, mask = "num_upright_mugs", "mug_upright_mask"
+        elif "num_upright_plates_in_rack" in end:
+            score, mask = "num_upright_plates_in_rack", "plate_upright_in_rack_mask"
+        self.diag.save(self.oracle, dict(end, bottle_in_bin_mask=end[mask]))
+        execution = dict(zip(("time_s", "hold", "measured", "ctrl", "qvel", "chunk"), zip(*self.ticks)))
         np.savez_compressed(self.oracle / "execution.npz", qpos=self.diag.qpos, **execution)
-        outcomes = [dict(chunk=i, success=bool(m["success"]), in_bin=int(m["num_bottles_in_bin"]))
+        outcomes = [dict(chunk=i, success=bool(m["success"]), in_bin=int(m[score]))
                     for i, m in enumerate(metrics, 1)]
         (self.oracle / "chunks.json").write_text(json.dumps(outcomes))
         with (self.out / "commands.jsonl").open("w") as f:
             for row in self.rows:
                 print(json.dumps(row, allow_nan=False), file=f)
         return dict(chunks=len(metrics), ticks=len(self.ticks), success=bool(final["success"]),
-                    in_bin=int(final["num_bottles_in_bin"]), post_step_success=bool(end["success"]),
-                    post_step_in_bin=int(end["num_bottles_in_bin"]), underflows=int(end["underflows"]),
+                    in_bin=int(final[score]), post_step_success=bool(end["success"]),
+                    post_step_in_bin=int(end[score]), underflows=int(end["underflows"]),
                     first_success_chunk=next((r["chunk"] for r in outcomes if r["success"]), None))
 
     def __exit__(self, *args):
