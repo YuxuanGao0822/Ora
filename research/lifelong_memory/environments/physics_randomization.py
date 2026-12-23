@@ -1,0 +1,119 @@
+"""Finger–bottle intervention for the ABC four-bottle scene, MuJoCo 4.0.1."""
+
+import json
+from pathlib import Path
+
+import mujoco as mj
+import numpy as np
+from abc_sim.task_eval.contacts import gripper_geom_ids, subtree_geom_ids
+
+TASK = "put_plastic_bottles_in_bin"
+REQUEST = dict(bottle_count=4, bottle_variant="bottle_0", randomize_scales=False)
+
+
+def collision_groups(model):
+    def active(ids):
+        return sorted(i for i in ids if model.geom_contype[i] or model.geom_conaffinity[i])
+
+    fingers = active(gripper_geom_ids(model))
+    bottles = [active(subtree_geom_ids(model, model.body(f"bottle_{i}").id)) for i in range(1, 5)]
+    return fingers, bottles
+
+
+def geometry(model, gid):
+    return dict(id=gid, name=model.geom(gid).name, body=model.body(model.geom_bodyid[gid]).name,
+                priority=int(model.geom_priority[gid]), dim=int(model.geom_condim[gid]),
+                friction=model.geom_friction[gid].tolist(), solref=model.geom_solref[gid].tolist(),
+                solimp=model.geom_solimp[gid].tolist(), solmix=float(model.geom_solmix[gid]),
+                masks=[int(model.geom_contype[gid]), int(model.geom_conaffinity[gid])])
+
+
+class FingerBottle:
+    """Apply a sliding coefficient to matched dynamic contacts, never a geom or global override.
+
+    ABC owns actuator mapping and reward. This scene has one unobserved native physics
+    step per env.step and no task runtime. P0 delegates that step to MuJoCo untouched.
+    """
+    def __init__(self, env, friction=None):
+        m = self.model = env.model
+        self.data = env.data
+        if (env._task_runtime or env._step_updates or env._physics_observer or env._control_decimation != 1
+                or m.opt.integrator != mj.mjtIntegrator.mjINT_IMPLICITFAST or m.npair or m.opt.enableflags):
+            raise ValueError("Expected the native, unmodified ABC put_bottles stepping contract")
+        self.friction = friction
+        self.fingers, self.bottles = collision_groups(m)
+        if not self.fingers or not all(self.bottles):
+            raise ValueError("Missing finger or bottle collision geometry")
+        self.target = np.zeros((m.ngeom, m.ngeom), dtype=bool)
+        self.target[np.ix_(self.fingers, sum(self.bottles, []))] = True
+        self.target |= self.target.T.copy()
+        self.pairs = {}
+        self.ticks = 0
+        self.changes = 0
+        self.unrelated = 0
+        self.matches = 0
+        self.initial = dict(qpos=env.data.qpos.copy(), qvel=env.data.qvel.copy(), ctrl=env.data.ctrl.copy())
+        env.advance_physics = self.advance
+
+    def advance(self, steps=None):
+        if steps not in (None, 1):
+            raise ValueError("One control sample must correspond to one native tick")
+        m, d = self.model, self.data
+        if self.friction is None:
+            mj.mj_step(m, d)
+        else:
+            mj.mj_step1(m, d)
+        pairs = d.contact.geom
+        mask = self.target[pairs[:, 0], pairs[:, 1]]
+        changed = self.friction is not None and mask.any()
+        if changed:
+            self._intervene(mask)
+        if self.friction is not None:
+            mj.mj_step2(m, d)
+        self.ticks += 1
+        self.matches += int(mask.sum())
+        self.unrelated += d.ncon - int(mask.sum())
+        for i, (a, b) in enumerate(pairs.tolist()):
+            key = (a, b)
+            if key not in self.pairs:
+                c = d.contact[i]
+                self.pairs[key] = dict(geom=[a, b], targeted=bool(mask[i]), first_tick=self.ticks,
+                                       dim=int(c.dim), effective=c.friction.tolist(), count=0)
+            self.pairs[key]["count"] += 1
+
+    def _intervene(self, mask):
+        m, d = self.model, self.data
+        # step1 has already formed the friction pyramid. Reconstruct it, its
+        # islands and velocity references before step2 solves the new system.
+        before = d.contact.friction.copy()
+        d.contact.friction[mask, :2] = self.friction
+        mj.mj_makeConstraint(m, d)
+        mj.mj_island(m, d)
+        mj.mj_projectConstraint(m, d)
+        mj.mj_referenceConstraint(m, d)
+        expected = before.copy()
+        expected[mask, :2] = self.friction
+        if not np.array_equal(d.contact.friction, expected):
+            raise RuntimeError("Contact parameters differed outside the intended sliding entries")
+        self.changes += int(np.count_nonzero(np.any(before != expected, axis=1)))
+
+    def save(self, directory: Path):
+        m = self.model
+        inventory = [geometry(m, i) for i in range(m.ngeom)]
+        pairs = list(self.pairs.values())
+        for pair in pairs:
+            a, b = pair["geom"]
+            pa,pb = m.geom_priority[[a, b]]
+            f = (m.geom_friction[a if pa > pb else b] if pa != pb
+                 else np.maximum(m.geom_friction[a],m.geom_friction[b]))
+            pair["native"] = f[[0,0,1,2,2]].tolist()
+        out = dict(fingers=self.fingers, bottles=self.bottles, geoms=inventory, pairs=pairs,
+                   friction=self.friction, ticks=self.ticks, target_contacts=self.matches,
+                   changed_contacts=self.changes, non_target_contacts=self.unrelated,
+                   dt=float(m.opt.timestep), cone=int(m.opt.cone), integrator=int(m.opt.integrator),
+                   npair=m.npair, enableflags=int(m.opt.enableflags), body_mass=m.body_mass.tolist(),
+                   body_inertia=m.body_inertia.tolist(), body_ipos=m.body_ipos.tolist())
+        (directory / "contacts.json").write_text(json.dumps(out, allow_nan=False))
+        np.savez(directory / "initial.npz", **self.initial)
+        mj.mj_saveModel(m, str(directory / "scene.mjb"))
+        return out
