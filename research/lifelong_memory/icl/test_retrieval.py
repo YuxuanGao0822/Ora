@@ -1,0 +1,59 @@
+"""CPU checks for task, tier and conditioning isolation."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from .experience_bank import Bank, TIERS, accepts
+from .experience_retriever import CUE, Hit, _pack, retrieve
+
+
+class Words:
+    def encode(self, text, add_special_tokens=False):
+        return text.split()
+
+
+def key(n):
+    return {"k_task": _pack([1., 0.]), "k_vis": _pack([1., n])}
+
+
+def example(task, i):
+    return dict(task_id=task, experience_id=f"private-{i}", source_episode=f"seed-{1000+i}",
+                outcome_type="success" if i % 2 else "failure", key=key(i),
+                situation="<think>items on a surface</think>", attempted_action="reach for an item",
+                observed_outcome="Success." if i % 2 else "Failure.",
+                lesson="Is the approach clear?", applicability="When reaching.")
+
+
+class RetrievalTest(unittest.TestCase):
+    def test_task_and_tier(self):
+        for task, tier in TIERS.items():
+            self.assertEqual([accepts(task, ok) for ok in (False, True)], [tier != 3, tier != 1])
+        with tempfile.TemporaryDirectory() as d:
+            bank = Bank("multi_drawer_search", Path(d) / "cards.jsonl")
+            self.assertTrue(bank.add(example(bank.task_id, 0)))
+            self.assertFalse(bank.add(example(bank.task_id, 0)))
+            self.assertFalse(bank.add(example(bank.task_id, 1)))
+            with self.assertRaises(ValueError):
+                bank.add(example("hang_mug_on_mug_rack", 2))
+            bank.save()
+            self.assertEqual(Bank(bank.task_id, bank.path).cards, bank.cards)
+
+    def test_conditioning(self):
+        with tempfile.TemporaryDirectory() as d:
+            bank = Bank("sort_nuts_and_bolts", Path(d) / "cards.jsonl")
+            get = lambda arm: retrieve(bank, key(0), Words(), arm, seed=19)
+            self.assertEqual(get("B3"), Hit())
+            for i in reversed(range(12)):
+                bank.add(example(bank.task_id, i))
+            fresh, generic, random, top = [get(f"B{i}") for i in range(4)]
+            self.assertEqual(fresh, Hit())
+            self.assertEqual(top.ids, ["private-0", "private-1", "private-2"])
+            self.assertEqual(random.outcomes, top.outcomes)
+            self.assertEqual(len(set(random.ids)), 3)
+            self.assertEqual(random, get("B2"))
+            self.assertNotIn("Observed", generic.prefix)
+            for hit in (generic, random, top):
+                self.assertTrue(hit.prefix.endswith(CUE))
+                self.assertLessEqual(abs(hit.tokens - top.tokens), 10)
+                self.assertLessEqual(hit.tokens, 260)
+                self.assertNotRegex(hit.prefix, r"private|seed-|<think>|</think>|sort_nuts")
