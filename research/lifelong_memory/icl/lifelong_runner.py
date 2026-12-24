@@ -189,7 +189,7 @@ def rewrite(wire, spec):
         source = str(path.relative_to(ROOT).with_suffix(""))
         card = dict(experience_id=source+"/1", task_id=row["task_id"],
                     source_episode=source, key=key, **card)
-    row.update(split="rewrite", rewrite_sha=spec["sha"], card=card, writer=writer,
+    row.update(split=spec["split"], rewrite_sha=spec["sha"], card=card, writer=writer,
                card_ms=writer["elapsed_s"] * 1000, writer_ok=writer["ok"], reset=row["reset"] and writer["reset"])
     return row
 
@@ -328,7 +328,8 @@ def lane(fd):
             ctl.send("ready")
             while spec := ctl.recv():
                 log("start", spec)
-                ctl.send(rewrite(wire, spec) if spec["split"] == "rewrite" else world.trial(wire, spec))
+                ctl.send(rewrite(wire, spec) if spec["split"] in ("rewrite", "rewrite-missing")
+                         else world.trial(wire, spec))
         finally:
             world.station.close()
 
@@ -366,9 +367,12 @@ def pool():
         for w in wires:
             w.recv()
         yield wires
-        for w in wires:
-            w.send(None)
     finally:
+        for w in wires:
+            try:
+                w.send(None)
+            except (BrokenPipeError, OSError):
+                pass
         for w in wires:
             w.close()
         codes = [p.wait() for p in jobs]
@@ -476,7 +480,7 @@ def finish_support(wires, rows, sha):
     for spec in rows:
         row = read(destination(spec))
         writer = row.get("writer")
-        if writer and row["prompt"].lower().startswith("find the ") and "role_version" not in writer:
+        if row["card"] and writer and row["prompt"].lower().startswith("find the ") and "role_version" not in writer:
             changed.append(dict(spec, split="rewrite"))
     tasks = sorted({spec["task_id"] for spec in changed})
     for task in tasks:
@@ -498,6 +502,59 @@ def finish_support(wires, rows, sha):
         bank.save()
     for task in TIERS:
         log("frozen", task, len(Bank(task, bank_path("support", task)).cards))
+
+
+def rewrite_missing(wires, rows, sha):
+    """Repair eligible completed support only, retaining immutable rollout records."""
+    queue = deque()
+    eligible = []
+    for spec in rows:
+        path = destination(spec)
+        if not path.exists():
+            continue
+        original = read(path)
+        if not accepts(spec["task_id"], original["final_success"]):
+            continue
+        source = str(path.relative_to(ROOT).with_suffix(""))
+        eligible.append((spec["task_id"], source))
+        bank = Bank(spec["task_id"], bank_path("support", spec["task_id"]))
+        if any(c["source_episode"] == source for c in bank.cards):
+            continue
+        row = original
+        for split in ("rewrite", "rewrite-missing"):
+            updated = destination(dict(spec, split=split))
+            if updated.exists():
+                row = read(updated)
+        if row.get("card") is not None and row.get("writer_ok") is not False:
+            # Recover an interrupted bank update without calling the model again.
+            bank.add(row["card"])
+            bank.save()
+        else:
+            queue.append(dict(spec, split="rewrite-missing", sha=sha))
+    attempted, repaired = len(queue), 0
+    log("rewrite-missing", "pending", attempted)
+    free, busy = list(wires), set()
+    while queue or busy:
+        while queue and free:
+            wire = free.pop()
+            wire.send(queue.popleft())
+            busy.add(wire)
+        for wire in wait(busy):
+            row = wire.recv()
+            commit(row)
+            repaired += int(row["card"] is not None)
+            log("rewrite-missing", row["task_id"], row["seed"], "writer", row["writer_ok"])
+            busy.remove(wire)
+            free.append(wire)
+    banks = {task: Bank(task, bank_path("support", task)).cards for task in TIERS}
+    missing = [source for task, source in eligible
+               if not any(c["source_episode"] == source for c in banks[task])]
+    summary = dict(sha=sha, eligible=len(eligible), attempted=attempted, repaired=repaired,
+                   remaining=missing, bank_counts={task: len(cards) for task, cards in banks.items()})
+    write(ROOT / "rewrite-missing-summary.json", summary)
+    log("rewrite-missing", summary)
+    if missing:
+        raise RuntimeError("Eligible support cards still missing; inspect rewrite-missing before query")
 
 
 def run(sha, full=False):
@@ -531,6 +588,7 @@ def run(sha, full=False):
         write(ROOT / "SEED_SPLIT_MANIFEST.json", [r for part in rows.values() for r in part])
         block(wires, rows["support"], "support", sha)
         finish_support(wires, rows["support"], sha)
+        rewrite_missing(wires, rows["support"], sha)
         block(wires, rows["query"], "query", sha, slot)
         from .report import report
         report(ROOT, ROOT / "primary")

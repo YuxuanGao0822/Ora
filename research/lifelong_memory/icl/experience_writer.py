@@ -123,9 +123,18 @@ def _roles(fields, instruction=""):
         return "one " if match[1].lower() == hands[0] else "the other "
 
     cleaned = fields.copy()
+    if instruction.lower().startswith("find the "):
+        cleaned.update({k: fields.get(k, "") for k in keys})
+        cleaned = _search_roles(cleaned, instruction[9:].strip(" ."))
     for key in keys:
-        value = fields.get(key, "")
+        value = cleaned.get(key, "")
         value = re.sub(rf"\b(?:{_COLORS})(?:-based|-rimmed)?\s+", "", value, flags=re.I)
+        value = re.sub(r"\b(?:top|middle|bottom)\s+(drawer|row|slot)\b", r"selected \1", value, flags=re.I)
+        value = re.sub(r"\b(?:left|right)(?:'s)?\s+(stack|column|drawer|bin|rack|compartment)\b",
+                       r"target \1", value, flags=re.I)
+        value = re.sub(r"\b[a-h][1-8]\b", "target square", value, flags=re.I)
+        value = re.sub(r"\b(?:two|three|four|five)\s+(stacks|drawers|pieces|mugs|plates|bottles|bolts|nuts)\b",
+                       r"multiple \1", value, flags=re.I)
         value = re.sub(r"(?<=[a-zA-Z])\s+#?\d+\b(?![.]\d|\s*(?:mm|cm|m|degrees|seconds)\b)", "", value)
         value = re.sub(r"\b(left|right) (?=gripper\b|hand\b|arm\b)", hand, value, flags=re.I)
         value = re.sub(r"\b(left|right)-hand(?:ed)? ", lambda m: hand(m) + "hand's " if bimanual else "",
@@ -133,8 +142,6 @@ def _roles(fields, instruction=""):
         if bimanual:
             value = re.sub(r"\band (?:the )?(?:left|right) at\b", "and the other gripper at", value, flags=re.I)
         cleaned[key] = " ".join(value.split()).strip()
-    if instruction.lower().startswith("find the "):
-        return _search_roles(cleaned, instruction[9:].strip(" ."))
     return cleaned
 
 
@@ -191,7 +198,7 @@ async def write_card(ora, instruction, thoughts, evidence, initial, final):
         log = await _ask(ora, request + "\n" + style, initial, final)
         original = _fields(log["raw"])
         fields = _roles(original, instruction)
-        log["role_version"] = 2
+        log["role_version"] = 3
         log["before_audit"] = _audit(original)
         log["audit"] = _audit(fields)
         log["ok"] = (log["direct_reply"] and log["kind"] == "text" and bool(fields.get("check"))

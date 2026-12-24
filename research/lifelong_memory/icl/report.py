@@ -512,7 +512,8 @@ def report(root: Path, out: Path, online=False):
     from .experience_bank import TIERS
 
     out.mkdir(parents=True, exist_ok=True)
-    support, superseded = overlay_support(read(root, "support"), read(root, "rewrite"))
+    support, superseded = overlay_support(read(root, "support"),
+                                          read(root, "rewrite") + read(root, "rewrite-missing"))
     sanity, recheck, query = (read(root, s) for s in ("sanity", "recheck", "query"))
     means, pairs = primary(query, TIERS)
     controls, progress = diagnostics(query, TIERS)
