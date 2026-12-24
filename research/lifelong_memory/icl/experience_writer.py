@@ -123,12 +123,18 @@ def _roles(fields, instruction=""):
         return "one " if match[1].lower() == hands[0] else "the other "
 
     cleaned = fields.copy()
+    # Audit the stage that is actually rendered, never pass free-form stage prose through.
+    stage = fields.get("stage", "").lower().strip(" .")
+    cleaned["stage"] = stage if stage in STAGES else "verification"
     if instruction.lower().startswith("find the "):
         cleaned.update({k: fields.get(k, "") for k in keys})
         cleaned = _search_roles(cleaned, instruction[9:].strip(" ."))
     for key in keys:
         value = cleaned.get(key, "")
-        value = re.sub(rf"\b(?:{_COLORS})(?:-based|-rimmed)?\s+", "", value, flags=re.I)
+        value = re.sub(rf"\b(?:{_COLORS})(?:-and-(?:{_COLORS}))?(?:-based|-rimmed)?\s+", "", value, flags=re.I)
+        value = re.sub(r"\b(?:patterned|wood-grain|first|second|third|fourth|fifth) "
+                       r"(?=plate\b|mug\b|bottle\b|piece\b|item\b|bolt\b|nut\b)", "", value, flags=re.I)
+        value = re.sub(r"\btwo[- ]gripper\b", "bimanual", value, flags=re.I)
         value = re.sub(r"\b(?:top|middle|bottom)\s+(drawer|row|slot)\b", r"selected \1", value, flags=re.I)
         value = re.sub(r"\b(?:left|right)(?:'s)?\s+(stack|column|drawer|bin|rack|compartment)\b",
                        r"target \1", value, flags=re.I)
@@ -216,8 +222,7 @@ async def write_card(ora, instruction, thoughts, evidence, initial, final):
     if thoughts and fields.get("plan"):
         plan = _clip(tok, fields["plan"].removeprefix("to "), 11).rstrip(".")
         attempt = f"Planned to {plan}. " + attempt
-    stage = fields.get("stage", "").lower().strip(" .")
-    card = dict(task=instruction, action=attempt, stage=stage if stage in STAGES else "verification",
+    card = dict(task=instruction, action=attempt, stage=fields["stage"],
                 situation=_clip(tok, fields.get("scene") or instruction, 12),
                 attempted_action=attempt,
                 observed_outcome=_outcome(evidence),

@@ -83,6 +83,13 @@ class RetrievalTest(unittest.TestCase):
             for noun in ("stacks", "drawers", "pieces", "mugs", "plates", "bottles", "bolts", "nuts"):
                 self.assertFalse(_audit(_roles(dict(check=f"Are {count} {noun} visible?"))))
 
+    def test_reusable_check(self):
+        fields = _roles(dict(stage="Initial staging of blue-and-white patterned plate",
+                             check="Is the first mug held by left gripper?",
+                             applies="Positioning for two-gripper pickup"))
+        self.assertEqual(fields, dict(stage="verification", check="Is the mug held by gripper?",
+                                      applies="Positioning for bimanual pickup"))
+
     def test_audit_remains_strict(self):
         for text in ("Is it brown?", "Is it 2 cm away?", "Is it at (0.2, 0.3)?",
                      "Is it near h9?", "Is it on the left?", "Are six stacks visible?",
