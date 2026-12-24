@@ -9,12 +9,13 @@ from time import perf_counter
 STAGES = ("search", "approach", "grasp", "transport", "alignment", "release", "verification")
 
 # Audit only what will transfer. Scene and plan remain attributable to their source.
+_COLORS = (r"red|blue|green|yellow|orange|purple|pink|teal|cyan|magenta|"
+           r"black|white|gr[ae]y|brown|beige|silver|gold|violet|navy|turquoise|tan")
 _INSTANCE = re.compile(
-    r"\d+(?:\.\d+)?|\b(?:red|blue|green|yellow|orange|purple|pink|teal|cyan|magenta|"
-    r"black|white|gr[ae]y|brown|beige|silver|gold|violet|navy|turquoise|tan|"
-    r"one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|"
-    r"left|right|leftmost|rightmost|upper|lower|topmost|bottommost|corner|"
-    r"frontmost|backmost|tabletop|table|(?:top|middle|bottom) (?:row|drawer|slot)|"
+    rf"\d+(?:\.\d+)?|\b(?:{_COLORS}|"
+    r"two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|"
+    r"left|right|leftmost|rightmost|topmost|bottommost|corner|"
+    r"frontmost|backmost|(?:top|middle|bottom) (?:row|drawer|slot)|"
     r"(?:original|previous|old) (?:position|location|spot))\b", re.I)
 _CLAIM = re.compile(
     r"\b(?:guarantee\w*|always|never|proved|caused|because|worked|fixed|succeeded|failed|"
@@ -78,7 +79,7 @@ or where anything is. Do not claim a cause, success, or a solution.
 def _fields(raw):
     """Accept a JSON object in prose or a list of named lines."""
     try:
-        fields = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
+        fields, _ = json.JSONDecoder().raw_decode(raw[raw.index("{"):])
     except ValueError:
         fields = dict(re.findall(r'(?im)^\W*(scene|plan|stage|check|applies)\W*[:=]\s*(.+)$', raw))
     result = {k.lower(): _plain(v.strip(' ",*')) for k, v in fields.items() if isinstance(v, str)}
@@ -87,6 +88,33 @@ def _fields(raw):
         if question:
             result["check"] = _plain(question.group())
     return result
+
+
+def _roles(fields):
+    """Remove instance modifiers, preserving which hand is which in a bimanual relation."""
+    keys = ("check", "applies")
+    text = " ".join(fields.get(k, "") for k in keys)
+    hands = re.findall(r"\b(left|right)(?=[ -](?:hand|gripper|arm)\b)", text.lower())
+    shorthand = re.search(r"\band (?:the )?(?:left|right) at\b", text, re.I)
+    bimanual = len(set(hands)) == 2 or (hands and shorthand)
+
+    def hand(match):
+        if not bimanual:
+            return ""
+        return "one " if match[1].lower() == hands[0] else "the other "
+
+    cleaned = fields.copy()
+    for key in keys:
+        value = fields.get(key, "")
+        value = re.sub(rf"\b(?:{_COLORS})(?:-based|-rimmed)?\s+", "", value, flags=re.I)
+        value = re.sub(r"(?<=[a-zA-Z])\s+#?\d+\b(?![.]\d|\s*(?:mm|cm|m|degrees|seconds)\b)", "", value)
+        value = re.sub(r"\b(left|right) (?=gripper\b|hand\b|arm\b)", hand, value, flags=re.I)
+        value = re.sub(r"\b(left|right)-hand(?:ed)? ", lambda m: hand(m) + "hand's " if bimanual else "",
+                       value, flags=re.I)
+        if bimanual:
+            value = re.sub(r"\band (?:the )?(?:left|right) at\b", "and the other gripper at", value, flags=re.I)
+        cleaned[key] = " ".join(value.split()).strip()
+    return cleaned
 
 
 def _audit(fields):
@@ -140,7 +168,9 @@ async def write_card(ora, instruction, thoughts, evidence, initial, final):
                   "For the reusable fields use generic roles only. Rephrase as a brief question about "
                   "a visible relation between these roles, with no details identifying the earlier scene."):
         log = await _ask(ora, request + "\n" + style, initial, final)
-        fields = _fields(log["raw"])
+        original = _fields(log["raw"])
+        fields = _roles(original)
+        log["before_audit"] = _audit(original)
         log["audit"] = _audit(fields)
         log["ok"] = (log["direct_reply"] and log["kind"] == "text" and bool(fields.get("check"))
                      and not log["audit"])

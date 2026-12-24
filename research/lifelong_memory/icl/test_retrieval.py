@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .experience_bank import Bank, TIERS, accepts
 from .experience_retriever import CUE, USER_CUE, Hit, _pack, retrieve
-from .experience_writer import _audit
+from .experience_writer import _audit, _roles
 
 
 class Words:
@@ -59,6 +59,8 @@ class RetrievalTest(unittest.TestCase):
             self.assertNotIn("red plate", top.prefix)
             self.assertTrue(_audit({"check": "Is the white object 2 still on the left?"}))
             self.assertFalse(_audit({"check": "Is the handle supported by the peg?"}))
+            cleaned = _roles({"check": "Is the right gripper closed around the gray bottle 2?"})
+            self.assertEqual(cleaned["check"], "Is the gripper closed around the bottle?")
             for hit in (generic, random, top):
                 self.assertTrue(hit.prefix.endswith(CUE))
                 self.assertLessEqual(abs(hit.tokens - top.tokens), 10)

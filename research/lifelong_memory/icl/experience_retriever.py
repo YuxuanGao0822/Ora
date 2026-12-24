@@ -111,7 +111,7 @@ def _card(tok, card, limit):
     check = plain("lesson").rstrip("?. ")
     stage = card.get("stage", "verification")
     fields = [f"Earlier outcome | {plain('observed_outcome')}",
-              f"At {stage} | {plain('applicability')}",
+              f"Possible context ({stage}) | {plain('applicability')}",
               f"Check (inferred) | {check}?"]
     line = "\n".join(fields) + "\n"
     if _size(tok, line) > limit:
