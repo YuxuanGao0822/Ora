@@ -30,6 +30,7 @@ MODULE = "research.lifelong_memory.icl.lifelong_runner"
 GPUS = (1, 3, 4, 5, 6)
 CHECK = ("hang_mug_on_mug_rack", "load_plates_into_dish_rack", "put_plastic_bottles_in_bin")
 SPLITS = {"support": (["B0"], range(1000, 1020)), "sanity": (["user", "think"], range(9000, 9003)),
+          "opening": (["B0"], range(9000, 9003)), "recheck": (["user", "think"], range(9000, 9003)),
           "query": (["B0", "B1", "B2", "B3"], range(2000, 2020)),
           "online": (["B0", "B3"], range(3000, 3020))}
 PROGRESS = ("num_targets_placed", "num_pieces_placed", "num_mugs_hanging", "completed_target_count")
@@ -51,7 +52,8 @@ def read(path):
 
 
 def bank_path(split, task_id):
-    return ROOT / "banks" / ("online" if split == "online" else "support") / f"{task_id}.jsonl"
+    folder = {"online": "online", "sanity": "support"}.get(split, "support-v2")
+    return ROOT / "banks" / folder / f"{task_id}.jsonl"
 
 
 def destination(row):
@@ -90,9 +92,13 @@ async def interact(ora, wire, spec, prompt, frame):
     if arm != "B0":
         start = perf_counter()
         bank = Bank(task, bank_path(split, task))
+        if split == "online":
+            # A restart between bank.save() and the episode log must not retrieve itself.
+            bank.cards = [c for c in bank.cards if int(c["source_episode"].rsplit("-", 1)[1]) < spec["seed"]]
         size = len(bank.cards)
         key = make_key(ora, prompt, initial)
-        hit = retrieve(bank, key, tok, "B3" if split == "sanity" else arm, seed=spec["seed"])
+        method = "B3" if split in ("sanity", "recheck") else arm
+        hit = retrieve(bank, key, tok, method, seed=spec["seed"], slot=slot)
         retrieval_ms = 1000 * (perf_counter() - start)
 
     opened = await ora.open_motor(prompt, hit.prefix, slot)
@@ -127,15 +133,19 @@ async def interact(ora, wire, spec, prompt, frame):
         if ids:
             thoughts.append(tok.decode(ids, skip_special_tokens=True).strip())
             lengths.append(len(ids))
-    opening = thoughts[0] if thoughts else ""
+    opening_ids = hf.trace[0]["ids"][1:] if hf.trace and hf.trace[0]["kind"] == "text" else []
+    opening_ids = [i for i in opening_ids if i != hf.protocol.stop_token_id]
+    opening = tok.decode(opening_ids, skip_special_tokens=False).strip()
     first_action = next((x["ids"] for x in hf.trace if x["kind"] == "action"), [])
-    clean = bool(opening and hf.trace[0]["kind"] == "text" and len(first_action) == 5)
+    before, tag, _ = opening.partition("</think>")
+    clean = bool(before.strip() and tag and hf.trace[0]["kind"] == "text" and len(first_action) == 5)
     stats = motion(states + [reply["last"]["state"]])
     result = dict(prompt=prompt, prefix=hit.prefix, prefix_tokens=hit.tokens, retrieval_ms=retrieval_ms,
                   bank_size=size, hit_ids=hit.ids, hit_scores=hit.scores, hit_outcomes=hit.outcomes,
                   target_ids=hit.target_ids, target_tokens=hit.target_tokens, prefill_ms=hf.prefill_ms,
                   prompt_updates=changes, opening_think=opening, first_action=first_action,
-                  continued_ids=lengths[0] if lengths else 0, opening_clean=clean,
+                  continued_ids=len(opening_ids), opening_clean=clean,
+                  before_close_chars=len(before.strip()), immediate_close=bool(tag and not before.strip()),
                   opening_kind=hf.trace[0]["kind"] if hf.trace else None,
                   reasoning_turns=len(thoughts), reasoning_tokens=sum(lengths),
                   key_think=thoughts[len(thoughts)//2] if thoughts else "",
@@ -162,14 +172,39 @@ async def interact(ora, wire, spec, prompt, frame):
     ora.native.torch.cuda.empty_cache()
 
 
+def rewrite(wire, spec):
+    """Reuse the first 15 support episodes' public observations. Never re-simulate them."""
+    path = destination(dict(spec, split="support"))
+    row = read(path)
+    folder = (ROOT / "frames" / path.relative_to(ROOT)).with_suffix("")
+    images = lambda name: [(folder / f"{name}-{i}.jpg").read_bytes() for i in range(3)]
+    evidence = dict(success=row["final_success"], first_success_chunk=row["first_success_chunk"],
+                    total_chunks=row["total_chunks"], **row["motion"])
+    thoughts = [row[field] for field in ("opening_think", "key_think", "final_think") if row[field]]
+    wire.send(dict(rewrite=dict(instruction=row["prompt"], thoughts=thoughts, evidence=evidence,
+                                initial=images("initial"), final=images("final"))))
+    card, writer = wire.recv()
+    if card is not None:
+        src = row["card"]
+        card = dict(experience_id=src["experience_id"], task_id=src["task_id"],
+                    source_episode=src["source_episode"], key=src["key"], **card)
+    row.update(split="rewrite", rewrite_sha=spec["sha"], card=card, writer=writer,
+               card_ms=writer["elapsed_s"] * 1000, writer_ok=writer["ok"], reset=row["reset"] and writer["reset"])
+    return row
+
+
 async def policy(fd):
     from .cot_injector import FrozenOra
+    from .experience_writer import write_card
 
     ora = FrozenOra(MODEL)
     with Connection(fd) as wire:
         wire.send("ready")
         while job := wire.recv():
-            await interact(ora, wire, **job)
+            if "rewrite" in job:
+                wire.send(await write_card(ora, **job["rewrite"]))
+            else:
+                await interact(ora, wire, **job)
     ora.shutdown()
 
 
@@ -231,6 +266,9 @@ class Station:
         reason = "chunk_budget"
         for chunk in range(1, budget + 1):
             actions, limit = wire.recv()
+            if split == "opening":
+                reason = "opening_only"
+                break
             if actions is None:
                 reason = "token_limit" if limit else "task_done"
                 a.drain()
@@ -266,7 +304,7 @@ class Station:
                       progress=trace[-1]["progress"] if trace else {})
         name = destination(result).relative_to(ROOT)
         write(ROOT / "chunk_log" / name, trace)
-        if outcome is not None or split == "sanity":
+        if outcome is not None or split in ("sanity", "recheck", "opening"):
             folder = (ROOT / "frames" / name).with_suffix("")
             folder.mkdir(parents=True, exist_ok=True)
             for label, obs in (("initial", initial), ("final", final)):
@@ -282,7 +320,7 @@ def lane(fd):
             ctl.send("ready")
             while spec := ctl.recv():
                 log("start", spec)
-                ctl.send(world.trial(wire, spec))
+                ctl.send(rewrite(wire, spec) if spec["split"] == "rewrite" else world.trial(wire, spec))
         finally:
             world.station.close()
 
@@ -338,13 +376,13 @@ def manifest(sha):
     tasks = sorted(TIERS, key=lambda task: -suite.budget(task))
     rows = []
     for split, (arms, seeds) in SPLITS.items():
-        for task in CHECK if split == "sanity" else tasks:
+        for task in CHECK if split in ("sanity", "opening", "recheck") else tasks:
             for seed in seeds:
                 # Rotate launch order so the same arm does not always take the first lane.
                 i = seed % len(arms)
                 for arm in arms[i:] + arms[:i]:
                     rows.append(dict(split=split, task_id=task, arm=arm, seed=seed, tier=TIERS[task],
-                                     injection="none" if arm == "B0" else arm if split == "sanity" else "think"))
+                                     injection="none" if arm == "B0" else arm if split in ("sanity", "recheck") else "think"))
     write(ROOT / "SEED_SPLIT_MANIFEST.json", rows)
     write(ROOT / f"config-{sha}.json", dict(sha=sha, checkpoint=str(MODEL), abc=str(SIM / "abc-rigor"),
           revision=suite.cfg["abc_rigor"], budgets={t: suite.budget(t) for t in tasks}, policy_seed=0,
@@ -368,7 +406,7 @@ def block(wires, rows, name, sha, slot="think"):
         if destination(spec).exists():
             continue
         row = dict(spec, sha=sha)
-        if row["split"] != "sanity" and row["arm"] != "B0":
+        if row["split"] not in ("sanity", "recheck") and row["arm"] != "B0":
             row["injection"] = slot
         if row["split"] == "online":
             key = row["task_id"], row["arm"]
@@ -404,9 +442,8 @@ def block(wires, rows, name, sha, slot="think"):
 def check_channel(first, sanity):
     support = [read(destination(r)) for r in first]
     paired = [read(destination(r)) for r in sanity]
-    bad = [r for r in support if r["writer_ok"] is False]
-    if bad or any(not r["reset"] for r in support + paired):
-        raise RuntimeError("Inspect writer and episode boundary logs before launching the study")
+    if any(not r["reset"] for r in support + paired):
+        raise RuntimeError("Inspect episode boundary logs before launching the study")
     counts = {}
     for slot in ("think", "user"):
         group = [r for r in paired if r["arm"] == slot]
@@ -425,7 +462,7 @@ def check_channel(first, sanity):
     return selected
 
 
-def run(sha):
+def run(sha, full=False):
     if subprocess.check_output(["git", "-C", REPO, "rev-parse", "HEAD"], text=True).strip() != sha:
         raise RuntimeError("Unexpected Git revision")
     log("start", sha, ROOT)
@@ -437,9 +474,18 @@ def run(sha):
             if not path.exists():
                 Bank(task, path).save()
     with pool() as wires:
+        # The first 15 support rollouts and sanity remain immutable. Reuse the existing retrieval keys.
         block(wires, first, "initial-support", sha)
-        block(wires, rows["sanity"], "sanity", sha)
-        slot = check_channel(first, rows["sanity"])
+        revisions = [dict(r, split="rewrite") for r in first
+                     if (card := read(destination(r))["card"]) and "stage" not in card]
+        block(wires, revisions, "rewrite", sha)
+        block(wires, rows["opening"], "opening", sha)
+        block(wires, rows["recheck"], "recheck", sha)
+        updated = {destination(dict(r, split="support")): r for r in revisions}
+        slot = check_channel([updated.get(destination(r), r) for r in first], rows["recheck"])
+        if not full:
+            log("Review card content and paired openings before full dispatch")
+            return
         for split in ("query", "online"):
             for row in rows[split]:
                 if row["arm"] != "B0":
@@ -464,4 +510,4 @@ if __name__ == "__main__":
     elif mode == "policy":
         asyncio.run(policy(int(args[0])))
     elif mode == "run":
-        run(args[0])
+        run(args[0], full="--full" in args[1:])

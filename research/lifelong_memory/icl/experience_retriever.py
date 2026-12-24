@@ -10,8 +10,9 @@ import numpy as np
 
 
 PREFIX_TOKENS = 260
-HEADER = "Notes for this task.\n"
-CUE = "I will check the current scene and reason from what I see.\n"
+HEADER = "\nNotes from earlier attempts, not observations of this scene.\n"
+CUE = "In the current scene, I'll"
+USER_CUE = "Use the current scene to decide.\n"
 
 # Select whole sentences in this fixed order using only the target token count.
 GENERIC = (
@@ -93,34 +94,29 @@ def _size(tok, text):
     return len(tok.encode(text, add_special_tokens=False))
 
 
-def _generic(tok, target):
+def _generic(tok, target, cue):
     notes = ""
     for sentence in GENERIC:
         candidate = notes + sentence + " "
-        if _size(tok, HEADER + candidate.strip() + "\n" + CUE) <= target:
+        if _size(tok, HEADER + candidate.strip() + "\n" + cue) <= target:
             notes = candidate
-    return HEADER + notes.strip() + "\n" + CUE
+    return HEADER + notes.strip() + "\n" + cue
 
 
 def _card(tok, card, limit):
-    """Fit complete fields, protecting observed outcomes and inferred lessons."""
+    """Only transfer the relation and its context. Archive old scene descriptions separately."""
     def plain(name):
-        text = re.sub(r"<[^>]*>", " ", card[name])
-        # A compact writer field can end mid-word. Omit that fragment
-        # from the prefill, preserving the raw model response in the log.
-        text = re.sub(r"\s+\S*…\.?", "…", text)
-        return " ".join(text.split())
+        return " ".join(re.sub(r"<[^>]*>", " ", card[name]).split())
 
     check = plain("lesson").rstrip("?. ")
-    fields = [f"Scene | {plain('situation')}", f"Tried | {plain('attempted_action')}",
-              f"Observed | {plain('observed_outcome')}", f"Check (inferred) | {check}?",
-              f"Applies | {plain('applicability')}"]
+    stage = card.get("stage", "verification")
+    fields = [f"Earlier outcome | {plain('observed_outcome')}",
+              f"At {stage} | {plain('applicability')}",
+              f"Check (inferred) | {check}?"]
     line = "\n".join(fields) + "\n"
-    for optional in (4, 0, 1):
-        if _size(tok, line) <= limit:
-            break
-        fields[optional] = ""
-        line = "\n".join(filter(None, fields)) + "\n"
+    if _size(tok, line) > limit:
+        fields[0] = "Earlier outcome | " + card["outcome_type"]
+        line = "\n".join(fields) + "\n"
     return line
 
 
@@ -143,7 +139,7 @@ def _matched_draw(cards, target, render, target_tokens, seed):
     return best
 
 
-def retrieve(bank, key, tokenizer, arm, seed=0):
+def retrieve(bank, key, tokenizer, arm, seed=0, slot="think"):
     """IDs, source episodes and similarity scores are audit metadata only."""
     if arm == "B0" or not bank.cards:
         return Hit()
@@ -154,11 +150,12 @@ def retrieve(bank, key, tokenizer, arm, seed=0):
         text, rgb = _unpack(card["key"])
         scores.append(.5 * float(q_text @ text) + .5 * float(q_rgb @ rgb))
     target = sorted(range(len(cards)), key=scores.__getitem__, reverse=True)[:3]
-    limit = (PREFIX_TOKENS - _size(tokenizer, HEADER + CUE) - 3) // len(target)
+    cue = USER_CUE if slot == "user" else CUE
+    limit = (PREFIX_TOKENS - _size(tokenizer, HEADER + cue) - 3) // len(target)
     lines = [_card(tokenizer, c, limit) for c in cards]
 
     def render(indices):
-        prefix = HEADER + "".join(lines[i] for i in indices) + CUE
+        prefix = HEADER + "".join(lines[i] for i in indices) + cue
         count = _size(tokenizer, prefix)
         if count > PREFIX_TOKENS:
             raise ValueError(f"Experience prefix exceeded the token budget ({count})")
@@ -167,7 +164,7 @@ def retrieve(bank, key, tokenizer, arm, seed=0):
     _, target_tokens = render(target)
     hit = Hit(target_tokens=target_tokens, target_ids=[cards[i]["experience_id"] for i in target])
     if arm == "B1":
-        hit.prefix = _generic(tokenizer, target_tokens)
+        hit.prefix = _generic(tokenizer, target_tokens, cue)
         hit.tokens = _size(tokenizer, hit.prefix)
         return hit
     if arm == "B2":

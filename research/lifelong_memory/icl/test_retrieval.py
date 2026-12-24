@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from .experience_bank import Bank, TIERS, accepts
-from .experience_retriever import CUE, Hit, _pack, retrieve
+from .experience_retriever import CUE, USER_CUE, Hit, _pack, retrieve
+from .experience_writer import _audit
 
 
 class Words:
@@ -19,7 +20,7 @@ def key(n):
 def example(task, i):
     return dict(task_id=task, experience_id=f"private-{i}", source_episode=f"seed-{1000+i}",
                 outcome_type="success" if i % 2 else "failure", key=key(i),
-                situation="<think>items on a surface</think>", attempted_action="reach for an item",
+                situation="<think>red plate on a surface</think>", attempted_action="reach for red plate 2",
                 observed_outcome="Success." if i % 2 else "Failure.",
                 lesson="Is the approach clear?", applicability="When reaching.")
 
@@ -51,7 +52,13 @@ class RetrievalTest(unittest.TestCase):
             self.assertEqual(random.outcomes, top.outcomes)
             self.assertEqual(len(set(random.ids)), 3)
             self.assertEqual(random, get("B2"))
-            self.assertNotIn("Observed", generic.prefix)
+            self.assertNotIn("Earlier outcome", generic.prefix)
+            control = retrieve(bank, key(0), Words(), "B3", slot="user")
+            self.assertEqual(control.ids, top.ids)
+            self.assertTrue(control.prefix.endswith(USER_CUE))
+            self.assertNotIn("red plate", top.prefix)
+            self.assertTrue(_audit({"check": "Is the white object 2 still on the left?"}))
+            self.assertFalse(_audit({"check": "Is the handle supported by the peg?"}))
             for hit in (generic, random, top):
                 self.assertTrue(hit.prefix.endswith(CUE))
                 self.assertLessEqual(abs(hit.tokens - top.tokens), 10)

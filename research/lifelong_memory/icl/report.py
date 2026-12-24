@@ -20,16 +20,45 @@ TIMES = ("first_success_chunk", "sustained_success_chunk", "physical_first_s", "
 MEASURES = ("final_success", "ever_success", *TIMES, "retrieval_ms", "prefill_ms", "prefix_tokens")
 COLUMNS = ("split", "tier", "task_id", "arm", "seed", "policy_seed", "abc", "budget", *MEASURES, "done", "termination",
            "motion", "progress", "reset", "injection", "hit_ids", "hit_scores", "hit_outcomes", "target_ids",
-           "target_tokens", "bank_size", "writer_ok", "card_ms", "opening_clean", "continued_ids",
-           "first_action", "prompt_updates", "kv_layers", "gdn_layers", "peak_gib", "sha", "raw")
-CARD = ("experience_id", "task_id", "source_episode", "outcome_type", "situation", "attempted_action",
+           "target_tokens", "bank_size", "writer_ok", "card_ms", "recorded_clean", "opening_clean",
+           "immediate_close", "before_close_chars", "continued_ids", "first_action", "prompt_updates",
+           "kv_layers", "gdn_layers", "peak_gib", "sha", "raw", "rewrite_raw", "rewrite_sha")
+CARD = ("experience_id", "task_id", "source_episode", "outcome_type", "stage", "situation", "attempted_action",
         "observed_outcome", "lesson", "applicability")
 MARGIN = -.05
 
 
 def read(root, split):
-    return [dict(json.loads(p.read_text()), raw=str(p.relative_to(root)))
-            for p in sorted((root / split).glob("*/*.json"))]
+    rows = []
+    for path in sorted((root / split).glob("*/*.json")):
+        row = json.loads(path.read_text())
+        # First sanity runs also counted text *after* the tag. Keep both definitions.
+        before, tag, _ = row["opening_think"].partition("</think>")
+        rows.append(dict(row, raw=str(path.relative_to(root)), recorded_clean=row["opening_clean"],
+                         opening_clean=bool(row["opening_clean"] and tag and before.strip()),
+                         immediate_close=bool(tag and not before.strip()), before_close_chars=len(before.strip())))
+    return rows
+
+
+def overlay_support(support, rewritten):
+    """Retain exactly one physical outcome per seed. Only replace the writer's outputs."""
+    versions = {(r["task_id"], r["seed"]): r for r in rewritten}
+    active, superseded = [], []
+    for row in support:
+        update = versions.get((row["task_id"], row["seed"]))
+        if update is None:
+            active.append(row)
+            continue
+        superseded.append(row)
+        fields = {k: update[k] for k in ("card", "writer", "writer_ok", "card_ms", "rewrite_sha")}
+        active.append(dict(row, **fields, rewrite_raw=update["raw"]))
+    return active, superseded
+
+
+def export_card(row):
+    card = row["card"]
+    return dict(split=row["split"], raw=row.get("rewrite_raw", row["raw"]),
+                sha=row.get("rewrite_sha", row["sha"]), **{k: card.get(k) for k in CARD})
 
 
 def write(out, name, rows):
@@ -118,7 +147,9 @@ def summarize(rows):
     return dict(n=len(rows), **{k: avg(r[k] for r in rows) for k in MEASURES},
                 successes=sum(r["final_success"] for r in rows), ever=sum(r["ever_success"] for r in rows),
                 lost=sum(r["ever_success"] and not r["final_success"] for r in rows),
-                prefix_used=sum(bool(r["prefix_tokens"]) for r in rows))
+                prefix_used=sum(bool(r["prefix_tokens"]) for r in rows),
+                clean_openings=sum(r["opening_clean"] for r in rows),
+                immediate_closes=sum(r["immediate_close"] for r in rows))
 
 
 def comparison(pairs, width, tier):
@@ -188,6 +219,7 @@ def diagnostics(query, tasks):
                              outcome_match=Counter(c["hit_outcomes"]) == Counter(d["hit_outcomes"]),
                              overlap=len(set(c["hit_ids"]) & set(d["hit_ids"])),
                              n_cards=len(d["hit_ids"]), same_order=c["hit_ids"] == d["hit_ids"],
+                             same_prefix_B2_B3=c["prefix"] == d["prefix"],
                              generic_length_gap=abs(b["prefix_tokens"] - d["prefix_tokens"]),
                              random_length_gap=abs(c["prefix_tokens"] - d["prefix_tokens"]),
                              same_opening=a["opening_think"] == d["opening_think"],
@@ -255,8 +287,43 @@ def audit(rows, tasks):
         part = [r for r in rows if r["task_id"] == t]
         eligible = opportunities(part)
         cards = Counter(r["card"]["outcome_type"] for r in eligible if r.get("card"))
-        yield [tier, t, part[0]["budget"], sum(r["final_success"] for r in part), len(eligible),
+        yield [tier, t, part[0]["budget"] if part else "—", sum(r["final_success"] for r in part), len(eligible),
                cards["success"], cards["failure"], fmt(avg(r["card_ms"] for r in eligible))]
+
+
+def channel_audit(sanity, recheck):
+    text = [
+        "每层一项任务，使用最初五局支持数据，在 9000–9002 比较用户指令和助手思考前缀。"
+        "初检中原日志的 opening_clean 只要求首轮有文字、文本正常结束、首动作含五个联合 token。"
+        "若模型先输出 `</think>` 再写计划，旧定义也会通过。此处另要求首个结束标签之前有非空自主续写。"
+        "直接闭合指去掉前导空白后以该标签开头。标签前字符数按去首尾空白后的文本计算，"
+        "没有该标签时计全段。未注入卡片的样本不能验证经验通路。",
+        "两轮使用相同九个场景，按轮分列。复查使用改写的支持卡与新版提示，"
+        "不增加独立种子数，无法分离卡片与提示的贡献。两种通路的末句不同，比较涵盖末句和位置。"
+        "检查结果不进入经验库和查询成绩。"]
+    for label, rows in (("初检", sanity), ("复查", recheck)):
+        if not rows:
+            continue
+        lookup = {(r["task_id"], r["seed"], r["arm"]): r["final_success"] for r in rows}
+        discord = Counter(int(y) - int(lookup[t,s,"user"]) for (t,s,a),y in lookup.items()
+                          if a == "think" and (t,s,"user") in lookup)
+        text.append(f"**{label}**　{discord.total()} 对完整场景中，终局 think 独胜 {discord[1]}、"
+                    f"user 独胜 {discord[-1]}、同分 {discord[0]}。")
+        table_rows = []
+        for task in ["合计", *sorted({r["task_id"] for r in rows})]:
+            for arm in ("think", "user"):
+                sub = [r for r in rows if r["arm"] == arm and (task == "合计" or task == r["task_id"])]
+                count = lambda k: sum(bool(x[k]) for x in sub)
+                table_rows.append([task, arm, len(sub), count("hit_ids"), count("recorded_clean"),
+                                   count("immediate_close"), count("opening_clean"), count("final_success"),
+                                   fmt(avg(x["before_close_chars"] for x in sub))])
+        text.append(table(["任务", "通路", "局数", "有卡", "日志通过", "直接闭合", "复核通过", "终局成功",
+                           "标签前字符均值"], table_rows))
+        example = next((r for r in rows if r["arm"] == "think" and r["immediate_close"]), None)
+        if example:
+            text.extend([f"{label}中首个助手直接闭合样本，{example['task_id']}，种子 {example['seed']}。"
+                         "以下为去掉注入内容后的真实开头。", excerpt(example["opening_think"], 240)])
+    return text
 
 
 def examples(support, query, sanity):
@@ -273,14 +340,15 @@ def examples(support, query, sanity):
         c = cards[sample["hit_ids"][0]]
         text.extend([f"### {task} · 种子 {sample['seed']}",
                      f"检索首卡 {c['experience_id']}，来自 {c['source_episode']}。",
-                     excerpt("\n".join(f"{field} | {c[field]}" for field in CARD[4:]), 1200),
+                     excerpt("\n".join(f"{field} | {c.get(field, '—')}" for field in CARD[4:]), 1200),
+                     "实际注入的紧凑文本", excerpt(sample["prefix"], 1500),
                      f"B0 原生开局，终局成功 {int(base['final_success'])}", excerpt(base["opening_think"]),
                      f"B3 注入 {sample['prefix_tokens']} tokens 后的自主续写，终局成功 {int(sample['final_success'])}",
                      excerpt(sample["opening_think"])])
     return text
 
 
-def markdown(root, support, sanity, query, tasks, means, pairs, controls, progress):
+def markdown(root, support, sanity, recheck, query, tasks, means, pairs, controls, progress):
     def contrast(name, ref="B0"):
         return next(r for r in pairs if r["group"] == name and r["arm"] == "B3" and r["ref"] == ref)
 
@@ -359,48 +427,43 @@ def markdown(root, support, sanity, query, tasks, means, pairs, controls, progre
                  [[x["group"], x["arm"], effect(x), f"[{pct(x['cp_lo'])}, {pct(x['cp_hi'])}]",
                    "通过" if x["ni_pass"] else "未通过"] for x in pairs if x["tier"] == 3 and x["ref"] == "B0"])]
 
-    sane = sorted({(r["task_id"],r["arm"]) for r in sanity})
-    check = {(r["task_id"],r["seed"],r["arm"]): r["final_success"] for r in sanity}
-    discord = Counter(int(y) - int(check[t,s,"user"]) for (t,s,a),y in check.items() if a == "think")
     same = sum(r["same_order"] for r in controls)
     ok = sum(r["random_count_match"] and r["outcome_match"] for r in controls)
     writer_count = len(opportunities(support))
     out += ["## 二　机制和证据审查",
             f"共有 {writer_count} 个支持局符合本层入库规则，实际入库 {len(cards)} 张。"
-            "每局至多一张，观察结果由官方成败和首次达成块填写。"
+            f"其中 {sum('rewrite_raw' in r for r in support)} 条支持记录从保存的画面、思考与动作摘要重新写卡，"
+            "未重复执行物理交互。查询使用最终卡片，每局至多一张。观察结果由官方成败和首次达成块填写。"
             "冻结 Ora 在独立、关闭思考模式的对话中使用任务、三视角初帧、终局画面、真实思考摘录和可观测运动摘要。"
-            "卡中的动作是意图与夹爪统计。场景描述和建议来自模型，建议的有效性未经这局独立验证。",
+            "卡中的动作是意图与夹爪统计。场景描述和建议来自模型，建议的有效性未经这局独立验证。"
+            "最终卡片的 stage 为候选检查阶段，未识别时回退到 verification。检索只转入结果、阶段、适用条件和待检查的问题。"
+            "旧场景描述和动作意图留在原卡中。若无合格卡，前缀留空，该局照常计分。",
             table(["层", "任务", "官方预算", "支持成功/20", "可写", "成功卡", "失败卡", "写卡 ms/次"],
                   audit(support,tasks)),
             "### 注入通路检查",
-            "每层抽一项任务，以首五局支持数据建库，在 9000–9002 比较用户指令和助手思考前缀。"
-            "两臂都执行完整官方回合。开局通过条件为非空续写、正常文本结束且生成五个联合动作 token。"
-            f"终局 think 独胜 {discord[1]}、user 独胜 {discord[-1]}、同分 {discord[0]}。"
-            "只有九个配对场景，无法确认插入位置的性能优势。检查结果不进入支持库或主评测。",
-            table(["任务", "通路", "开局通过/总数", "终局成功数", "前缀 token", "自主续写 token"],
-                  [[t, a, f"{sum(x['opening_clean'] for x in sub)}/{len(sub)}", sum(x["final_success"] for x in sub),
-                    fmt(avg(x["prefix_tokens"] for x in sub)), fmt(avg(x["continued_ids"] for x in sub))]
-                   for t,a in sane for sub in [[r for r in sanity if r["task_id"] == t and r["arm"] == a]]]),
+            *channel_audit(sanity, recheck),
             "### 检索对照与代价",
             f"B2 对 B3 的卡数和结果构成有 {ok}/{len(controls)} 对匹配。平均重合 "
-            f"{avg(r['overlap'] for r in controls):.2f} 张，有 {same} 对的 ID 和顺序完全一致。"
+            f"{avg(r['overlap'] for r in controls):.2f} 张，有 {same} 对的 ID 和顺序完全一致，"
+            f"{sum(r['same_prefix_B2_B3'] for r in controls)} 对实际注入文本相同。"
             f"B1、B2 相对 B3 的平均绝对长度差为 {avg(r['generic_length_gap'] for r in controls):.1f}、"
             f"{avg(r['random_length_gap'] for r in controls):.1f} token。所有查询中前缀最长 "
             f"{max(r['prefix_tokens'] for r in query)} token。"
             f"B3 与 B0 的开局自主文本完全相同有 {sum(r['same_opening'] for r in controls)} 对。"
             "初始文本改变不能证明模型使用了正确经验。B2 共用 B3 的结果比例，比较主要检验在相同构成下的卡片选择价值。",
-            table(["臂", "前缀 token", "检索 ms", "前填 ms", "思考 token", "总块", "每局秒"],
-                  [[a, *(fmt(rate("All",a)[field]) for field in
+            table(["臂", "有前缀局", "直接闭合", "复核通过", "前缀 token", "检索 ms", "前填 ms", "思考 token", "总块", "每局秒"],
+                  [[a, *(rate("All",a)[k] for k in ("prefix_used","immediate_closes","clean_openings")),
+                    *(fmt(rate("All",a)[field]) for field in
                          ("prefix_tokens","retrieval_ms","prefill_ms","reasoning_tokens","total_chunks","wall_s"))]
                    for a in ARMS]),
-            "表中各列为单局均值。墙钟从首帧就绪计到执行结束，包含前填，不含场景重置和局后写卡。"
+            "表中前三项为各臂 180 局内计数，其余为单局均值。墙钟从首帧就绪计到执行结束，包含前填，不含场景重置和局后写卡。"
             "终局时间受官方预算、生成长度和同卡并发影响。"
             "原生早停很少时，即使大幅提前达成，仍可能继续执行并丢掉成功。"
             "夹爪闭合取可见开度越过 0.5 的开→闭次数，没有使用接触真值。",
             "### 可追溯样例",
             "固定选择三项通路检查任务中首个有命中的查询种子，展示首张命中卡和新生成文本的开头。"
             "两个开局均来自同场景独立运行，省略号表示节选。",
-            *examples(support, query, sanity),
+            *examples(support, query, sanity or recheck),
             "## 三　统计口径和限制",
             "主分析固定九项任务和本次支持库。每项任务有 20 对同种子观测。层和全体成功率对任务等权。"
             "按种子列联合重采样 20,000 次，保留跨任务同编号、同场景的臂间配对，"
@@ -412,8 +475,8 @@ def markdown(root, support, sanity, query, tasks, means, pairs, controls, progre
             "各臂来自同一冻结检查点，推理、注入和动作控制共享执行环境。"
             "检索与随机卡片过于相似时，对二者的区分能力有限。"
             "进度只用于离线报告，二元成功与首次达成时刻只在允许写卡的局结束后用于生成。",
-            f"支持、通路检查和查询共 {len(support)+len(sanity)+len(query)} 次调用，复位通过 "
-            f"{sum(r['reset'] for r in support+sanity+query)} 次。逐局记录包括提交号、任务、种子与 Amax 相对路径。"]
+            f"支持、两轮通路检查和查询共 {len(support)+len(sanity)+len(recheck)+len(query)} 次物理交互，复位通过 "
+            f"{sum(r['reset'] for r in support+sanity+recheck+query)} 次。逐局记录包括提交号、任务、种子与 Amax 相对路径。"]
     return out
 
 
@@ -446,34 +509,41 @@ def report(root: Path, out: Path, online=False):
     from .experience_bank import TIERS
 
     out.mkdir(parents=True, exist_ok=True)
-    support, sanity, query = (read(root, s) for s in ("support", "sanity", "query"))
+    support, superseded = overlay_support(read(root, "support"), read(root, "rewrite"))
+    sanity, recheck, query = (read(root, s) for s in ("sanity", "recheck", "query"))
     means, pairs = primary(query, TIERS)
     controls, progress = diagnostics(query, TIERS)
-    pages = markdown(root, support, sanity, query, TIERS, means, pairs, controls, progress)
+    pages = markdown(root, support, sanity, recheck, query, TIERS, means, pairs, controls, progress)
     write(out, "means", means)
     write(out, "paired", pairs)
     write(out, "controls", controls)
     write(out, "progress", progress)
-    sources = [support, sanity, query]
+    # Opening-only diagnostics submit no control, hence have no success or efficiency score.
+    columns = ("task_id", "seed", "sha", "raw", "reset", "first_action", "opening_think", "opening_clean")
+    write(out, "opening", [{k: r[k] for k in columns} for r in read(root, "opening")])
+    sources = dict(support=support, sanity=sanity, recheck=recheck, query=query)
     if online:
         rows = read(root, "online")
         curves, growth = online_series(rows, TIERS)
         pages += online_text(rows, curves, growth, TIERS)
         write(out, "online_curve", curves)
         write(out, "online_growth", growth)
-        sources.append(rows)
-    for part in sources:
-        fields = COLUMNS + (("opening_think", "prefix") if part is sanity else ())
-        write(out, part[0]["split"], [{k:r.get(k) for k in fields} for r in part])
-    write(out, "cards", [dict(split=r["split"], **{k:r["card"][k] for k in CARD})
-                         for part in sources for r in part if r.get("card")])
-    commits = sorted({r["sha"] for part in sources for r in part})
+        sources["online"] = rows
+    for name, part in sources.items():
+        fields = COLUMNS + (("opening_think", "prefix") if name in ("sanity", "recheck") else ())
+        write(out, name, [{k:r.get(k) for k in fields} for r in part])
+    write(out, "cards", [export_card(r) for part in sources.values() for r in part if r.get("card")])
+    write(out, "cards_initial", [export_card(r) for r in superseded if r.get("card")])
+    commits = sorted({r[k] for part in sources.values() for r in part for k in ("sha", "rewrite_sha") if r.get(k)})
     pages.extend(["## 证据索引",
                   "运行提交 " + "、".join(commits) + "。Amax 根目录 " + str(root) + "。"
-                  "原始逐局 JSON 见各 CSV 的 raw 字段，任务库见 banks/support 和 banks/online。"
+                  "原始逐局 JSON 见各 CSV 的 raw 字段，任务库见 banks/support-v2 和 banks/online，初检库 banks/support 永久保留。"
                   "模型使用 models/bf16-88b95839，仿真使用 sim-v1/abc-rigor。",
                   "[CSV 明细](evidence/icl_v1/) 中，means 为原始均值，paired 为按臂配对的成功率差和共同成功对的效率差，"
                   "controls 为匹配与逐种子结果，progress 为原生进度，cards 为实际入库文本。"
+                  "cards_initial 是重写前的历史版本，不能与最终卡相加。support 通过 raw 与 rewrite_raw 对照原局和改写记录。"
+                  "opening 是相同九个场景的原生首轮诊断，未执行动作，不计入成绩。"
+                  "sanity 和 recheck 分别记录两轮通路检查，保留原始开局文本、日志判定和复核判定。"
                   "CSV 中成功率及其差值以 1 为满分。"
                   "实现见 [调度和逐块记录](icl/lifelong_runner.py)、[经验库](icl/experience_bank.py)、"
                   "[写卡](icl/experience_writer.py)、[检索](icl/experience_retriever.py)、"

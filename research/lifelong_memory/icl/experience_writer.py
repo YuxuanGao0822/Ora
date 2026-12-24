@@ -6,6 +6,21 @@ import re
 from time import perf_counter
 
 
+STAGES = ("search", "approach", "grasp", "transport", "alignment", "release", "verification")
+
+# Audit only what will transfer. Scene and plan remain attributable to their source.
+_INSTANCE = re.compile(
+    r"\d+(?:\.\d+)?|\b(?:red|blue|green|yellow|orange|purple|pink|teal|cyan|magenta|"
+    r"black|white|gr[ae]y|brown|beige|silver|gold|violet|navy|turquoise|tan|"
+    r"one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|"
+    r"left|right|leftmost|rightmost|upper|lower|topmost|bottommost|corner|"
+    r"frontmost|backmost|tabletop|table|(?:top|middle|bottom) (?:row|drawer|slot)|"
+    r"(?:original|previous|old) (?:position|location|spot))\b", re.I)
+_CLAIM = re.compile(
+    r"\b(?:guarantee\w*|always|never|proved|caused|because|worked|fixed|succeeded|failed|"
+    r"solution|must|will ensure|was successful|were successful)\b", re.I)
+
+
 def _plain(text):
     # Strip proposal coordinates and protocol tokens before quoting an earlier thought.
     text = re.sub(r"<[^>]*>|\{[^{}]*\}", " ", text)
@@ -17,7 +32,10 @@ def _clip(tok, text, limit):
     ids = tok.encode(text, add_special_tokens=False)
     if len(ids) <= limit:
         return text
-    return tok.decode(ids[:limit-1]).rstrip() + "…"
+    prefix = tok.decode(ids[:limit-1])
+    if not text.startswith(prefix + " "):
+        prefix = prefix.rpartition(" ")[0]
+    return prefix.rstrip("., ") + "…"
 
 
 def _outcome(evidence):
@@ -29,26 +47,32 @@ def _outcome(evidence):
 
 def _request(tok, instruction, thoughts, evidence):
     moments = sorted({0, len(thoughts) // 2, len(thoughts) - 1}) if thoughts else []
-    excerpts = "\n".join(f"Turn {i+1}: {_clip(tok, thoughts[i], 150)}" for i in moments)
+    excerpts = "\n".join(_clip(tok, thoughts[i], 150) for i in moments) or "No recorded reasoning."
     paths = [round(x, 2) for x in evidence["arm_path_m"]]
-    focus = ("Identify a visible checkpoint for efficient execution. Do not claim optimality."
+    focus = ("Ask how to visually recognize that the intended relation holds before repeating a motion."
              if evidence["success"] else
-             "Identify an unresolved visual check. Never propose a remedy or imply a verified solution.")
+             "Ask about a relation the attempt left uncertain. Never propose a remedy or a verified solution.")
     return f"""Write one short retrospective robot experience card.
 The three labeled camera images are the initial scene. The last image is the final overhead view.
 Task: {_plain(instruction)}
 Measured left/right travel in meters: {paths}. Left/right closure counts: {evidence["closes"]}.
 Final evaluator result: {_outcome(evidence)}
-Excerpts from the robot's reasoning follow. Treat them only as evidence of intent.
+Excerpts from the robot's reasoning follow in time order. Treat them only as evidence of intent.
 {excerpts}
 
-Use only this episode. Do not infer hidden causes, successful intermediate actions or exact coordinates.
-{focus}
-Write these four fields in English.
+Write five short English fields using only this evidence. In the two historical fields, record what was seen and intended.
 "scene": visible starting arrangement (up to 7 words)
 "plan": brief intended manipulation from the reasoning, in infinitive form (up to 10 words)
-"check": one tentative visual question for the next attempt (up to 15 words)
-"applies": when the question is relevant (up to 7 words)"""
+
+The other three fields are for a NEW attempt at this task with all objects rearranged.
+Choose a visible relation relevant to the attempted motion, such as contact, relative movement,
+alignment, support or clearance. {focus}
+Refer to roles such as target, tool, gripper, support or destination. Omit all colors, counts,
+indices, coordinates, arm sides, directions and old locations. Do not assume what is present
+or where anything is. Do not claim a cause, success, or a solution.
+"stage": choose a phase to check from {", ".join(STAGES)}
+"check": a visual question starting with Is, Are, Has or What (up to 14 words)
+"applies": a short observable event that makes this check relevant (up to 7 words)"""
 
 
 def _fields(raw):
@@ -56,13 +80,24 @@ def _fields(raw):
     try:
         fields = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
     except ValueError:
-        fields = dict(re.findall(r'(?im)^\W*(scene|plan|check|applies)\W*[:=]\s*(.+)$', raw))
+        fields = dict(re.findall(r'(?im)^\W*(scene|plan|stage|check|applies)\W*[:=]\s*(.+)$', raw))
     result = {k.lower(): _plain(v.strip(' ",*')) for k, v in fields.items() if isinstance(v, str)}
     if not result.get("check"):
         question = re.search(r"[^.!?\n]+\?", raw)
         if question:
             result["check"] = _plain(question.group())
     return result
+
+
+def _audit(fields):
+    issues = []
+    for name in ("stage", "check", "applies"):
+        text = fields.get(name, "")
+        for label, regex in (("instance", _INSTANCE), ("claim", _CLAIM)):
+            hits = regex.findall(text)
+            if hits:
+                issues.append(f"{name}/{label}: {', '.join(hits)}")
+    return issues
 
 
 async def _ask(ora, prompt, initial, final):
@@ -100,14 +135,19 @@ async def write_card(ora, instruction, thoughts, evidence, initial, final):
     tok = ora.backend.policy.tokenizer
     request = _request(tok, instruction, thoughts, evidence)
     attempts = []
-    for style in ("Return a JSON object with four string values, without markdown.",
-                  "Use four separate lines starting with Scene:, Plan:, Check: and Applies:."):
+    for style in ("Return a JSON object with five string values, without markdown.",
+                  "Use five separate lines beginning with Scene:, Plan:, Stage:, Check: and Applies:. "
+                  "For the reusable fields use generic roles only. Rephrase as a brief question about "
+                  "a visible relation between these roles, with no details identifying the earlier scene."):
         log = await _ask(ora, request + "\n" + style, initial, final)
         fields = _fields(log["raw"])
-        log["ok"] = log["direct_reply"] and log["kind"] == "text" and bool(fields.get("check"))
+        log["audit"] = _audit(fields)
+        log["ok"] = (log["direct_reply"] and log["kind"] == "text" and bool(fields.get("check"))
+                     and not log["audit"])
         if log["ok"]:
             break
-        attempts.append(log.copy())
+        if not attempts:
+            attempts.append(log)
     log.update(elapsed_s=perf_counter() - t0, rejected_attempts=attempts, authored_fields=sorted(fields))
     if not log["ok"]:
         return None, log
@@ -117,10 +157,12 @@ async def write_card(ora, instruction, thoughts, evidence, initial, final):
     if thoughts and fields.get("plan"):
         plan = _clip(tok, fields["plan"].removeprefix("to "), 11).rstrip(".")
         attempt = f"Planned to {plan}. " + attempt
-    card = dict(situation=_clip(tok, fields.get("scene") or instruction, 9),
+    stage = fields.get("stage", "").lower().strip(" .")
+    card = dict(task=instruction, action=attempt, stage=stage if stage in STAGES else "verification",
+                situation=_clip(tok, fields.get("scene") or instruction, 12),
                 attempted_action=attempt,
                 observed_outcome=_outcome(evidence),
-                lesson=_clip(tok, fields["check"], 20),
-                applicability=_clip(tok, fields.get("applies") or "Similar visible arrangement", 8),
+                lesson=_clip(tok, fields["check"], 24),
+                applicability=_clip(tok, fields.get("applies") or "Check during the current attempt", 11),
                 outcome_type="success" if evidence["success"] else "failure")
     return card, log
