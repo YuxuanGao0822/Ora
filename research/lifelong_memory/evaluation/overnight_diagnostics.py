@@ -89,9 +89,14 @@ def formal(root):
                      "stage", "body_ipos", "com_offset_mm", "seed", "qpos", "qvel", "appearance"}
         bad = sorted(forbidden.intersection(keys(state)))
         trace = json.loads((attempt / "oracle/action_provenance.json").read_bytes())
+        chunks = json.loads((attempt / "oracle/chunks.json").read_bytes())
+        hits = [c["success"] for c in chunks]
+        edges = np.flatnonzero(np.diff([False, *hits, False])).reshape(-1, 2)
+        longest = max((int(j-i) for i, j in edges), default=0)
         rows.append(dict(arm=r["arm"], stream=r["stream"], index=r["index"], seed=r["seed"],
                          condition=r["condition"], appearance=r["appearance"], stage=r["stage"],
                          success=int(r["success"]), first_success_chunk=r["first_success_chunk"],
+                         max_success_run=longest, last_success_chunk=int(edges[-1, 1]) if len(edges) else None,
                          forbidden_keys=" ".join(bad), empty_state=not state, segments=len(trace["segments"]),
                          commands=len(trace["chunks"]), ticks=r["ticks"],
                          score_consistent=r["in_bin"] == r["post_step_in_bin"],
