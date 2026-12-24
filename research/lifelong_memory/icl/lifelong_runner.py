@@ -173,7 +173,7 @@ async def interact(ora, wire, spec, prompt, frame):
 
 
 def rewrite(wire, spec):
-    """Reuse the first 15 support episodes' public observations. Never re-simulate them."""
+    """Use the same stored observations and result without repeating a rollout."""
     path = destination(dict(spec, split="support"))
     row = read(path)
     folder = (ROOT / "frames" / path.relative_to(ROOT)).with_suffix("")
@@ -181,13 +181,14 @@ def rewrite(wire, spec):
     evidence = dict(success=row["final_success"], first_success_chunk=row["first_success_chunk"],
                     total_chunks=row["total_chunks"], **row["motion"])
     thoughts = [row[field] for field in ("opening_think", "key_think", "final_think") if row[field]]
+    key = row["card"]["key"] if row["card"] else None
     wire.send(dict(rewrite=dict(instruction=row["prompt"], thoughts=thoughts, evidence=evidence,
-                                initial=images("initial"), final=images("final"))))
-    card, writer = wire.recv()
+                                initial=images("initial"), final=images("final")), key=key))
+    card, writer, key = wire.recv()
     if card is not None:
-        src = row["card"]
-        card = dict(experience_id=src["experience_id"], task_id=src["task_id"],
-                    source_episode=src["source_episode"], key=src["key"], **card)
+        source = str(path.relative_to(ROOT).with_suffix(""))
+        card = dict(experience_id=source+"/1", task_id=row["task_id"],
+                    source_episode=source, key=key, **card)
     row.update(split="rewrite", rewrite_sha=spec["sha"], card=card, writer=writer,
                card_ms=writer["elapsed_s"] * 1000, writer_ok=writer["ok"], reset=row["reset"] and writer["reset"])
     return row
@@ -195,6 +196,7 @@ def rewrite(wire, spec):
 
 async def policy(fd):
     from .cot_injector import FrozenOra
+    from .experience_retriever import make_key
     from .experience_writer import write_card
 
     ora = FrozenOra(MODEL)
@@ -202,7 +204,13 @@ async def policy(fd):
         wire.send("ready")
         while job := wire.recv():
             if "rewrite" in job:
-                wire.send(await write_card(ora, **job["rewrite"]))
+                data, key = job["rewrite"], job["key"]
+                card, writer = await write_card(ora, **data)
+                if card and key is None:
+                    key = make_key(ora, data["instruction"], data["initial"])
+                    ora.backend.policy.encoder._observation_layouts.clear()
+                    ora.backend.policy.encoder._positions.clear()
+                wire.send((card, writer, key))
             else:
                 await interact(ora, wire, **job)
     ora.shutdown()
@@ -462,6 +470,36 @@ def check_channel(first, sanity):
     return selected
 
 
+def finish_support(wires, rows, sha):
+    """Normalize variable search goals before freezing. Only writer v1 needs migration."""
+    changed = []
+    for spec in rows:
+        row = read(destination(spec))
+        writer = row.get("writer")
+        if writer and row["prompt"].lower().startswith("find the ") and "role_version" not in writer:
+            changed.append(dict(spec, split="rewrite"))
+    tasks = sorted({spec["task_id"] for spec in changed})
+    for task in tasks:
+        draft = ROOT / "banks" / "before-search-rewrite" / f"{task}.jsonl"
+        if not draft.exists():
+            draft.parent.mkdir(parents=True, exist_ok=True)
+            draft.write_bytes(bank_path("support", task).read_bytes())
+    block(wires, changed, "search-rewrite", sha)
+    # Keep the other eight banks in their original order, including exact similarity ties.
+    for task in tasks:
+        bank = Bank(task, bank_path("support", task))
+        bank.cards.clear()
+        for spec in rows:
+            if spec["task_id"] == task:
+                updated = destination(dict(spec, split="rewrite"))
+                row = read(updated if updated.exists() else destination(spec))
+                if row["card"]:
+                    bank.add(row["card"])
+        bank.save()
+    for task in TIERS:
+        log("frozen", task, len(Bank(task, bank_path("support", task)).cards))
+
+
 def run(sha, full=False):
     if subprocess.check_output(["git", "-C", REPO, "rev-parse", "HEAD"], text=True).strip() != sha:
         raise RuntimeError("Unexpected Git revision")
@@ -492,6 +530,7 @@ def run(sha, full=False):
                     row["injection"] = slot
         write(ROOT / "SEED_SPLIT_MANIFEST.json", [r for part in rows.values() for r in part])
         block(wires, rows["support"], "support", sha)
+        finish_support(wires, rows["support"], sha)
         block(wires, rows["query"], "query", sha, slot)
         from .report import report
         report(ROOT, ROOT / "primary")

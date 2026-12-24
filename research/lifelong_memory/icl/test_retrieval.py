@@ -39,6 +39,14 @@ class RetrievalTest(unittest.TestCase):
             bank.save()
             self.assertEqual(Bank(bank.task_id, bank.path).cards, bank.cards)
 
+    def test_search_roles(self):
+        card = _roles(dict(check="Is the brush in the left stack's top drawer?",
+                           applies="Inspecting the top drawer"), "find the brush")
+        self.assertEqual(card["check"], "Is the item in the drawer?")
+        later = _roles(dict(check="Is notebook held by right gripper",
+                            applies="right gripper closes on notebook"), "find the marker")
+        self.assertEqual(later["applies"], "gripper closes on the item")
+
     def test_conditioning(self):
         with tempfile.TemporaryDirectory() as d:
             bank = Bank("sort_nuts_and_bolts", Path(d) / "cards.jsonl")

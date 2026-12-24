@@ -90,7 +90,25 @@ def _fields(raw):
     return result
 
 
-def _roles(fields):
+def _search_roles(fields, goal):
+    """A search instruction can change the item within a single trajectory."""
+    names = [goal]
+    # A later pickup can involve a different item. Bind its noun to the item role,
+    # without asserting it was the requested target.
+    pickup = re.match(r"is (?:the )?([\w -]+?) held by\b", fields.get("check", ""), re.I)
+    if pickup:
+        names.append(pickup[1])
+    for key in ("check", "applies"):
+        value = fields[key]
+        value = re.sub(r"\b(?:(?:left|right|middle|center) stack's )?(?:top|middle|bottom|upper|lower) "
+                       r"drawer\b(?: of stack (?:one|two|three))?", "drawer", value, flags=re.I)
+        for name in names:
+            value = re.sub(rf"\b(?:the )?{re.escape(name)}\b", "the item", value, flags=re.I)
+        fields[key] = value
+    return fields
+
+
+def _roles(fields, instruction=""):
     """Remove instance modifiers, preserving which hand is which in a bimanual relation."""
     keys = ("check", "applies")
     text = " ".join(fields.get(k, "") for k in keys)
@@ -114,6 +132,8 @@ def _roles(fields):
         if bimanual:
             value = re.sub(r"\band (?:the )?(?:left|right) at\b", "and the other gripper at", value, flags=re.I)
         cleaned[key] = " ".join(value.split()).strip()
+    if instruction.lower().startswith("find the "):
+        return _search_roles(cleaned, instruction[9:].strip(" ."))
     return cleaned
 
 
@@ -169,7 +189,8 @@ async def write_card(ora, instruction, thoughts, evidence, initial, final):
                   "a visible relation between these roles, with no details identifying the earlier scene."):
         log = await _ask(ora, request + "\n" + style, initial, final)
         original = _fields(log["raw"])
-        fields = _roles(original)
+        fields = _roles(original, instruction)
+        log["role_version"] = 2
         log["before_audit"] = _audit(original)
         log["audit"] = _audit(fields)
         log["ok"] = (log["direct_reply"] and log["kind"] == "text" and bool(fields.get("check"))
