@@ -89,6 +89,13 @@ def train(root, arm, stage, check=False):
     write_json(done, dict(sha=SHA, attempt=attempt, gpus=gpus))
     log(label, "complete")
     if not check:
+        summary = read(directory / "train.json")
+        log(label, "steps", summary["n_steps"], "mean KL",
+            {c: summary["kl_" + c] for c in ("think", "done", "action")})
+        if stage == 1:
+            log(label, "epoch 3 minus 1 NLL",
+                {c: summary["delta_nll_" + c] for c in ("think", "done", "action")},
+                "peak action KL", summary["max_kl_action"], "below .08", summary["action_kl_healthy"])
         # Keep replayable positives through T6. Preserve every episode summary and checkpoint.
         for k in (range(1, 7) if stage == 6 else [stage]):
             for file in (root / arm / f"T{k}/train").glob("*/episode.pt"):
@@ -260,12 +267,13 @@ def run_block(arms, stage, split):
 def run(arms):
     for arm in arms:
         write_json(ROOT / arm / "manifest.json", list(manifest(arm)))
+    learning_streams = [arm for arm in arms if arm != "A0"]
     for stage in range(1, 7):
-        run_block(arms, stage, "collect")
-        for arm in arms:
+        run_block(learning_streams, stage, "collect")
+        for arm in learning_streams:
             if arm in LEARN:
                 train(ROOT, arm, stage)
-        run_block(arms, stage, "eval")
+        run_block(arms if stage == 1 else learning_streams, stage, "eval")
     run_block(arms, 6, "held")
 
 

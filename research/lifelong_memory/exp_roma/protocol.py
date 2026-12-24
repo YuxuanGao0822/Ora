@@ -49,11 +49,16 @@ def manifest(arm):
                     seed=seed, policy_seed=policy_seed, draw=draw, stream=stream, ep=ep)
 
     for stage in range(1, 7):
-        base = 1000 + 40 * (stage - 1)
-        for seed in range(base, base + 40):
-            for draw in range(2):
-                yield row("collect", f"T{stage}", seed, draw)
-        for task in list(TASKS)[:8]:
+        if arm == "A0" and stage > 1:
+            continue  # stationary reference, indexed by (task, seed) at every checkpoint
+        if arm != "A0":
+            base = 1000 + 40 * (stage - 1)
+            for seed in range(base, base + 40):
+                for draw in range(2):
+                    yield row("collect", f"T{stage}", seed, draw)
+        # Once for the frozen reference, otherwise only after the last task.
+        evaluate_guard = arm == "A0" or stage == 6
+        for task in list(TASKS)[:8 if evaluate_guard else 6]:
             for seed in range(2000, 2020):
                 yield row("eval", task, seed)
     for task in list(TASKS)[8:]:

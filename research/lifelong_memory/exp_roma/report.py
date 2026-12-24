@@ -71,30 +71,44 @@ def contrasts(arms):
     return [(a, "A0") for a in arms if a != "A0"] + [("A4", b) for b in arms if b not in ("A0", "A4")]
 
 
+def final_eval(arm):
+    return 1 if arm == "A0" else 6
+
+
 def evaluate(m, arms):
-    # R[a][k,j,i] is the binary score after learning T(k+1) on task j at seed i.
-    R = {a: np.array([m[a, k, t, s]["success"] for k in range(1, 7)
-                      for t in TRAIN + GUARD for s in range(2000, 2020)], float).reshape(6, 8, 20)
-         for a in arms}
+    # FreshOra is evaluated once. Compare each stage against that same empirical vector.
+    def scores(arm, stage, tasks):
+        return np.array([[m[arm, stage, t, s]["success"] for s in range(2000, 2020)] for t in tasks], float)
+
+    fresh = scores("A0", 1, TRAIN)
     matrix, metrics, pairs = [], {}, {}
-    for a, r in R.items():
-        for k in range(6):
-            row = dict(arm=a, stage=k+1, **dict(zip(TRAIN + GUARD, r[k].mean(1))))
-            row["seen_avg"] = r[k, :k+1].mean()
-            row["all_avg"] = r[k, :6].mean()
-            row["guard_avg"] = r[k, 6:].mean()
+    for a in arms:
+        final = final_eval(a)
+        r = np.stack([scores(a, k, TRAIN) for k in range(1, final + 1)])
+        g = scores(a, final, GUARD)
+        for k, tasks in enumerate(r, 1):
+            row = dict(arm=a, stage=k, reuse_for="T1-T6" if a == "A0" else "",
+                       **dict(zip(TRAIN, tasks.mean(1))))
+            row["seen_avg"] = tasks[:k].mean() if a != "A0" else None
+            row["all_avg"] = tasks.mean()
+            row.update(dict(zip(GUARD, g.mean(1) if k == final else [None, None])))
+            row["guard_avg"] = g.mean() if k == final else None
             matrix.append(row)
+        metrics[a] = dict(zip(TRAIN, r[-1]))
+        metrics[a].update(zip(GUARD, g))
+        metrics[a].update(Avg=r[-1].mean(0), Guard=g.mean(0))
+        if a == "A0":
+            continue
         i = np.arange(5)
-        metrics[a] = dict(zip(TRAIN + GUARD, r[5]))
         metrics[a].update(
-            Avg=r[5, :6].mean(0), Guard=r[5, 6:].mean(0),
-            FWT=(r[i, i+1] - R["A0"][i, i+1]).mean(0),
+            FWT=(r[i, i+1] - fresh[i+1]).mean(0),
             BWT=(r[5, i] - r[i, i]).mean(0),
             Forgetting=np.mean([r[j + r[j:5, j].mean(1).argmax(), j] - r[5, j] for j in i], axis=0),
         )
     for a, b in contrasts(arms):
         for name, x in metrics[a].items():
-            pairs[a, b, name] = paired(x - metrics[b][name])
+            # For a fixed policy the change is zero by definition, not a repeated measurement.
+            pairs[a, b, name] = paired(x - metrics[b].get(name, 0.))
     return matrix, metrics, pairs
 
 
@@ -137,7 +151,7 @@ def behavior(rows, arms):
     records = []
     for a in arms:
         src = [r for r in rows if r["arm"] == a]
-        for split, stage in [("collect", i) for i in range(1, 7)] + [("eval", i) for i in range(1, 7)] + [("held", 6)]:
+        for split, stage in sorted({(r["split"], r["stage"]) for r in src}):
             batch = [r for r in src if r["split"] == split and r["stage"] == stage]
             for task in ["all"] + sorted({r["task"] for r in batch}):
                 part = [r for r in batch if task == "all" or r["task"] == task]
@@ -180,8 +194,10 @@ def failure_pairs(m, h, arms):
     for a, b in contrasts(arms):
         for panel_rows in (m, h):
             for (arm, *key), r in panel_rows.items():
-                if arm != a or r["stage"] != 6:
+                if arm != a or (panel_rows is m and r["stage"] != final_eval(a)):
                     continue
+                if panel_rows is m:
+                    key[0] = final_eval(b)
                 other = panel_rows[(b, *key)]
                 if other["success"] == r["success"]:
                     continue
@@ -208,6 +224,8 @@ def decide(arms, pairs, scores, held_pairs, fits, rows):
             scores["A4", "U"]["slope"].mean() > 1e-10 and scores["A4", "U"]["growth"].mean() > 1e-10,
         "A4 后五局水平及相对首局增长均超过 A0 和 A2":
             all(held_pairs["A4", b, "U", n]["estimate"] > 1e-10 for b in ("A0", "A2") for n in ("ep6_10", "growth")),
+        "A2 与 A4 的 T1 每步动作 KL 均低于 0.08":
+            all(r["action_kl_healthy"] for r in train if r["stage"] == 1),
         "各阶段都有更新，三通道平均 KL 有限且低于 ln 2":
             all(r["n_steps"] > 0 and all(x is not None and math.isfinite(x) and x < math.log(2)
                                         for x in (r["kl_"+c] for c in CHANNELS)) for r in train),
@@ -259,6 +277,7 @@ def markdown(root, arms, rows, fits, matrix, metrics, pairs, scores, hp, diag, f
     desc = "、".join(f"{a} {ARMS[a]}" for a in arms)
     sources = sorted({r["sha"] for r in rows})
     tasks = {r["task"]: f"{r['suite']}/{r['name']}" for r in rows}
+    counts = Counter((r["arm"], r["split"]) for r in rows)
     out = [f"# Fast–Slow Experiential Lifelong ROMA · {level}实测",
            "## 主要结论",
            f"A4 最终六任务平均成功率 **{pct(metrics['A4']['Avg'].mean())}%**。"
@@ -282,23 +301,26 @@ def markdown(root, arms, rows, fits, matrix, metrics, pairs, scores, hp, diag, f
 
     out += ["## 1　未见种子的最终成功率",
             "评测臂包括 " + desc + "。每臂每任务 20 个种子，表中每项均为百分比，差值和 95% 配对区间均为百分点。"
-            "Avg 只含 T1–T6，Guard 只含 G1–G2。",
+            "Avg 只含 T1–T6，Guard 只含 G1–G2。冻结的 A0 只测一次，所有轮次和最终差值均复用这 160 局。",
             table(["任务", *arms, "A4 − A0", "A4 − A2"],
                   [[t, *(pct(metrics[a][t].mean()) for a in arms), effect(pairs["A4","A0",t]),
                     effect(pairs["A4","A2",t])] for t in (*TRAIN, "Avg", *GUARD, "Guard")]),
-            "另列 12 项任务的等权均值。T 和 G 使用末轮固定模型评测，U 使用可更新外部记忆的连续流。"
+            "另列 12 项任务的等权均值。T 和 G 使用各臂最终评测，U 使用连续流。"
             "该混合均值只用于概览，不作为跨局学习证据。",
             table(["臂", "T (%)", "G (%)", "U (%)", "12 项等权 (%)"],
                   [[a, pct(t), pct(g), pct(u), pct((6*t+2*g+4*u)/12)] for a in arms
                    for t, g, u in [(metrics[a]["Avg"].mean(), metrics[a]["Guard"].mean(), scores[a,"U"]["all"].mean())]]),
             "## 2　顺序迁移与遗忘",
             table(["臂", "Avg (%)", "FWT (pp)", "BWT (pp)", "遗忘 (pp)"],
-                  [[a, *(pct(metrics[a][k].mean()) for k in ("Avg", "FWT", "BWT", "Forgetting"))] for a in arms]),
-            "记 R(k,j) 为完成 Tk 后在 Tj 上的成功率。FWT 对 j=2…6 平均 R(j−1,j) 与同轮 A0 的差。"
+                  [[a, *(pct(metrics[a][k].mean()) if k in metrics[a] else "—"
+                         for k in ("Avg", "FWT", "BWT", "Forgetting"))] for a in arms]),
+            "记 R(k,j) 为完成 Tk 后在 Tj 上的成功率。FWT 对 j=2…6 平均 R(j−1,j) 与同任务 A0 固定分数的差。"
             "BWT 对 j=1…5 平均 R(6,j)−R(j,j)。遗忘用第 j 到第 5 轮的历史峰值减最终成绩，负值表示超过此前最好成绩。"
-            "遗忘区间条件于观测峰值所在轮次。矩阵右侧给出每轮已学任务平均与两个护栏的成功率。",
+            "遗忘区间条件于观测峰值所在轮次。A0 没有训练轮次，配对变化量以固定零为参照。"
+            "其余臂只在 T6 后测护栏，未测单元格用 — 标出。",
             table(["臂", "完成", *TRAIN, "已学均值", *GUARD],
-                  [[r["arm"], "T"+str(r["stage"]), *(pct(r[t]) for t in (*TRAIN, "seen_avg", *GUARD))]
+                  [[r["arm"], "T1–T6 共用" if r["reuse_for"] else "T"+str(r["stage"]),
+                    *(pct(r[t]) for t in (*TRAIN, "seen_avg", *GUARD))]
                    for r in matrix]),
             "## 3　留出任务冻结权重后的跨局曲线",
             "每任务 3 条连续流，每条 10 个不同种子。U 行汇总 12 条流。增长取后五局均值减首局，"
@@ -314,7 +336,7 @@ def markdown(root, arms, rows, fits, matrix, metrics, pairs, scores, hp, diag, f
             "首局只有 12 次观测，单条流的首局成败即可移动总体首局均值 8.3 pp。"]
 
     d = {(r["arm"], r["split"], r["stage"]): r for r in diag if r["task"] == "all"}
-    compare = [d[a, s, 6] for s in ("eval", "held") for a in arms]
+    compare = [d[a, "eval", final_eval(a)] for a in arms] + [d[a, "held", 6] for a in arms]
     out += ["## 4　行为与开销",
             "eval 取最终 T 与 G，held 取 U。v1 误停记为报告 done 但任务失败，分母分别为 v1 全局和发出 done 的局。"
             "模型耗时按总毫秒除以实际动作块计，包含规划和终止开销。开局后耗时仅计首次动作之后的动作块。检索按局计。",
@@ -326,7 +348,7 @@ def markdown(root, arms, rows, fits, matrix, metrics, pairs, scores, hp, diag, f
             "误停标签同时包含判断错误和执行未达标。单次前填方案没有逐块候选重排，但 KV 长度、LoRA、"
             "动作块数、思考长度和同卡并发仍会影响观测延迟。",
             f"最终评测中 A4 相对 A0 的模型耗时差为 "
-            f"{d['A4','eval',6]['ms_per_chunk'] - d['A0','eval',6]['ms_per_chunk']:+.1f} ms/块，"
+            f"{d['A4','eval',6]['ms_per_chunk'] - d['A0','eval',1]['ms_per_chunk']:+.1f} ms/块，"
             f"相对 A2 为 {d['A4','eval',6]['ms_per_chunk'] - d['A2','eval',6]['ms_per_chunk']:+.1f} ms/块。"
             f"评测与留出阶段共计 {sum(r['token_limits'] for r in diag if r['split'] != 'collect' and r['task'] == 'all')} "
             "局触发原生上下文上限，作为失败保留。",
@@ -342,17 +364,23 @@ def markdown(root, arms, rows, fits, matrix, metrics, pairs, scores, hp, diag, f
             "这些相关性受任务难度和轨迹选择混杂，无法直接识别修订的因果贡献。"]
     out += ["## 5　探索收获与慢环",
             "各任务 40 个不同训练种子、每种子 2 次探索。表中为每轮成功局数，分母均为 80。"
-            "A0 只记录等预算的交互结果。各臂后续探索来自自身策略，成功样本和更新计算量可以不同。",
-            table(["臂", *TRAIN], [[a, *(d[a,"collect",i]["successes"] for i in range(1, 7))] for a in arms]),
+            "A0 不探索，其余臂采用相同探索预算。各臂后续探索来自自身策略，成功样本和更新计算量可以不同。",
+            table(["臂", *TRAIN], [[a, *(d[a,"collect",i]["successes"] for i in range(1, 7))]
+                                  for a in arms if a != "A0"]),
             "正例按局内通道均值训练。思考、路由与后续动作槽的 NLL 权重为 1、1.5、0.5，KL 系数为 0.01、0.03、0.05。"
             "路由包含首个 FSQ 槽和终止判断。每轮完整前向，梯度每两轮截断。"
             "A4 首轮规划优先使用同种子成败对，缺失时采用同任务配对。误停另比较同状态的继续与终止。"
-            "DPO 温度系数和对比项权重均为 0.1。任务间只继承 LoRA 权重，AdamW 学习率 2×10⁻⁶。",
+            "DPO 温度系数和对比项权重均为 0.1。任务间只继承 LoRA 权重，AdamW 学习率 1×10⁻⁵，每任务 3 个 epoch。",
             "KL 为当前策略相对基座在完整合法词表上按正例 token 加权的更新前均值，单位 nat/token。DPO 无有效配对时留空。"
             "当前与历史按实际训练条目计，详细损失、耗时和显存见 training.csv。",
             table(["臂", "阶段", "当前", "历史", "配对", "更新步", "KL 思考", "KL 路由", "KL 动作", "DPO"],
                   [[r["arm"], r["stage"], r["n_train"], r["n_history"], r["n_pairs"], r["n_steps"],
-                    *(number(r["kl_"+c], places=5) for c in CHANNELS), number(r["dpo"], places=4)] for r in fits])]
+                    *(number(r["kl_"+c], places=5) for c in CHANNELS), number(r["dpo"], places=4)] for r in fits]),
+            "T1 单步动作 KL 的复核界限为 0.08 nat/token。下表的变化量取第 3 减第 1 个 epoch 的均值。"
+            "训练 NLL 降低只能说明更好拟合已采集的成功轨迹。各任务各轮详见 training_epochs.csv。",
+            table(["T1 臂", "峰值动作 KL", "末步动作 KL", "ΔNLL 思考", "ΔNLL 路由", "ΔNLL 动作"],
+                  [[r["arm"], number(r["max_kl_action"], places=5), number(r["last_kl_action"], places=5),
+                    *(number(r["delta_nll_"+c], places=5) for c in CHANNELS)] for r in fits if r["stage"] == 1])]
 
     out += ["## 6　诊断与解释边界",
             "以下仅计同任务同种子 A4 与 A2 的结果不一致局。失败标签按终止方式划分，"
@@ -374,8 +402,10 @@ def markdown(root, arms, rows, fits, matrix, metrics, pairs, scores, hp, diag, f
     out.append("A4 与 A2 同时改变检索、失败样本使用和后续探索分布。即使差异为正，也只能支持整套方案。"
                "单次固定任务顺序无法估计训练随机性和任务排列方差。任务依据历史分数筛选，结论限于这 12 项原生任务。")
     out += ["## 7　统计与可追溯性",
-            f"共 {len(rows):,} 条完整交互记录。每臂 480 条探索、960 条逐轮评测、120 条留出评测。"
-            "同轮同任务同种子配对。主任务对 20 个种子编号整列重采样，保留跨轮和任务的对应关系。"
+            f"共 {len(rows):,} 条实际交互记录。A0 只计单次固定评测与独立留出流。其余各臂的逐轮评测含末轮 40 局护栏。",
+            table(["臂", "探索", "T 与 G 评测", "U 留出"], [[a, counts[a,"collect"], counts[a,"eval"], counts[a,"held"]]
+                                                     for a in arms]),
+            "同任务同种子配对。主任务对 20 个种子编号整列重采样，保留跨轮和任务的对应关系。"
             "留出部分按任务分层，重采样整条配对流。区间采用 20,000 次百分位 bootstrap，种子 20261224。"
             "三条流的小样本区间离散，零宽区间也不能排除新种子上的差异。"
             "CSV 给出配对单位的胜平负，以及忽略平局的双侧精确符号检验。"
@@ -425,7 +455,9 @@ def report(root, out, arms):
     write(out, "held_pairs", [dict(arm=a, control=b, task=t, metric=n, **r) for (a,b,t,n),r in hp.items()])
     write(out, "behavior", diag)
     write(out, "discordant", failures)
-    write(out, "training", fits)
+    write(out, "training", [{k: v for k, v in r.items() if k != "epoch_metrics"} for r in fits])
+    write(out, "training_epochs", [dict(arm=r["arm"], stage=r["stage"], **epoch)
+                                   for r in fits for epoch in r["epoch_metrics"]])
     write(out, "decision", [dict(criterion=k, met=v) for k,v in decision["criteria"].items()])
     doc = markdown(root, arms, rows, fits, matrix, metrics, pairs, scores, hp, diag, failures, decision)
     (out / "EXP_ROMA_RESULTS.md").write_text(doc)

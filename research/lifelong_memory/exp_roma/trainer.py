@@ -36,7 +36,9 @@ PRESET = PRESETS["abc-sim"]
 SHAPES = tuple((*map(int, s.split("x")), 3) for s in PRESET["camera_shapes"])
 WEIGHTS = dict(think=1., done=1.5, action=.5)
 ANCHORS = dict(think=.01, done=.03, action=.05)
-LEARNING_RATE = 2e-6
+LEARNING_RATE = 1e-5
+EPOCHS = 3
+ACTION_KL_LIMIT = .08
 DPO_BETA = .1
 CONTRAST = .1
 DROPOUT = .15
@@ -323,41 +325,43 @@ class Episode:
 
 
 def schedule(folder, stage, arm, check):
-    """One pass over successful episodes, with replacement only to fill a batch."""
+    """Reshuffle successes and refresh replay, preferences and dropout each epoch."""
     def samples(i):
         return [Episode.read(path) for path in sorted((folder / f"T{i}/train").glob("*/episode.json"))]
 
     current = samples(stage)
     if check:
         job = (current[0], current[0], "")
-        return [[job], [job]], 0
+        return [(1, [job]), (1, [job])], 0
     positives = [e for e in current if e.success]
     negatives = [e for e in current if not e.success]
     history = [[e for e in samples(i) if e.success] for i in range(1, stage)]
     history = [pool for pool in history if pool]
     rng = random.Random(5100 + stage)
-    rng.shuffle(positives)
     n, width = len(positives), 3 if history else 4
-    positives.extend(rng.choices(positives, k=-n % width))
+
+    def sample(pos, replayed=False):
+        neg = None
+        if arm == "A4" and negatives and not replayed:
+            matched = [e for e in negatives if e.seed == pos.seed]
+            later = [e for e in negatives if e.history_size >= pos.history_size]
+            neg = rng.choice(matched or later or negatives)
+        # The positive query is valid for both branches if the negative
+        # started at the same or a later snapshot. Otherwise use the earlier
+        # snapshot so neither outcome can be in the shared prefix.
+        source = neg if neg and neg.history_size < pos.history_size else pos
+        prefix = "" if arm == "A2" or rng.random() < DROPOUT else source.prefix
+        return pos, neg, prefix
+
     batches = []
-    for i in range(0, len(positives), width):
-        jobs = []
-        for pos in positives[i:i+width]:
-            neg = None
-            if arm == "A4" and negatives:
-                matched = [e for e in negatives if e.seed == pos.seed]
-                neg = rng.choice(matched or negatives)
-            jobs.append((pos, neg))
-        if history:
-            jobs.append((rng.choice(rng.choice(history)), None))
-        batch = []
-        for pos, neg in jobs:
-            # Both branches get the earlier immutable online retrieval snapshot.
-            # Neither member of a preference pair can be in that shared prefix.
-            source = neg if neg and neg.history_size < pos.history_size else pos
-            prefix = "" if arm == "A2" or rng.random() < DROPOUT else source.prefix
-            batch.append((pos, neg, prefix))
-        batches.append(batch)
+    for epoch in range(1, EPOCHS + 1):
+        rng.shuffle(positives)
+        padded = positives + rng.choices(positives, k=-n % width)
+        for i in range(0, n, width):
+            batch = [sample(pos) for pos in padded[i:i+width]]
+            if history:
+                batch.append(sample(rng.choice(rng.choice(history)), replayed=True))
+            batches.append((epoch, batch))
     return batches, n
 
 
@@ -391,6 +395,29 @@ def normalized(stats):
         "dpo": mean("dpo_sum", "n_pairs"), "n_pairs": stats["n_pairs"],
         "dpo_stop": mean("stop_sum", "n_stops"), "n_stops": stats["n_stops"],
     }
+
+
+def diagnostics(steps, epoch_totals):
+    """Report pre-update means and endpoints separately. This never stops training."""
+    fields = [f"{metric}_{c}" for metric in ("kl", "nll") for c in WEIGHTS]
+
+    def endpoint(rows):
+        action = [row["kl_action"] for row in rows if row["kl_action"] is not None]
+        peak = max(action, default=None)
+        healthy = peak < ACTION_KL_LIMIT if rows and len(action) == len(rows) else None
+        last = {"last_"+k: rows[-1][k] if rows else None for k in fields}
+        return dict(**last, max_kl_action=peak, action_kl_healthy=healthy)
+
+    metrics = []
+    for epoch, totals in epoch_totals.items():
+        rows = [r for r in steps if r["epoch"] == epoch]
+        metrics.append(dict(epoch=epoch, n_steps=len(rows), **normalized(totals), **endpoint(rows)))
+    changes = {}
+    for k in fields:
+        available = len(metrics) == EPOCHS and metrics[0][k] is not None and metrics[-1][k] is not None
+        changes["delta_"+k] = metrics[-1][k] - metrics[0][k] if available else None
+    return dict(epochs=len(metrics), epoch_metrics=metrics, action_kl_limit=ACTION_KL_LIMIT,
+                **endpoint(steps), **changes)
 
 
 def selfcheck(obj, sample, adapter, before, log):
@@ -430,11 +457,13 @@ def optimize(args, output, attempt):
     if args.rank == 0:
         optimizer = torch.optim.AdamW(params, lr=LEARNING_RATE, weight_decay=.01)
         if args.check:
-            before = obj.signature(batches[0][0][0])
-    epoch = Counter()
+            check_sample = batches[0][1][0][0]
+            before = obj.signature(check_sample)
+    totals = Counter()
+    epoch_totals = defaultdict(Counter)
     steps = []
     peak = 0.
-    for step, batch in enumerate(batches, 1):
+    for step, (epoch, batch) in enumerate(batches, 1):
         t = monotonic()
         torch.cuda.reset_peak_memory_stats()
         model.zero_grad(set_to_none=True)
@@ -469,12 +498,13 @@ def optimize(args, output, attempt):
         if not torch.stack([torch.isfinite(p).all() for p in params]).all():
             raise FloatingPointError("Non-finite adapter after step")
         checkpoint_weights(weights, model)
-        epoch.update(total)
+        totals.update(total)
+        epoch_totals[epoch].update(total)
         ids = [dict(positive=str(pos.path), negative=str(neg.path) if neg else None,
                     history=pos.path.parents[1] != output, conditioned=bool(prefix),
                     prefix_history_size=min(pos.history_size, neg.history_size) if neg else pos.history_size)
                for pos, neg, prefix in batch]
-        row = dict(step=step, grad_norm=float(grad_norm), seconds=monotonic()-t, peak_gib=peak,
+        row = dict(step=step, epoch=epoch, grad_norm=float(grad_norm), seconds=monotonic()-t, peak_gib=peak,
                    **normalized(total), samples=ids)
         steps.append(row)
         line = json.dumps(row, allow_nan=False)
@@ -490,11 +520,11 @@ def optimize(args, output, attempt):
                       weights=WEIGHTS, kl_weights=ANCHORS, dropout=DROPOUT, dpo_beta=DPO_BETA,
                       contrast=CONTRAST if args.arm == "A4" else 0., ranks=args.ranks,
                       steps=str(attempt / "steps.jsonl") if steps else None, peak_gib=peak,
-                      **normalized(epoch))
+                      **normalized(totals), **diagnostics(steps, epoch_totals))
         adapter = output / "adapter.pt"
         checkpoint_weights(adapter, model)
         if args.check:
-            result.update(selfcheck(obj, batches[0][0][0], adapter, before, result))
+            result.update(selfcheck(obj, check_sample, adapter, before, result))
         if not steps:
             result["skipped"] = "no current successes, adapter unchanged"
         result["seconds"] = monotonic()-start
