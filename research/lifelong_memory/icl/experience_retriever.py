@@ -106,13 +106,17 @@ def _card(tok, card, limit):
     """Fit complete fields, protecting observed outcomes and inferred lessons."""
     def plain(name):
         text = re.sub(r"<[^>]*>", " ", card[name])
+        # A compact writer field can end mid-word. Omit that fragment
+        # from the prefill, preserving the raw model response in the log.
+        text = re.sub(r"\s+\S*…\.?", "…", text)
         return " ".join(text.split())
 
+    check = plain("lesson").rstrip("?. ")
     fields = [f"Scene | {plain('situation')}", f"Tried | {plain('attempted_action')}",
-              f"Observed | {plain('observed_outcome')}", f"Inference | {plain('lesson')}",
+              f"Observed | {plain('observed_outcome')}", f"Check (inferred) | {check}?",
               f"Applies | {plain('applicability')}"]
     line = "\n".join(fields) + "\n"
-    for optional in (0, 4, 1):
+    for optional in (4, 0, 1):
         if _size(tok, line) <= limit:
             break
         fields[optional] = ""
