@@ -46,6 +46,8 @@ class RetrievalTest(unittest.TestCase):
         later = _roles(dict(check="Is notebook held by right gripper",
                             applies="right gripper closes on notebook"), "find the marker")
         self.assertEqual(later["applies"], "gripper closes on the item")
+        short = _roles(dict(check="Is the tape visible?"), "find the roll of tape")
+        self.assertEqual(short["check"], "Is the item visible?")
 
     def test_conditioning(self):
         with tempfile.TemporaryDirectory() as d:

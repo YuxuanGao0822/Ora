@@ -92,7 +92,8 @@ def _fields(raw):
 
 def _search_roles(fields, goal):
     """A search instruction can change the item within a single trajectory."""
-    names = [goal]
+    # The writer can name an item with just the head noun of the instruction.
+    names = [goal, goal.split()[-1]]
     # A later pickup can involve a different item. Bind its noun to the item role,
     # without asserting it was the requested target.
     pickup = re.match(r"is (?:the )?([\w -]+?) held by\b", fields.get("check", ""), re.I)
