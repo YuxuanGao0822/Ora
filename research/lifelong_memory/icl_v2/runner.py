@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
-from multiprocessing.connection import Connection, wait
+from multiprocessing.connection import Connection, Pipe, wait
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 from time import monotonic, perf_counter, sleep
@@ -31,9 +33,26 @@ PILOT_TASKS = (
     "put_plastic_bottles_in_bin",        # Tier 3: Success-only (efficiency + non-inferiority)
 )
 PILOT_SEEDS = range(2200, 2220)          # Completely fresh seeds disjoint from 1000..1019, 2000..2019, 2100..2119
-PILOT_ARMS = ("B0", "B2", "B3")
-HARD_TIMEOUT = 8 * 3600
+PILOT_ARMS = ("B0", "B2", "B3", "B3_always")
+DEFAULT_LOO_QUANTILE = 35.0
+DEFAULT_TOP_K = 1
+HARD_TIMEOUT = 10 * 3600
 EPISODE_TIMEOUT = 3600
+
+
+def calibrated_thresholds(tasks: tuple[str, ...], quantile: float = DEFAULT_LOO_QUANTILE) -> dict[str, float]:
+    """Compute zero-leakage per-task abstention thresholds strictly from Support LOO top-1 scores."""
+    thresholds = {}
+    for task_id in tasks:
+        bank = ExperienceBank(task_id, bank_file(task_id))
+        loo = leave_one_out_stats(bank)
+        scores = loo.get("top1_scores") or []
+        if scores:
+            import numpy as np
+            thresholds[task_id] = round(float(np.percentile(scores, quantile)), 4)
+        else:
+            thresholds[task_id] = 0.0
+    return thresholds
 
 
 def configure():
@@ -192,16 +211,17 @@ def run_build_bank(tasks: list[str]):
 
 # -------------------- Phase 2: Closed-Loop Paired Evaluation --------------------
 
-def eval_design(sha: str, tasks: tuple[str, ...], seeds: range, arms: tuple[str, ...], min_score: float, top_k: int) -> list[dict]:
+def eval_design(sha: str, tasks: tuple[str, ...], seeds: range, arms: tuple[str, ...], thresholds: dict[str, float], top_k: int) -> list[dict]:
     rows = []
     for task in tasks:
+        thr = float(thresholds[task])
         for seed in seeds:
             order = arms[seed % len(arms):] + arms[:seed % len(arms)]
             for arm in order:
                 rows.append(dict(
                     task_id=task, seed=seed, arm=arm, sha=sha,
                     split="eval", injection="user_suffix",
-                    min_score=min_score, top_k=top_k,
+                    min_score=thr, top_k=top_k,
                 ))
     return rows
 
@@ -282,7 +302,6 @@ async def interact_eval(ora, wire, spec: dict, prompt: str, frame: dict):
         prompt_updates=changes,
         reasoning_turns=len(thoughts),
         reasoning_tokens=sum(lengths),
-        opening_think=thoughts[0] if thoughts else "",
         final_think=thoughts[-1] if thoughts else "",
         done=ora.done,
         reset=opened["fresh"] and ended["released"],
@@ -321,6 +340,65 @@ def eval_lane(fd: int):
             world.station.close()
 
 
+@contextmanager
+def eval_pool(deadline: float):
+    """Launch 3 station/policy lanes per GPU via run_card.py with clean process-group teardown."""
+    env = dict(
+        os.environ,
+        PYTHONPATH=f"{native.SIM}/layout:{native.SIM}/abc-rigor:{native.REPO}",
+        ORA_RUNTIME=str(native.R),
+        ORA_REPO=str(native.REPO),
+        PYTHONDONTWRITEBYTECODE="1",
+        PYTHONUNBUFFERED="1",
+        HF_HUB_OFFLINE="1",
+        TOKENIZERS_PARALLELISM="false",
+        ABC_PREFETCH="0",
+        ABC_MJB_CACHE="0",
+        ABC_SIM_CACHE_DIR=str(ROOT / "cache"),
+        OMP_NUM_THREADS="2",
+        OPENBLAS_NUM_THREADS="1",
+        MKL_NUM_THREADS="2",
+        PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
+    )
+    wires, jobs = [], []
+    try:
+        for gpu in native.GPUS:
+            parents, children = zip(*(Pipe() for _ in range(3)))
+            wires.extend(parents)
+            fds = tuple(c.fileno() for c in children)
+            with (ROOT / "logs" / f"eval-gpu{gpu}.log").open("ab") as out:
+                jobs.append(subprocess.Popen(
+                    ["python3", "followup-01/run_card.py", str(gpu), str(native.STATION),
+                     "-Bu", "-m", MODULE, "card", *map(str, fds)],
+                    cwd=native.R, env=env, pass_fds=fds, stdout=out,
+                    stderr=subprocess.STDOUT, start_new_session=True,
+                ))
+            for child in children:
+                child.close()
+        ready = [infra.receive(w, max(1, deadline - monotonic())) for w in wires]
+        if any(not isinstance(r, dict) or not r.get("ready") for r in ready):
+            raise RuntimeError(f"Worker ready check failed: {ready}")
+        yield wires, jobs
+    finally:
+        for w in wires:
+            try:
+                w.send(None)
+            except (BrokenPipeError, OSError):
+                pass
+            w.close()
+        for p in jobs:
+            try:
+                p.wait(timeout=60)
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid, signal.SIGTERM)
+                try:
+                    p.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    os.killpg(p.pid, signal.SIGKILL)
+                    p.wait()
+        native.log("card exits", [p.returncode for p in jobs])
+
+
 def pending_eval(rows: list[dict]) -> list[dict]:
     rem = []
     for spec in rows:
@@ -334,21 +412,23 @@ def pending_eval(rows: list[dict]) -> list[dict]:
     return rem
 
 
-def run_eval(sha: str, min_score: float = 0.15, top_k: int = 2, tasks: tuple[str, ...] = PILOT_TASKS):
+def run_eval(sha: str, quantile: float = DEFAULT_LOO_QUANTILE, top_k: int = DEFAULT_TOP_K, tasks: tuple[str, ...] = PILOT_TASKS):
     (ROOT / "logs").mkdir(parents=True, exist_ok=True)
     with (ROOT / "eval.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        rows = eval_design(sha, tasks, PILOT_SEEDS, PILOT_ARMS, min_score=min_score, top_k=top_k)
+        thresholds = calibrated_thresholds(tasks, quantile=quantile)
+        rows = eval_design(sha, tasks, PILOT_SEEDS, PILOT_ARMS, thresholds=thresholds, top_k=top_k)
         native.write(ROOT / "eval_manifest.json", dict(
             sha=sha, tasks=list(tasks), seeds=[min(PILOT_SEEDS), max(PILOT_SEEDS)],
-            arms=list(PILOT_ARMS), min_score=min_score, top_k=top_k, total=len(rows),
+            arms=list(PILOT_ARMS), loo_quantile=quantile, thresholds=thresholds,
+            top_k=top_k, total=len(rows),
         ))
         remaining = pending_eval(rows)
-        native.log(f"V2 eval: remaining {len(remaining)} of {len(rows)} (min_score={min_score}, top_k={top_k})")
+        native.log(f"V2 eval: remaining {len(remaining)} of {len(rows)} (quantile={quantile}, thresholds={thresholds}, top_k={top_k})")
         start = monotonic()
         try:
             if remaining:
-                with infra.pool(start + 1800) as (wires, jobs):
+                with eval_pool(start + 1800) as (wires, jobs):
                     queue, busy, free = deque(remaining), {}, list(wires)
                     while queue or busy:
                         now = monotonic()
@@ -393,10 +473,10 @@ if __name__ == "__main__":
         run_build_bank_shard(int(args[0]), int(args[1]), args[2:])
     elif mode == "eval":
         sha = args[0]
-        min_score = float(args[1]) if len(args) > 1 else 0.15
-        top_k = int(args[2]) if len(args) > 2 else 2
+        quantile = float(args[1]) if len(args) > 1 else DEFAULT_LOO_QUANTILE
+        top_k = int(args[2]) if len(args) > 2 else DEFAULT_TOP_K
         tasks = tuple(args[3:]) if len(args) > 3 else PILOT_TASKS
-        run_eval(sha, min_score=min_score, top_k=top_k, tasks=tasks)
+        run_eval(sha, quantile=quantile, top_k=top_k, tasks=tasks)
     elif mode == "card":
         infra.card(list(map(int, args)))
     elif mode == "lane":
