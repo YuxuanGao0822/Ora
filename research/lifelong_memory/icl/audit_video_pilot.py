@@ -130,6 +130,9 @@ def audit(root, out):
                 s[field+"_count"] = sum(r[field] for r in part)
                 s[field+"_rate"] = mean(r[field] for r in part)
             s["token_limit_count"] = sum(r["termination"] == "token_limit" for r in part)
+            s["task_done_count"] = sum(r["termination"] == "task_done" for r in part)
+            s["unsuccessful_done_count"] = sum(r["termination"] == "task_done" and not r["final_success"] for r in part)
+            s["ever_not_final_count"] = sum(r["ever_success"] and not r["final_success"] for r in part)
             for field in ("video_tokens", "resident_after_chat", "resident_after_prefill", "video_prefill_ms",
                           "opening_chat_ms", "peak_gib", "wall_s", "total_chunks", "sampled_frames", "sampled_fps"):
                 s[field+"_mean"] = mean(r[field] for r in part)

@@ -69,6 +69,10 @@ def render(root, out):
               [(labels[s['group']],s['arm'],s['n'],f"{s['final_success_count']}/{s['n']} ({f(s['final_success_rate'],100,1)}%)",
                 f"{s['ever_success_count']}/{s['n']} ({f(s['ever_success_rate'],100,1)}%)",s['opening_clean_count'],s['token_limit_count'])
                 for s in summary]), "",
+        table(["臂","原生 done 局数","done 但终局失败","曾成功但终局失败"],
+              [(s['arm'],s['task_done_count'],s['unsuccessful_done_count'],s['ever_not_final_count'])
+               for s in summary if s['group']=='all']), "",
+        "成功只依据官方已完成动作块的终局指标；模型主动 done 不被自动视为成功，所有提前失败均计入固定分母。", "",
         "## 配对差与统计不确定性", "",
         "所有差值为前臂减后臂。相同 seed 跨任务作为一列，10 列共同重采样 20,000 次；"
         "精确符号翻转也以共享种子列为单位。终局成功九个对比同时给出 Holm 校正；其他指标为描述性探索。"
