@@ -1,6 +1,9 @@
 """Offline unit tests. Run only on Amax's native Python, with no GPU lease."""
 from dataclasses import dataclass
+import multiprocessing as mp
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import sleep
 from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
@@ -9,6 +12,44 @@ from .opening_probe_spec import ARMS, CUE, GENERIC, ORACLE, TASKS, injection, op
 
 
 class Formats(unittest.TestCase):
+    def test_station_initialization_is_serialized_across_processes(self):
+        from . import opening_probe as probe
+
+        ctx = mp.get_context("fork")
+        active, peak = ctx.Value("i", 0), ctx.Value("i", 0)
+        barrier = ctx.Barrier(6)
+
+        def cold_station():
+            with active.get_lock():
+                active.value += 1
+                peak.value = max(peak.value, active.value)
+            sleep(.05)  # Simulate the interval with incomplete cached JPEGs.
+            with active.get_lock():
+                active.value -= 1
+
+        def worker():
+            barrier.wait(timeout=10)
+            probe.make_station()
+
+        probe.ROOT.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=probe.ROOT, prefix="test-station-lock-") as tmp:
+            with patch.object(probe, "ROOT", Path(tmp)), patch.object(probe, "Station", cold_station):
+                processes = [ctx.Process(target=worker) for _ in range(6)]
+                try:
+                    for process in processes:
+                        process.start()
+                    for process in processes:
+                        process.join(timeout=15)
+                        self.assertEqual(process.exitcode, 0)
+                finally:
+                    for process in processes:
+                        if process.is_alive():
+                            process.terminate()
+                        if process.pid is not None:
+                            process.join(timeout=5)
+        self.assertEqual(peak.value, 1)
+        self.assertEqual(active.value, 0)
+
     def test_six_exact_arms(self):
         for task in TASKS:
             prompt = "Native task instruction."

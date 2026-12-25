@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 from collections import deque
 from contextlib import contextmanager
+import fcntl
 import hashlib
 from multiprocessing.connection import Connection, Pipe, wait
 import os
@@ -96,9 +97,19 @@ def policy_worker():
         raise RuntimeError(f"Policy exited {proc.returncode}")
 
 
+def make_station():
+    # The frozen station's cold background cache writes JPEGs in place. Keep
+    # constructors mutually exclusive so readers cannot see partial images.
+    cache = ROOT / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    with (cache / "station-init.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return Station()
+
+
 def lane(fd):
     with Connection(fd) as ctl, policy_worker() as (wire, ready):
-        world = Station()
+        world = make_station()
         a, suite = world.station, world.suite
         try:
             ctl.send(ready)
