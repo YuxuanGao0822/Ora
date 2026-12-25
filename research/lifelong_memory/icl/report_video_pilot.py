@@ -50,6 +50,9 @@ def render(root, out):
         "SSH 全程复用 `~/.ssh/cm-amax`，GitHub TLS 抖动后经 HTTP/1.1 重试成功，无临时转发。所有运行产物在 "
         "`/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-video/`。", "",
         "## 成功经验库与冒烟", "",
+        "Amax 上帧包适配单测 2/2 通过，包含全帧、稀疏、单帧和缩放四组对照。"
+        "使用可控解码源与官方 decode_chat_video 比较 frames/timestamps 字节；"
+        "这是均匀帧包采样和缩放的一致性检验，不声称与任意有损视频编码的解码像素相同。", "",
         "每任务按 Support seed 升序取前五条历史成功局，重新运行 B0；截断上限为 "
         "`min(历史 total_chunks, 历史 sustained_success_chunk+18)`。10/10 本次终局成功，无候选替换。"
         "这是截断时的终局成功，并不证明此后无限保持成功。", "",
@@ -93,9 +96,11 @@ def render(root, out):
         f"有效采样率 {f(min(r['sampled_fps'] for r in videos))}–{f(max(r['sampled_fps'] for r in videos))} Hz。"
         f"中间段前填后的常驻 token 范围 {min(r['resident_after_prefill'] for r in videos)}–{max(r['resident_after_prefill'] for r in videos)}；"
         f"chat 结束后为 {min(r['resident_after_chat'] for r in videos)}–{max(r['resident_after_chat'] for r in videos)}。", "",
-        table(["臂","视频 tokens 均值","prefill ms 中位数","开局总 ms 中位数","实际 fps 均值","峰值 GiB 均值"],
+        table(["臂","视频 tokens 均值","prefill ms 中位数","开局总 ms 中位数","实际 fps 均值","峰值 GiB 均值","整局 wall s 中位数"],
               [(s['arm'],f(s['video_tokens_mean']),f(s['video_prefill_ms_median']),f(s['opening_chat_ms_median']),
-                f(s['sampled_fps_mean']),f(s['peak_gib_mean'])) for s in summary if s['group']=='all']), "",
+                f(s['sampled_fps_mean']),f(s['peak_gib_mean']),f(s['wall_s_median'])) for s in summary if s['group']=='all']), "",
+        f"正式 60 局单进程 allocated 峰值最大为 {f(max(r['peak_gib'] for r in episodes))} GiB。"
+        "整局墙钟同时包含前填开销、动作轨迹与后续思考差异，不能解释成纯前填成本。", "",
         "以下固定展示每任务 seed 2100 的三臂开局前 300 个字符，不按结果选择；全文在 `openings.json/csv`。"
         "词面提及 demo/demonstration/video/clip/example 只是诊断，不等于理解示范的证据。", ""]
     for task in TASKS:
