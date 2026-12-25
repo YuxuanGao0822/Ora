@@ -1,0 +1,68 @@
+RUN 2026-12-25 15:58:12 3 19, 81138, 100
+ ['/data1/workspace/gaoyuxuan2/ora-runtime/sim-v1/station/bin/python', '-Bu', '-m', 'research.lifelong_memory.icl.opening_probe', 'card', '6', '9', '11']
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:  64%|██████▎   | 484/760 [00:00<00:00, 4838.93it/s]Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights: 100%|██████████| 760/760 [00:00<00:00, 4417.19it/s]
+Loading weights:  55%|█████▌    | 421/760 [00:00<00:00, 4190.20it/s]Loading weights:  57%|█████▋    | 436/760 [00:00<00:00, 4357.22it/s]Loading weights: 100%|██████████| 760/760 [00:00<00:00, 3612.86it/s]
+Loading weights: 100%|██████████| 760/760 [00:00<00:00, 3937.49it/s]
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 291, in <module>
+    asyncio.run(policy(int(args[0])))
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/envs/ora-bf16/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/envs/ora-bf16/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/envs/ora-bf16/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 72, in policy
+    while job := receive(wire):
+                 ^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 31, in receive
+    return wire.recv()
+           ^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/envs/ora-bf16/lib/python3.12/multiprocessing/connection.py", line 250, in recv
+    buf = self._recv_bytes()
+          ^^^^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/envs/ora-bf16/lib/python3.12/multiprocessing/connection.py", line 430, in _recv_bytes
+    buf = self._recv(4)
+          ^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/envs/ora-bf16/lib/python3.12/multiprocessing/connection.py", line 399, in _recv
+    raise EOFError
+EOFError
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 289, in <module>
+    lane(int(args[0]))
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 101, in lane
+    world = Station()
+            ^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/lifelong_runner.py", line 249, in __init__
+    self.station = DaAbcStation(CHECK[-1], 0, "abc_crank", view=False, preset="abc-sim", sim_clock="lockstep")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/sim-v1/layout/ora/playground/stations/abc_da.py", line 99, in __init__
+    self.bg_catalog, self.room, self.table = bg.catalog(self.bg_root), bg.UI_ROOM, bg.UI_TABLE
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/sim-v1/layout/ora/playground/stations/backgrounds.py", line 170, in catalog
+    "tables": [item(DEFAULT_TABLE, "plain table", None)] + [item(k, d, root / f"tables/{k}/a/tile.jpg") for k, (d, _) in TABLES.items()]}  # fmt: skip
+                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/sim-v1/layout/ora/playground/stations/backgrounds.py", line 167, in <lambda>
+    item = lambda k, d, p: {"id": k, "label": k, "detail": d, "swatch": _swatch(p)}
+                                                                        ^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/sim-v1/layout/ora/playground/stations/backgrounds.py", line 153, in _swatch
+    im = Image.open(path).convert("RGB") if path else Image.new("RGB", (64, 48), rgb)
+         ^^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/sim-v1/station/lib/python3.12/site-packages/PIL/Image.py", line 3715, in open
+    raise UnidentifiedImageError(msg)
+PIL.UnidentifiedImageError: cannot identify image file '/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/cache/agent_ui_backgrounds/v2/tables/birch/a/tile.jpg'
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 287, in <module>
+    card(list(map(int, args)))
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 140, in card
+    raise RuntimeError(f"Station failures {codes}")
+RuntimeError: Station failures [0, 1, 0]

@@ -1,0 +1,28 @@
+2026-12-25 15:59:03 card exits [0, 1, 0, 1, 0]
+2026-12-25 15:59:25 frozen changes [] GPU memory {1: 79872, 3: 79872, 4: 79872, 5: 79872, 6: 79872}
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 285, in <module>
+    run(args[0])
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 243, in run
+    with pool(start + TIMEOUT) as (wires, jobs):
+         ^^^^^^^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/envs/ora-bf16/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 169, in pool
+    ready = [receive(w, max(0, deadline-monotonic())) for w in wires]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-probe/src/research/lifelong_memory/icl/opening_probe.py", line 31, in receive
+    return wire.recv()
+           ^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/envs/ora-bf16/lib/python3.12/multiprocessing/connection.py", line 250, in recv
+    buf = self._recv_bytes()
+          ^^^^^^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/envs/ora-bf16/lib/python3.12/multiprocessing/connection.py", line 430, in _recv_bytes
+    buf = self._recv(4)
+          ^^^^^^^^^^^^^
+  File "/data1/workspace/gaoyuxuan2/ora-runtime/envs/ora-bf16/lib/python3.12/multiprocessing/connection.py", line 399, in _recv
+    raise EOFError
+EOFError
