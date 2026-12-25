@@ -27,6 +27,8 @@ def extend_opening(prepared, think_id, prefix_ids):
     final prefix token for that operation, so the next token is freely sampled
     in this same turn, with no new observation, role boundary or closing tag.
     """
+    if not prefix_ids:
+        raise ValueError("extend_opening requires a nonempty prefix; use the native route for P0")
     suffix = [think_id, *prefix_ids[:-1]]
     start = int(prepared.position_ids.max()) + 1
     tail = torch.arange(start, start + len(suffix)).expand(3, -1)
@@ -56,7 +58,9 @@ class OpeningSession(HFSession):
             # Show the native route and only new text in the transcript.
             # The forced content is logged separately, never attributed to the model.
             ids = [self.protocol.think_token_id, *ids[1:]]
-        self.trace.append(dict(kind=kind, ids=ids, fired=fired, chat=kwargs.get("chat", False),
+        self.trace.append(dict(kind=kind, ids=ids, fired=fired,
+                               prepared_input_tokens=int(prepared.input_ids.numel()),
+                               forced_token=kwargs.get("force"), chat=kwargs.get("chat", False),
                                prefill=kwargs.get("prefill", False)))
         return kind, ids, fired
 
