@@ -12,6 +12,16 @@ from .opening_probe_spec import ARMS, CUE, GENERIC, ORACLE, TASKS, injection, op
 
 
 class Formats(unittest.TestCase):
+    def test_literal_sample_preserves_generated_boundary_whitespace(self):
+        from .audit_opening_probe import opening_sample
+
+        tok = SimpleNamespace(decode=lambda ids, **kwargs: "".join({41: " sort", 42: " nuts\n"}[i] for i in ids))
+        row = dict(task_id=TASKS[0], seed=2100, arm="P1", prefix=CUE,
+                   trace=[dict(ids=[21, 41, 42, 98])])
+        sample = opening_sample(row, tok, 98)
+        self.assertEqual(sample["generated_first250"], " sort nuts\n")
+        self.assertEqual(sample["actual_think_first250"], CUE + " sort nuts\n")
+
     def test_station_initialization_is_serialized_across_processes(self):
         from . import opening_probe as probe
 
