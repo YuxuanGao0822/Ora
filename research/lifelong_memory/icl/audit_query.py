@@ -11,7 +11,7 @@ from .experience_bank import TIERS
 from .report import ARMS, COLUMNS, CONTRASTS, avg, comparison, export_card, overlay_support, read, resamples, write
 
 
-def interval_by_seed(rows, arm, ref):
+def uncertainty_by_seed(rows, arm, ref):
     """Resample seed columns shared across tasks and keep the incomplete task's mask."""
     columns = defaultdict(list)
     for g in rows:
@@ -19,7 +19,18 @@ def interval_by_seed(rows, arm, ref):
     w = resamples(len(columns))
     blocks = [columns[i] for i in sorted(columns)]
     delta = (w @ np.array(list(map(sum, blocks)))) / (w @ np.array(list(map(len, blocks))))
-    return np.quantile(delta, [.025, .975])
+    # Sensitivity to sign symmetry of the paired seed totals. Enumerate signs via counts.
+    counts = Counter({0: 1})
+    observed = sum(map(sum, blocks))
+    for effect in map(sum, blocks):
+        following = Counter()
+        for total, weight in counts.items():
+            following[total + effect] += weight
+            following[total - effect] += weight
+        counts = following
+    tail = sum(v for k, v in counts.items() if abs(k) >= abs(observed))
+    lo, hi = np.quantile(delta, [.025, .975])
+    return lo, hi, tail / 2**len(blocks)
 
 
 def contrast(group, rows, arm, ref):
@@ -28,8 +39,8 @@ def contrast(group, rows, arm, ref):
     # Only use the seed-column CI across tasks; within a task each seed is one pair.
     out = {k: m[k] for k in ("n", "wins", "losses", "both", "neither", "delta_s", "delta_ever",
                               "first_success_chunk", "time_to_first_success_s", "regrasp_count")}
-    lo, hi = interval_by_seed(rows, arm, ref)
-    return dict(group=group, arm=arm, ref=ref, **out, seed_lo=lo, seed_hi=hi,
+    lo, hi, p = uncertainty_by_seed(rows, arm, ref)
+    return dict(group=group, arm=arm, ref=ref, **out, seed_lo=lo, seed_hi=hi, p_sign_flip=p,
                 p_exact=m["p_exact"] if group in TIERS else None,
                 same_first_fsq=sum(x["first_action"] == y["first_action"] for x, y in pairs),
                 same_prefix=sum(x["prefix"] == y["prefix"] for x, y in pairs))
