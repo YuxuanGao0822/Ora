@@ -32,7 +32,8 @@ PILOT_TASKS = (
     "sweep_away_paper_scraps_from_table", # Tier 2: Mixed
     "put_plastic_bottles_in_bin",         # Tier 3: Success-only (efficiency + non-inferiority)
 )
-PILOT_SEEDS = range(2200, 2220)           # Completely fresh unseen seeds
+# Verified valid across all 4 PILOT_TASKS (abc_sim DishRackRandomizer deterministically fails on seed=2213)
+PILOT_SEEDS = tuple(s for s in range(2200, 2221) if s != 2213)
 SMOKE_SEEDS = (9000, 9001)                # Disjoint sanity seeds for real-session opening smoke
 PILOT_ARMS = ("B0", "B1", "B2", "B3", "B3_always")
 DEFAULT_LOO_QUANTILE = 35.0
@@ -477,7 +478,7 @@ def _execute_rows(split: str, sha: str, quantile: float, top_k: int, tasks: tupl
         thresholds = calibrated_thresholds(tasks, quantile=quantile)
         rows = build_design(sha, tasks, seeds, PILOT_ARMS, thresholds=thresholds, top_k=top_k, split=split)
         native.write(ROOT / f"{split}_manifest.json", dict(
-            sha=sha, split=split, tasks=list(tasks), seeds=[min(seeds), max(seeds)],
+            sha=sha, split=split, tasks=list(tasks), seeds=list(seeds),
             arms=list(PILOT_ARMS), loo_quantile=quantile, thresholds=thresholds,
             top_k=top_k, use_mmr=False, total=len(rows),
         ))

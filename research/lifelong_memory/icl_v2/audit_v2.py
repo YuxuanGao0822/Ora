@@ -58,11 +58,20 @@ def _opt_mean(vals: list[float], digits: int = 2) -> float | None:
 
 def audit(root: Path, out_dir: Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
+    manifest_seeds: set[int] | None = None
+    mpath = root / "eval_manifest.json"
+    if mpath.exists():
+        m = json.loads(mpath.read_text(encoding="utf-8"))
+        if isinstance(m.get("seeds"), list) and len(m["seeds"]) > 2:
+            manifest_seeds = {int(s) for s in m["seeds"]}
     files = sorted((root / "eval").glob("*/*.json"))
     by_task = defaultdict(lambda: defaultdict(dict))
     for f in files:
         d = json.loads(f.read_text(encoding="utf-8"))
-        by_task[d["task_id"]][d["arm"]][int(d["seed"])] = d
+        s = int(d["seed"])
+        if manifest_seeds is not None and s not in manifest_seeds:
+            continue
+        by_task[d["task_id"]][d["arm"]][s] = d
 
     tasks = sorted(by_task.keys())
     present_arms = [a for a in ARMS if any(a in by_task[t] for t in tasks)]
