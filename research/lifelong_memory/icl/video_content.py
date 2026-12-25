@@ -19,10 +19,9 @@ FPS = 6.0
 
 
 def frame_video(frames, cfg, *, token_budget=TOKEN_BUDGET, max_resolution=None):
-    from torchvision.transforms.v2.functional import InterpolationMode, resize
-
     if frames.dtype != torch.uint8 or frames.ndim != 4 or frames.shape[1] != 3 or not len(frames):
         raise ValueError("Expected nonempty uint8 TCHW frame pack")
+    from torchvision.transforms.v2.functional import InterpolationMode, resize
     count, _, height, width = frames.shape
     duration = count / FPS
     plan = plan_chat_video(cfg.video_token_estimator(), stream_start=0., duration=duration,

@@ -15,6 +15,9 @@ from .video_content import FPS, frame_video
 
 class FrameParity(unittest.TestCase):
     def test_official_strict_decoder_byte_parity(self):
+        # Import before patch.dict restores sys.modules: native torch operator
+        # registrations cannot be undone by dropping imported module entries.
+        from torchvision.transforms.v2.functional import resize
         from ora.inference.qwen3_5_video_chat import decode_chat_video
         class Estimator:
             temporal_patch_size = 2
