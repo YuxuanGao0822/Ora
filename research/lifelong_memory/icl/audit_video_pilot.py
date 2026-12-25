@@ -104,6 +104,9 @@ def audit(root, out):
         row["resident_after_prefill"] = row["video"]["resident_after_prefill"] if row["video"] else None
         row["video_prefill_ms"] = row["video"]["video_prefill_ms"] if row["video"] else 0.
         row["opening_chat_ms"] = row["video"]["opening_chat_ms"] if row["video"] else None
+        row["sampled_frames"] = row["video"]["plan"]["frames"] if row["video"] else 0
+        row["source_frames"] = row["video"]["source_frames"] if row["video"] else 0
+        row["sampled_fps"] = row["sampled_frames"] / row["video"]["duration"] if row["video"] else None
     before, after = read(root / "frozen_before.json"), read(root / "frozen_after.json")
     freeze, gpu = read(root / "freeze_check.json"), read(root / "gpu_after.json")
     require(before and before == after and freeze == dict(unchanged=True, differences=[]), "Frozen inputs changed")
@@ -123,7 +126,7 @@ def audit(root, out):
                 s[field+"_rate"] = mean(r[field] for r in part)
             s["token_limit_count"] = sum(r["termination"] == "token_limit" for r in part)
             for field in ("video_tokens", "resident_after_chat", "resident_after_prefill", "video_prefill_ms",
-                          "opening_chat_ms", "peak_gib", "wall_s", "total_chunks"):
+                          "opening_chat_ms", "peak_gib", "wall_s", "total_chunks", "sampled_frames", "sampled_fps"):
                 s[field+"_mean"] = mean(r[field] for r in part)
                 s[field+"_median"] = median(r[field] for r in part)
             summary.append(s)
@@ -181,7 +184,7 @@ def audit(root, out):
     episodes = [{k:v for k,v in r.items() if k not in ("trace", "key")} for r in rows]
     excerpts = [{k:r[k] for k in ("task_id", "seed", "arm", "demo_path", "opening_think", "opening_kind",
                 "opening_clean", "mentions_demo", "video_tokens", "resident_after_prefill", "resident_after_chat",
-                "video_prefill_ms", "opening_chat_ms")} for r in rows]
+                "video_prefill_ms", "opening_chat_ms", "sampled_frames", "source_frames", "sampled_fps")} for r in rows]
     bank_rows = [{k:b[k] for k in ("task_id", "seed", "source", "source_sha256", "sha", "chunk_cap", "total_chunks",
                  "final_success", "first_success_chunk", "sustained_success_chunk", "video_path", "video_sha256", "video_frames")}
                  for b in bank]
