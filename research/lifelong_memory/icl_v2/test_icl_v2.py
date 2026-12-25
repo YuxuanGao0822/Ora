@@ -74,10 +74,10 @@ class RetrieverTests(unittest.TestCase):
         bank = ExperienceBank("hang_mug_on_mug_rack", f"{tmp}/hang.jsonl")
         bg = np.ones(16, dtype=np.float32) * 10.0
         deltas = [
-            np.array([1, 1, 0, 0] + [0] * 12, dtype=np.float32),
-            np.array([0.9, 1.0, 0.1, 0] + [0] * 12, dtype=np.float32),
-            np.array([-1, -1, 0, 0] + [0] * 12, dtype=np.float32),
-            np.array([0, 0, -1, -1] + [0] * 12, dtype=np.float32),
+            np.array([1.0, 1.0, 0.0, 0.0] + [0.0] * 12, dtype=np.float32),
+            np.array([1.0, 1.0, 0.2, -0.2] + [0.0] * 12, dtype=np.float32),
+            np.array([-1.0, -1.0, 0.2, -0.2] + [0.0] * 12, dtype=np.float32),
+            np.array([-1.0, -1.0, -0.4, 0.4] + [0.0] * 12, dtype=np.float32),
         ]
         for i, d in enumerate(deltas):
             bank.add(dict(
