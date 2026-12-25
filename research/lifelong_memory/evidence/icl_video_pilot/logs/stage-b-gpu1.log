@@ -1,0 +1,55 @@
+RUN 2026-12-25 20:49:23 1 19, 81138, 100
+ ['/data1/workspace/gaoyuxuan2/ora-runtime/sim-v1/station/bin/python', '-Bu', '-m', 'research.lifelong_memory.icl.video_pilot', 'card', '5', '7']
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:  76%|███████▌  | 576/760 [00:00<00:00, 5758.50it/s]Loading weights: 100%|██████████| 760/760 [00:00<00:00, 5134.72it/s]
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:  60%|██████    | 457/760 [00:00<00:00, 4556.92it/s]Loading weights: 100%|██████████| 760/760 [00:00<00:00, 4125.60it/s]
+2026-12-25 20:51:32 start {'task_id': 'hang_mug_on_mug_rack', 'seed': 2102, 'arm': 'D1', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+2026-12-25 20:51:32 start {'task_id': 'hang_mug_on_mug_rack', 'seed': 2103, 'arm': 'D0', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+/data1/workspace/gaoyuxuan2/ora-runtime/followup-05-rl-native/venv-native/lib/python3.12/site-packages/transformers/models/qwen2_vl/image_processing_qwen2_vl.py:129: FutureWarning: Passing `min_pixels` and `max_pixels` to a processor call is deprecated and will be removed in v5.23. Pass in `size={'longest_edge': xxx, 'shortest_edge': xxx} to override the target size.`
+  warnings.warn(
+/data1/workspace/gaoyuxuan2/ora-runtime/followup-05-rl-native/venv-native/lib/python3.12/site-packages/transformers/models/qwen2_vl/image_processing_qwen2_vl.py:129: FutureWarning: Passing `min_pixels` and `max_pixels` to a processor call is deprecated and will be removed in v5.23. Pass in `size={'longest_edge': xxx, 'shortest_edge': xxx} to override the target size.`
+  warnings.warn(
+[transformers] Qwen3VL video processing does not apply the per-frame pixel cap the reference implementation (qwen-vl-utils) applies, so some videos cost far more tokens than they would there. In v5.22 the capped behavior will become the default and `cap_pixels_per_frame` will be removed. Pass `cap_pixels_per_frame=True` to adopt the reference behavior now, or `False` to keep the current behavior and silence this warning.
+2026-12-25 20:54:45 episodes D0 hang_mug_on_mug_rack 2103 250 191.5
+2026-12-25 20:54:56 episodes D1 hang_mug_on_mug_rack 2102 250 203.0
+2026-12-25 20:57:36 episodes D0 hang_mug_on_mug_rack 2103 500 362.0
+2026-12-25 20:57:47 episodes D1 hang_mug_on_mug_rack 2102 500 373.5
+2026-12-25 21:00:23 episodes D0 hang_mug_on_mug_rack 2103 750 528.5
+2026-12-25 21:00:33 episodes D1 hang_mug_on_mug_rack 2102 750 540.0
+2026-12-25 21:00:35 start {'task_id': 'hang_mug_on_mug_rack', 'seed': 2103, 'arm': 'D1', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+[transformers] Qwen3VL video processing does not apply the per-frame pixel cap the reference implementation (qwen-vl-utils) applies, so some videos cost far more tokens than they would there. In v5.22 the capped behavior will become the default and `cap_pixels_per_frame` will be removed. Pass `cap_pixels_per_frame=True` to adopt the reference behavior now, or `False` to keep the current behavior and silence this warning.
+2026-12-25 21:00:45 start {'task_id': 'hang_mug_on_mug_rack', 'seed': 2103, 'arm': 'D2', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+2026-12-25 21:03:55 episodes D1 hang_mug_on_mug_rack 2103 250 199.2
+2026-12-25 21:04:10 episodes D2 hang_mug_on_mug_rack 2103 250 204.1
+2026-12-25 21:06:46 episodes D1 hang_mug_on_mug_rack 2103 500 370.5
+2026-12-25 21:07:01 episodes D2 hang_mug_on_mug_rack 2103 500 374.2
+2026-12-25 21:09:33 episodes D1 hang_mug_on_mug_rack 2103 750 537.3
+2026-12-25 21:09:45 start {'task_id': 'hang_mug_on_mug_rack', 'seed': 2106, 'arm': 'D2', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+2026-12-25 21:09:47 episodes D2 hang_mug_on_mug_rack 2103 750 540.2
+2026-12-25 21:09:59 start {'task_id': 'hang_mug_on_mug_rack', 'seed': 2107, 'arm': 'D1', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+2026-12-25 21:13:13 episodes D2 hang_mug_on_mug_rack 2106 250 207.4
+2026-12-25 21:13:23 episodes D1 hang_mug_on_mug_rack 2107 250 201.8
+2026-12-25 21:16:04 episodes D2 hang_mug_on_mug_rack 2106 500 378.5
+2026-12-25 21:16:42 episodes D1 hang_mug_on_mug_rack 2107 500 401.3
+2026-12-25 21:18:59 episodes D2 hang_mug_on_mug_rack 2106 750 553.2
+2026-12-25 21:19:12 start {'task_id': 'load_plates_into_dish_rack', 'seed': 2100, 'arm': 'D0', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+2026-12-25 21:20:05 episodes D1 hang_mug_on_mug_rack 2107 750 604.1
+2026-12-25 21:20:23 start {'task_id': 'load_plates_into_dish_rack', 'seed': 2100, 'arm': 'D1', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+2026-12-25 21:23:03 episodes D0 load_plates_into_dish_rack 2100 250 225.7
+2026-12-25 21:24:27 episodes D1 load_plates_into_dish_rack 2100 250 237.7
+2026-12-25 21:26:11 episodes D0 load_plates_into_dish_rack 2100 500 413.9
+2026-12-25 21:27:50 episodes D1 load_plates_into_dish_rack 2100 500 441.6
+2026-12-25 21:29:16 episodes D0 load_plates_into_dish_rack 2100 750 598.2
+2026-12-25 21:29:29 start {'task_id': 'load_plates_into_dish_rack', 'seed': 2103, 'arm': 'D2', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+2026-12-25 21:30:57 episodes D1 load_plates_into_dish_rack 2100 750 628.4
+2026-12-25 21:31:11 start {'task_id': 'load_plates_into_dish_rack', 'seed': 2104, 'arm': 'D1', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+2026-12-25 21:33:08 episodes D2 load_plates_into_dish_rack 2103 250 218.0
+2026-12-25 21:36:17 episodes D2 load_plates_into_dish_rack 2103 500 407.1
+2026-12-25 21:36:51 episodes D1 load_plates_into_dish_rack 2104 250 339.0
+2026-12-25 21:39:32 episodes D2 load_plates_into_dish_rack 2103 750 602.4
+2026-12-25 21:39:45 start {'task_id': 'load_plates_into_dish_rack', 'seed': 2107, 'arm': 'D1', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+2026-12-25 21:42:49 episodes D1 load_plates_into_dish_rack 2104 500 697.1
+2026-12-25 21:43:34 start {'task_id': 'load_plates_into_dish_rack', 'seed': 2108, 'arm': 'D0', 'sha': '57f10b303f0500fc569ebc9c2a530c2fba2118e3', 'split': 'episodes'}
+2026-12-25 21:48:10 episodes D0 load_plates_into_dish_rack 2108 250 268.5
+2026-12-25 21:49:25 episodes D1 load_plates_into_dish_rack 2104 750 1092.5
+2026-12-25 21:51:33 episodes D0 load_plates_into_dish_rack 2108 500 470.9
+2026-12-25 21:54:08 episodes D0 load_plates_into_dish_rack 2108 750 625.5

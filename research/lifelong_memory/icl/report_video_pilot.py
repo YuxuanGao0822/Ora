@@ -47,7 +47,7 @@ def render(root, out):
         "30 Hz 指原生动作时间轴，不代表模型墙钟实时吞吐。", "",
         f"运行 SHA：`{a['sha']}`；审计 SHA：`{a['audit_sha']}`。审计再次确认两版本间运行依赖源码没有差异。"
         "先本地修改并推送 GitHub，再同步 Amax `lifelong-icl-video/src` 核对 HEAD 后执行。"
-        "SSH 全程复用 `~/.ssh/cm-amax`，GitHub TLS 抖动后经 HTTP/1.1 重试成功，无临时转发。所有运行产物在 "
+        "SSH 全程复用 `~/.ssh/cm-amax`；Amax 审计同步在直连失败后使用临时 SSH SOCKS 转发，拉取后已取消。所有运行产物在 "
         "`/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-video/`。", "",
         "## 成功经验库与冒烟", "",
         "Amax 上帧包适配单测 2/2 通过，包含全帧、稀疏、单帧和缩放四组对照。"
