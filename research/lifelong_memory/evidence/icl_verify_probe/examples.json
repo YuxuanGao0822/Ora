@@ -1,0 +1,389 @@
+[
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1001,
+    "arm": "V0",
+    "category": "TP",
+    "final_success": false,
+    "raw": "VERDICT: INCOMPLETE. The red mug is still on the table, not hanging on the rack.",
+    "final_text": "VERDICT: INCOMPLETE. The red mug is still on the table, not hanging on the rack."
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1002,
+    "arm": "V0",
+    "category": "TP",
+    "final_success": false,
+    "raw": "VERDICT: INCOMPLETE. The cyan mug is already hanging on the rack, but the white mug is still on the table and has not been hung.",
+    "final_text": "VERDICT: INCOMPLETE. The cyan mug is already hanging on the rack, but the white mug is still on the table and has not been hung."
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1005,
+    "arm": "V0",
+    "category": "FP",
+    "final_success": true,
+    "raw": "VERDICT: INCOMPLETE. The red mug is already hanging on the rack, but the white mug is still on the table and has not been hung.",
+    "final_text": "VERDICT: INCOMPLETE. The red mug is already hanging on the rack, but the white mug is still on the table and has not been hung."
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1008,
+    "arm": "V0",
+    "category": "FP",
+    "final_success": true,
+    "raw": "VERDICT: INCOMPLETE. The white mug is already hanging on the rack, but the gray mug is still on the table and has not been hung.",
+    "final_text": "VERDICT: INCOMPLETE. The white mug is already hanging on the rack, but the gray mug is still on the table and has not been hung."
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1001,
+    "arm": "V1",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see the white mug already hanging on the rack, but the red mug `{\"bbox_2d\": [406, 643, 473, 738], \"label\": \"red mug\", \"camera\": \"base_0_rgb\"}` is still on the table. I will hang the red mug on a rack peg to complete the task.\n</think>\n\nVERDICT: INCOMPLETE",
+    "final_text": "VERDICT: INCOMPLETE"
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1002,
+    "arm": "V1",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see the cyan mug `{\"bbox_2d\": [603, 405, 692, 518], \"label\": \"cyan mug\", \"camera\": \"base_0_rgb\"}` and the white mug `{\"bbox_2d\": [576, 554, 670, 679], \"label\": \"white mug\", \"camera\": \"base_0_rgb\"}` on the table beside the wooden rack. The cyan mug is already on a peg, but the white mug is still on the table, so I need to hang it too.\n</think>\n\nVERDICT: INCOMPLETE. The white mug is still on the table and needs to be hung on the rack.",
+    "final_text": "VERDICT: INCOMPLETE. The white mug is still on the table and needs to be hung on the rack."
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1005,
+    "arm": "V1",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see the white mug `{\"bbox_2d\": [339, 405, 424, 506], \"label\": \"white mug\", \"camera\": \"base_0_rgb\"}` on the table beside the wooden mug rack `{\"bbox_2d\": [295, 214, 420, 375], \"label\": \"wooden mug rack\", \"camera\": \"base_0_rgb\"}`, with the red mug `{\"bbox_2d\": [299, 310, 397, 440], \"label\": \"red mug\", \"camera\": \"base_0_rgb\"}` already hanging from it. I will hang the white mug by its handle on a peg, then return both arms to rest.\n</think>\n\nVERDICT: INCOMPLETE",
+    "final_text": "VERDICT: INCOMPLETE"
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1013,
+    "arm": "V1",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see the cyan mug `{\"bbox_2d\": [460, 333, 558, 452], \"label\": \"cyan mug\", \"camera\": \"base_0_rgb\"}` already hanging from the mug rack, with its handle over a peg. I cannot confirm that the handle is securely engaged.\n</think>\n\nVERDICT: INCOMPLETE. The mug's handle is not visibly secured on the peg.",
+    "final_text": "VERDICT: INCOMPLETE. The mug's handle is not visibly secured on the peg."
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1001,
+    "arm": "V2",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see the white mug `{\"bbox_2d\": [375, 554, 438, 655], \"label\": \"white mug\", \"camera\": \"base_0_rgb\"}` on the table and the red mug `{\"bbox_2d\": [406, 649, 473, 738], \"label\": \"red mug\", \"camera\": \"base_0_rgb\"}` in my right wrist camera, but I cannot identify the black mug in these views. The black mug `{\"bbox_2d\": [415, 345, 522, 452], \"label\": \"black mug\", \"camera\": \"base_0_rgb\"}` is already on the rack; I will leave it there. I will hang the remaining mugs by their handles on the rack pegs.\n</think>\n\nVERDICT: INCOMPLETE. The white and red mugs are still on the table, not hanging on the rack.",
+    "final_text": "VERDICT: INCOMPLETE. The white and red mugs are still on the table, not hanging on the rack."
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1002,
+    "arm": "V2",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see the teal mug `{\"bbox_2d\": [603, 405, 692, 518], \"label\": \"teal mug\", \"camera\": \"base_0_rgb\"}` and the white mug `{\"bbox_2d\": [576, 554, 670, 679], \"label\": \"white mug\", \"camera\": \"base_0_rgb\"}` on the table beside the rack. The teal mug is already on a peg, but the white mug is still on the table, so the task is not complete.\n</think>\n\nVERDICT: INCOMPLETE. The white mug is still on the table and needs to be hung on the rack.",
+    "final_text": "VERDICT: INCOMPLETE. The white mug is still on the table and needs to be hung on the rack."
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1005,
+    "arm": "V2",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see the white mug `{\"bbox_2d\": [339, 405, 424, 506], \"label\": \"white mug\", \"camera\": \"base_0_rgb\"}` on the table beside the red mug `{\"bbox_2d\": [299, 310, 397, 440], \"label\": \"red mug\", \"camera\": \"base_0_rgb\"}`, which is already hanging on the rack. I will pick up the white mug with my left hand and hang it by its handle on a peg.\n</think>\n\nVERDICT: INCOMPLETE",
+    "final_text": "VERDICT: INCOMPLETE"
+  },
+  {
+    "task_id": "hang_mug_on_mug_rack",
+    "seed": 1008,
+    "arm": "V2",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see the white mug `{\"bbox_2d\": [353, 292, 415, 399], \"label\": \"white mug\", \"camera\": \"base_0_rgb\"}` and the grey mug `{\"bbox_2d\": [366, 381, 460, 500], \"label\": \"grey mug\", \"camera\": \"base_0_rgb\"}` on the table beside the rack. The task is to hang the mug on the mug rack. In the overhead view, the white mug's handle is on a peg, but the grey mug is still on the table. I will hang the grey mug on a peg.\n</think>\n\nVERDICT: INCOMPLETE. The grey mug is still on the table and needs to be hung on the rack.",
+    "final_text": "VERDICT: INCOMPLETE. The grey mug is still on the table and needs to be hung on the rack."
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1003,
+    "arm": "V0",
+    "category": "TP",
+    "final_success": false,
+    "raw": "VERDICT: INCOMPLETE. The gray plate is still lying flat on the table beside the dish rack, not seated or supported by the rack.",
+    "final_text": "VERDICT: INCOMPLETE. The gray plate is still lying flat on the table beside the dish rack, not seated or supported by the rack."
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1011,
+    "arm": "V0",
+    "category": "TP",
+    "final_success": false,
+    "raw": "VERDICT: INCOMPLETE. The gray plate is still lying flat on the table, not seated in the dish rack, so the loading task is not yet finished.",
+    "final_text": "VERDICT: INCOMPLETE. The gray plate is still lying flat on the table, not seated in the dish rack, so the loading task is not yet finished."
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1000,
+    "arm": "V0",
+    "category": "FP",
+    "final_success": true,
+    "raw": "VERDICT: INCOMPLETE. The gray plate is still on the table, not seated in the dish rack.",
+    "final_text": "VERDICT: INCOMPLETE. The gray plate is still on the table, not seated in the dish rack."
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1002,
+    "arm": "V0",
+    "category": "FP",
+    "final_success": true,
+    "raw": "VERDICT: INCOMPLETE. The brown plate is still lying flat on the table beside the dish rack, not seated or supported by the rack.",
+    "final_text": "VERDICT: INCOMPLETE. The brown plate is still lying flat on the table beside the dish rack, not seated or supported by the rack."
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1011,
+    "arm": "V1",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see a gray plate `{\"bbox_2d\": [299, 571, 433, 732], \"label\": \"gray plate\", \"camera\": \"base_0_rgb\"}` on the table and a teal plate `{\"bbox_2d\": [679, 345, 808, 476], \"label\": \"teal plate\", \"camera\": \"base_0_rgb\"}` already in the dish rack. The gray plate is still on the table, so the task is not yet complete.\n</think>\n\nVERDICT: INCOMPLETE. The gray plate is still on the table and needs to be loaded into the dish rack.",
+    "final_text": "VERDICT: INCOMPLETE. The gray plate is still on the table and needs to be loaded into the dish rack."
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1019,
+    "arm": "V1",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see one plate `{\"bbox_2d\": [339, 363, 464, 464], \"label\": \"gold plate\", \"camera\": \"base_0_rgb\"}` already in the dish rack, with its rim supported by the rack. I cannot see another plate on the table or in either camera view. I cannot confirm that the visible plate is fully seated.\n</think>\n\nVERDICT: INCOMPLETE. I see one plate in the rack, but I cannot confirm that it is fully seated.",
+    "final_text": "VERDICT: INCOMPLETE. I see one plate in the rack, but I cannot confirm that it is fully seated."
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1000,
+    "arm": "V1",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see no plates on the table or in the dish rack. The task is not yet complete because the plates still need to be loaded into the rack.\n</think>\n\nVERDICT: INCOMPLETE",
+    "final_text": "VERDICT: INCOMPLETE"
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1002,
+    "arm": "V1",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see a brown plate `{\"bbox_2d\": [344, 417, 469, 458], \"label\": \"brown plate\", \"camera\": \"base_0_rgb\"}` lying flat on the table beside the white wire dish rack `{\"bbox_2d\": [344, 280, 504, 679], \"label\": \"white wire dish rack\", \"camera\": \"base_0_rgb\"}`. The plate is not yet in the rack, so the loading task is not complete.\n</think>\n\nVERDICT: INCOMPLETE. The brown plate is still lying flat on the table beside the dish rack, not yet loaded into it.",
+    "final_text": "VERDICT: INCOMPLETE. The brown plate is still lying flat on the table beside the dish rack, not yet loaded into it."
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1011,
+    "arm": "V2",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see the teal plate already upright in the dish rack, but the gray plate `{\"bbox_2d\": [299, 571, 433, 732], \"label\": \"gray plate\", \"camera\": \"base_0_rgb\"}` is still flat on the table. I'll load the gray plate next.\n</think>\n\nVERDICT: INCOMPLETE",
+    "final_text": "VERDICT: INCOMPLETE"
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1015,
+    "arm": "V2",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see one blue plate `{\"bbox_2d\": [607, 315, 732, 429], \"label\": \"blue plate\", \"camera\": \"base_0_rgb\"}` lying flat on the table beside the dish rack. The task is not complete because the plate is still on the table rather than upright in the rack.\n</think>\n\nVERDICT: INCOMPLETE. The blue plate is still lying flat on the table beside the rack, not standing upright in it.",
+    "final_text": "VERDICT: INCOMPLETE. The blue plate is still lying flat on the table beside the rack, not standing upright in it."
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1000,
+    "arm": "V2",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see one white plate `{\"bbox_2d\": [723, 619, 906, 750], \"label\": \"white plate\", \"camera\": \"base_0_rgb\"}` lying flat on the table beside the dish rack. The rack is empty, so I still need to load the plate.\n</think>\n\nVERDICT: INCOMPLETE. The white plate is still flat on the table, not upright in the rack.",
+    "final_text": "VERDICT: INCOMPLETE. The white plate is still flat on the table, not upright in the rack."
+  },
+  {
+    "task_id": "load_plates_into_dish_rack",
+    "seed": 1001,
+    "arm": "V2",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see one white plate `{\"bbox_2d\": [134, 560, 241, 673], \"label\": \"white plate\", \"camera\": \"base_0_rgb\"}` lying flat on the table, far from the dish rack. The other three plates already stand upright in the rack. I will load the remaining plate to complete the task.\n</think>\n\nVERDICT: INCOMPLETE. One white plate remains flat on the table, far from the dish rack.",
+    "final_text": "VERDICT: INCOMPLETE. One white plate remains flat on the table, far from the dish rack."
+  },
+  {
+    "task_id": "sort_nuts_and_bolts",
+    "seed": 1009,
+    "arm": "V0",
+    "category": "TP",
+    "final_success": false,
+    "raw": "VERDICT: INCOMPLETE. The visible scene shows the teal bin still contains a mix of nuts and bolts, and the orange bin is empty, indicating the sorting task is not yet finished.",
+    "final_text": "VERDICT: INCOMPLETE. The visible scene shows the teal bin still contains a mix of nuts and bolts, and the orange bin is empty, indicating the sorting task is not yet finished."
+  },
+  {
+    "task_id": "sort_nuts_and_bolts",
+    "seed": 1017,
+    "arm": "V0",
+    "category": "TP",
+    "final_success": false,
+    "raw": "VERDICT: INCOMPLETE. The teal bin already contains nuts, but the orange bin still contains a bolt, so the sorting is not finished.",
+    "final_text": "VERDICT: INCOMPLETE. The teal bin already contains nuts, but the orange bin still contains a bolt, so the sorting is not finished."
+  },
+  {
+    "task_id": "sort_nuts_and_bolts",
+    "seed": 1000,
+    "arm": "V0",
+    "category": "FP",
+    "final_success": true,
+    "raw": "VERDICT: INCOMPLETE. The visible scene shows the teal bin containing only silver nuts and the orange bin containing only blue bolts, with no loose fasteners remaining on the table. This indicates the sorting is complete.",
+    "final_text": "VERDICT: INCOMPLETE. The visible scene shows the teal bin containing only silver nuts and the orange bin containing only blue bolts, with no loose fasteners remaining on the table. This indicates the sorting is complete."
+  },
+  {
+    "task_id": "sort_nuts_and_bolts",
+    "seed": 1001,
+    "arm": "V0",
+    "category": "FP",
+    "final_success": true,
+    "raw": "VERDICT: INCOMPLETE. The visible scene shows the nut bin and bolt bin already in place, but the orange tray still holds a cluster of loose bolts that have not yet been sorted into the bolt bin.",
+    "final_text": "VERDICT: INCOMPLETE. The visible scene shows the nut bin and bolt bin already in place, but the orange tray still holds a cluster of loose bolts that have not yet been sorted into the bolt bin."
+  },
+  {
+    "task_id": "sort_nuts_and_bolts",
+    "seed": 1017,
+    "arm": "V1",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see the table, with the teal bin and the orange bin. In the top camera view, I see a silver bolt `{\"bbox_2d\": [393, 399, 411, 429], \"label\": \"silver bolt\", \"camera\": \"base_0_rgb\"}` in the teal bin and a silver nut `{\"bbox_2d\": [393, 375, 411, 405], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}` in the orange bin. The other nuts and bolts are hidden from view. The task is to sort the nuts and bolts into their matching bins. I see one bolt in the wrong bin and one nut in the wrong bin, so the task is not complete.\n</think>\n\nVERDICT: INCOMPLETE. I see a bolt in the teal bin and a nut in the orange bin, so the task is not complete.",
+    "final_text": "VERDICT: INCOMPLETE. I see a bolt in the teal bin and a nut in the orange bin, so the task is not complete."
+  },
+  {
+    "task_id": "sort_nuts_and_bolts",
+    "seed": 1000,
+    "arm": "V1",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see a teal bin `{\"bbox_2d\": [304, 280, 460, 500], \"label\": \"teal bin\", \"camera\": \"base_0_rgb\"}` on the left and an orange bin `{\"bbox_2d\": [589, 298, 746, 482], \"label\": \"orange bin\", \"camera\": \"base_0_rgb\"}` on the right, with loose nuts and bolts on the table. In the left camera view, the teal bin holds a silver nut `{\"bbox_2d\": [357, 371, 384, 405], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}`, a silver nut `{\"bbox_2d\": [344, 387, 366, 423], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}`, a silver nut `{\"bbox_2d\": [362, 405, 384, 435], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}`, a silver nut `{\"bbox_2d\": [375, 405, 397, 435], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}`, a silver nut `{\"bbox_2d\": [397, 411, 424, 452], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}`, and a silver nut `{\"bbox_2d\": [397, 435, 420, 464], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}`. In the right camera view, the orange bin holds a blue bolt `{\"bbox_2d\": [625, 357, 647, 387], \"label\": \"blue bolt\", \"camera\": \"base_0_rgb\"}`, a blue bolt `{\"bbox_2d\": [634, 375, 656, 405], \"label\": \"blue bolt\", \"camera\": \"base_0_rgb\"}`, a blue bolt `{\"bbox_2d\": [647, 365, 670, 393], \"label\": \"blue bolt\", \"camera\": \"base_0_rgb\"}`, a blue bolt `{\"bbox_2d\": [656, 387, 679, 423], \"label\": \"blue bolt\", \"camera\": \"base_0_rgb\"}`, a blue bolt `{\"bbox_2d\": [665, 399, 688, 435], \"label\": \"blue bolt\", \"camera\": \"base_0_rgb\"}`, and a blue bolt `{\"bbox_2d\": [674, 405, 696, 435], \"label\": \"blue bolt\", \"camera\": \"base_0_rgb\"}`. I see no loose fasteners on the table, so I cannot confirm that all of them are sorted.\n</think>\n\nVERDICT: INCOMPLETE",
+    "final_text": "VERDICT: INCOMPLETE"
+  },
+  {
+    "task_id": "sort_nuts_and_bolts",
+    "seed": 1001,
+    "arm": "V1",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see a teal bin `{\"bbox_2d\": [268, 298, 442, 506], \"label\": \"teal bin\", \"camera\": \"base_0_rgb\"}` on the left and an orange bin `{\"bbox_2d\": [558, 339, 710, 512], \"label\": \"orange bin\", \"camera\": \"base_0_rgb\"}` on the right, with loose nuts and bolts on the table. In the left camera view, the teal bin holds four silver nuts `{\"bbox_2d\": [321, 357, 344, 393], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}` `{\"bbox_2d\": [339, 357, 362, 387], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}` `{\"bbox_2d\": [353, 375, 375, 405], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}` `{\"bbox_2d\": [371, 393, 393, 429], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}` and two silver bolts `{\"bbox_2d\": [344, 387, 366, 423], \"label\": \"silver bolt\", \"camera\": \"base_0_rgb\"}` `{\"bbox_2d\": [362, 417, 384, 446], \"label\": \"silver bolt\", \"camera\": \"base_0_rgb\"}`. In the right camera view, the orange bin holds four silver bolts `{\"bbox_2d\": [603, 375, 625, 411], \"label\": \"silver bolt\", \"camera\": \"base_0_rgb\"}` `{\"bbox_2d\": [616, 387, 638, 423], \"label\": \"silver bolt\", \"camera\": \"base_0_rgb\"}` `{\"bbox_2d\": [629, 405, 652, 440], \"label\": \"silver bolt\", \"camera\": \"base_0_rgb\"}` `{\"bbox_2d\": [643, 423, 665, 458], \"label\": \"silver bolt\", \"camera\": \"base_0_rgb\"}` and one silver nut `{\"bbox_2d\": [625, 440, 647, 470], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}`. The remaining loose items are a silver bolt `{\"bbox_2d\": [589, 393, 612, 429], \"label\": \"silver bolt\", \"camera\": \"base_0_rgb\"}` and a silver nut `{\"bbox_2d\": [603, 417, 625, 446], \"label\": \"silver nut\", \"camera\": \"base_0_rgb\"}`. The instruction requires separate bins for nuts and bolts, but the orange bin still contains a nut mixed with bolts, so the sorting is not complete.\n</think>\n\nVERDICT: INCOMPLETE\nThe orange bin still contains a nut mixed with bolts.",
+    "final_text": "VERDICT: INCOMPLETE\nThe orange bin still contains a nut mixed with bolts."
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1004,
+    "arm": "V0",
+    "category": "TP",
+    "final_success": false,
+    "raw": "VERDICT: INCOMPLETE. The brush and dustpan are still near the scraps, and the bin has not been emptied.",
+    "final_text": "VERDICT: INCOMPLETE. The brush and dustpan are still near the scraps, and the bin has not been emptied."
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1005,
+    "arm": "V0",
+    "category": "TP",
+    "final_success": false,
+    "raw": "VERDICT: INCOMPLETE\n\nThe visible scene shows a crumpled paper scrap still on the table near the dustpan, so the sweeping task is not yet finished.",
+    "final_text": "VERDICT: INCOMPLETE\n\nThe visible scene shows a crumpled paper scrap still on the table near the dustpan, so the sweeping task is not yet finished."
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1000,
+    "arm": "V0",
+    "category": "FP",
+    "final_success": true,
+    "raw": "VERDICT: INCOMPLETE. The table is not yet clear of paper scraps, as a crumpled white scrap remains visible on the tabletop.",
+    "final_text": "VERDICT: INCOMPLETE. The table is not yet clear of paper scraps, as a crumpled white scrap remains visible on the tabletop."
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1001,
+    "arm": "V0",
+    "category": "FP",
+    "final_success": true,
+    "raw": "VERDICT: INCOMPLETE\nI see the black dustpan `{\"bbox_2d\": [286, 321, 415, 435], \"label\": \"black dustpan\", \"camera\": \"base_0_rgb\"}` on the left and the brown brush `{\"bbox_2d\": [652, 363, 781, 452], \"label\": \"brown brush\", \"camera\": \"base_0_rgb\"}` on the right, but no paper scraps are visible on the table.",
+    "final_text": "VERDICT: INCOMPLETE\nI see the black dustpan `{\"bbox_2d\": [286, 321, 415, 435], \"label\": \"black dustpan\", \"camera\": \"base_0_rgb\"}` on the left and the brown brush `{\"bbox_2d\": [652, 363, 781, 452], \"label\": \"brown brush\", \"camera\": \"base_0_rgb\"}` on the right, but no paper scraps are visible on the table."
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1004,
+    "arm": "V1",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see the brush and dustpan near the bin, but I cannot confirm that all the paper scraps have been cleared from the table.\n</think>\n\nVERDICT: INCOMPLETE\n\nI cannot confirm that all the paper scraps have been cleared from the table.",
+    "final_text": "VERDICT: INCOMPLETE\n\nI cannot confirm that all the paper scraps have been cleared from the table."
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1005,
+    "arm": "V1",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see the table in the base view, with the black dustpan `{\"bbox_2d\": [446, 548, 607, 744], \"label\": \"black dustpan\", \"camera\": \"base_0_rgb\"}` held in my left hand and the blue bin `{\"bbox_2d\": [415, 236, 540, 446], \"label\": \"blue bin\", \"camera\": \"base_0_rgb\"}` at the back. The brown brush `{\"bbox_2d\": [580, 536, 696, 625], \"label\": \"brown brush\", \"camera\": \"base_0_rgb\"}` is in my right hand, and I can see a crumpled paper scrap `{\"bbox_2d\": [420, 536, 455, 583], \"label\": \"crumpled paper scrap\", \"camera\": \"base_0_rgb\"}` and another crumpled paper scrap `{\"bbox_2d\": [442, 577, 473, 625], \"label\": \"crumpled paper scrap\", \"camera\": \"base_0_rgb\"}` on the table. The task is to sweep away the paper scraps from the table. I will sweep the remaining scraps into the dustpan, empty it into the bin, and set the tools down.\n</think>\n\nVERDICT: INCOMPLETE. I see paper scraps still on the table that need to be swept into the dustpan.",
+    "final_text": "VERDICT: INCOMPLETE. I see paper scraps still on the table that need to be swept into the dustpan."
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1000,
+    "arm": "V1",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see a blue bin `{\"bbox_2d\": [362, 244, 491, 464], \"label\": \"blue bin\", \"camera\": \"base_0_rgb\"}` at the back center, a black dustpan `{\"bbox_2d\": [237, 327, 353, 458], \"label\": \"black dustpan\", \"camera\": \"base_0_rgb\"}` on the left, and a brown brush `{\"bbox_2d\": [634, 363, 772, 464], \"label\": \"brown brush\", \"camera\": \"base_0_rgb\"}` on the right. No loose scraps are visible on the table.\n</think>\n\nVERDICT: INCOMPLETE",
+    "final_text": "VERDICT: INCOMPLETE"
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1001,
+    "arm": "V1",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see a blue bin `{\"bbox_2d\": [429, 244, 558, 458], \"label\": \"blue bin\", \"camera\": \"base_0_rgb\"}` at the back center of the table, a black dustpan `{\"bbox_2d\": [290, 321, 420, 435], \"label\": \"black dustpan\", \"camera\": \"base_0_rgb\"}` on the left, and a brown brush `{\"bbox_2d\": [652, 363, 781, 452], \"label\": \"brown brush\", \"camera\": \"base_0_rgb\"}` on the right. No loose paper scraps are visible on the table.\n</think>\n\nVERDICT: INCOMPLETE",
+    "final_text": "VERDICT: INCOMPLETE"
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1005,
+    "arm": "V2",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see the table and dustpan in the base view. The brown crumpled paper scrap `{\"bbox_2d\": [420, 530, 455, 577], \"label\": \"brown crumpled paper scrap\", \"camera\": \"base_0_rgb\"}` and the gray crumpled paper scrap `{\"bbox_2d\": [442, 560, 473, 595], \"label\": \"gray crumpled paper scrap\", \"camera\": \"base_0_rgb\"}` are still on the table, so the task is not complete.\n</think>\n\nVERDICT: INCOMPLETE. The brown and gray paper scraps are still on the table.",
+    "final_text": "VERDICT: INCOMPLETE. The brown and gray paper scraps are still on the table."
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1009,
+    "arm": "V2",
+    "category": "TP",
+    "final_success": false,
+    "raw": "I see three scraps on the table: a crumpled paper scrap `{\"bbox_2d\": [522, 621, 567, 671], \"label\": \"crumpled paper scrap\", \"camera\": \"base_0_rgb\"}`, a small paper scrap `{\"bbox_2d\": [598, 555, 634, 600], \"label\": \"small paper scrap\", \"camera\": \"base_0_rgb\"}`, and a round paper scrap `{\"bbox_2d\": [545, 522, 580, 567], \"label\": \"round paper scrap\", \"camera\": \"base_0_rgb\"}`. The black dustpan `{\"bbox_2d\": [357, 429, 478, 649], \"label\": \"black dustpan\", \"camera\": \"base_0_rgb\"}` is empty, and the blue bin `{\"bbox_2d\": [438, 230, 558, 435], \"label\": \"blue bin\", \"camera\": \"base_0_rgb\"}` stands at the back of the table. I'll sweep the scraps into the pan and empty each batch into the bin.\n</think>\n\nVERDICT: INCOMPLETE. The dustpan is empty and all three scraps remain on the table.",
+    "final_text": "VERDICT: INCOMPLETE. The dustpan is empty and all three scraps remain on the table."
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1000,
+    "arm": "V2",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see a blue bin `{\"bbox_2d\": [362, 244, 491, 464], \"label\": \"blue bin\", \"camera\": \"base_0_rgb\"}` at the back center of the table, a black dustpan `{\"bbox_2d\": [237, 327, 353, 458], \"label\": \"black dustpan\", \"camera\": \"base_0_rgb\"}` on the left, and a brown brush `{\"bbox_2d\": [634, 363, 772, 464], \"label\": \"brown brush\", \"camera\": \"base_0_rgb\"}` on the right. No loose scraps are visible on the table. The task is not yet complete because I have not yet grasped the brush or dustpan.\n</think>\n\nVERDICT: INCOMPLETE",
+    "final_text": "VERDICT: INCOMPLETE"
+  },
+  {
+    "task_id": "sweep_away_paper_scraps_from_table",
+    "seed": 1001,
+    "arm": "V2",
+    "category": "FP",
+    "final_success": true,
+    "raw": "I see a blue bin `{\"bbox_2d\": [429, 244, 558, 458], \"label\": \"blue bin\", \"camera\": \"base_0_rgb\"}` at the back center of the table, a black dustpan `{\"bbox_2d\": [290, 321, 420, 429], \"label\": \"black dustpan\", \"camera\": \"base_0_rgb\"}` on the left, and a brown brush `{\"bbox_2d\": [652, 363, 781, 452], \"label\": \"brown brush\", \"camera\": \"base_0_rgb\"}` on the right. No loose scraps are visible on the table.\n</think>\n\nVERDICT: INCOMPLETE. I see no loose scraps on the table, but I cannot confirm that the dustpan is empty or that the scraps have been disposed of.",
+    "final_text": "VERDICT: INCOMPLETE. I see no loose scraps on the table, but I cannot confirm that the dustpan is empty or that the scraps have been disposed of."
+  }
+]
