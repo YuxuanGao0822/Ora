@@ -1,4 +1,4 @@
-"""Amax runner for V2 Experience ICL: offline bank build (from saved Support) & closed-loop eval."""
+"""Amax runner for V2.1 Experience ICL: Support bank build, 1-chunk real-session smoke, & 5-arm eval."""
 from __future__ import annotations
 
 import asyncio
@@ -23,35 +23,34 @@ from .retriever import leave_one_out_stats, make_key, retrieve
 from .writer import write_experience_card
 
 V1_ROOT = native.R / "lifelong-icl-v1"
-ROOT = native.R / "lifelong-icl-v2"
+ROOT = native.R / "lifelong-icl-v2_1"
 MODULE = "research.lifelong_memory.icl_v2.runner"
 
 PILOT_TASKS = (
-    "hang_mug_on_mug_rack",              # Tier 1: Failure-only
-    "load_plates_into_dish_rack",        # Tier 2: Mixed
-    "sweep_away_paper_scraps_from_table",# Tier 2: Mixed
-    "put_plastic_bottles_in_bin",        # Tier 3: Success-only (efficiency + non-inferiority)
+    "hang_mug_on_mug_rack",               # Tier 1: Failure-only
+    "load_plates_into_dish_rack",         # Tier 2: Mixed
+    "sweep_away_paper_scraps_from_table", # Tier 2: Mixed
+    "put_plastic_bottles_in_bin",         # Tier 3: Success-only (efficiency + non-inferiority)
 )
-PILOT_SEEDS = range(2200, 2220)          # Completely fresh seeds disjoint from 1000..1019, 2000..2019, 2100..2119
-PILOT_ARMS = ("B0", "B2", "B3", "B3_always")
+PILOT_SEEDS = range(2200, 2220)           # Completely fresh unseen seeds
+SMOKE_SEEDS = (9000, 9001)                # Disjoint sanity seeds for real-session opening smoke
+PILOT_ARMS = ("B0", "B1", "B2", "B3", "B3_always")
 DEFAULT_LOO_QUANTILE = 35.0
-DEFAULT_TOP_K = 1
-HARD_TIMEOUT = 10 * 3600
+DEFAULT_TOP_K = 2
+HARD_TIMEOUT = 12 * 3600
 EPISODE_TIMEOUT = 3600
 
 
 def calibrated_thresholds(tasks: tuple[str, ...], quantile: float = DEFAULT_LOO_QUANTILE) -> dict[str, float]:
     """Compute zero-leakage per-task abstention thresholds strictly from Support LOO top-1 scores."""
+    import numpy as np
+
     thresholds = {}
     for task_id in tasks:
         bank = ExperienceBank(task_id, bank_file(task_id))
         loo = leave_one_out_stats(bank)
         scores = loo.get("top1_scores") or []
-        if scores:
-            import numpy as np
-            thresholds[task_id] = round(float(np.percentile(scores, quantile)), 4)
-        else:
-            thresholds[task_id] = 0.0
+        thresholds[task_id] = round(float(np.percentile(scores, quantile)), 4) if scores else 0.0
     return thresholds
 
 
@@ -67,13 +66,13 @@ def bank_file(task_id: str) -> Path:
 
 
 def eval_destination(row: dict) -> Path:
-    return ROOT / "eval" / row["task_id"] / f"{row['arm']}-{row['seed']}.json"
+    return ROOT / row["split"] / row["task_id"] / f"{row['arm']}-{row['seed']}.json"
 
 
-# -------------------- Phase 1: Offline V2 Bank Build (Zero MuJoCo) --------------------
+# -------------------- Phase 1: Offline V2.1 Bank Build (Zero MuJoCo) --------------------
 
 def run_build_bank_shard(gpu_idx: int, total_gpus: int, tasks: list[str]):
-    """Standalone per-GPU shard launched via run_card.py: builds V2 cards for assigned Support episodes."""
+    """Per-GPU shard via run_card.py: builds V2.1 cards from saved Support episodes + chunk_logs."""
     from ..icl.cot_injector import FrozenOra
 
     jobs = []
@@ -87,8 +86,11 @@ def run_build_bank_shard(gpu_idx: int, total_gpus: int, tasks: list[str]):
                 continue
             out = ROOT / "build_items" / task_id / f"B0-{seed}.json"
             if out.exists():
-                continue
-            jobs.append((task_id, seed, src, V1_ROOT / "frames" / "support" / task_id / f"B0-{seed}", out))
+                prev = native.read(out)
+                if prev.get("ok") and prev.get("card") is not None:
+                    continue
+            clog_path = V1_ROOT / "chunk_log" / "support" / task_id / f"B0-{seed}.json"
+            jobs.append((task_id, seed, src, clog_path, V1_ROOT / "frames" / "support" / task_id / f"B0-{seed}", out))
 
     shard = [j for i, j in enumerate(jobs) if i % total_gpus == gpu_idx]
     native.log(f"build-shard {gpu_idx}/{total_gpus}: {len(shard)} of {len(jobs)} eligible support episodes")
@@ -98,9 +100,10 @@ def run_build_bank_shard(gpu_idx: int, total_gpus: int, tasks: list[str]):
     async def _run():
         ora = FrozenOra(native.MODEL)
         try:
-            for k, (task_id, seed, src, fdir, out) in enumerate(shard, 1):
+            for k, (task_id, seed, src, clog_path, fdir, out) in enumerate(shard, 1):
                 t0 = perf_counter()
                 row = native.read(src)
+                clog = native.read(clog_path) if clog_path.exists() else None
                 initial = [(fdir / f"initial-{i}.jpg").read_bytes() for i in range(3)]
                 final = [(fdir / f"final-{i}.jpg").read_bytes() for i in range(3)]
                 evidence = dict(
@@ -110,7 +113,9 @@ def run_build_bank_shard(gpu_idx: int, total_gpus: int, tasks: list[str]):
                     **row["motion"],
                 )
                 thoughts = [row[f] for f in ("opening_think", "key_think", "final_think") if row.get(f)]
-                card, wlog = await write_experience_card(ora, row["prompt"], thoughts, evidence, initial, final)
+                card, wlog = await write_experience_card(
+                    ora, row["prompt"], thoughts, evidence, initial, final, chunk_log=clog,
+                )
                 key = make_key(ora, row["prompt"], initial)
                 ora.backend.policy.encoder._observation_layouts.clear()
                 ora.backend.policy.encoder._positions.clear()
@@ -136,7 +141,7 @@ def run_build_bank_shard(gpu_idx: int, total_gpus: int, tasks: list[str]):
 
 
 def run_build_bank(tasks: list[str]):
-    """Launch 5 GPU shards via run_card.py, then assemble JSONL banks + LOO retrieval audit."""
+    """Launch 5 GPU shards via run_card.py, then assemble JSONL banks + LOO audit + 5 samples/task."""
     (ROOT / "logs").mkdir(parents=True, exist_ok=True)
     run_card = native.R / "followup-01" / "run_card.py"
     procs = []
@@ -165,10 +170,15 @@ def run_build_bank(tasks: list[str]):
         raise RuntimeError(f"Build bank shards failed: {exits}")
 
     audit = {}
+    sample_fields = (
+        "experience_id", "outcome_type", "stage", "context", "intended_action",
+        "motion_facts", "verified_terminal_outcome", "observed_final_state",
+        "inferred_lesson", "applicability",
+    )
     for task_id in tasks:
         bank = ExperienceBank(task_id, bank_file(task_id))
         bank.cards = []
-        eligible, ok_cnt, failed = 0, 0, []
+        eligible, failed = 0, []
         for seed in range(1000, 1020):
             item_path = ROOT / "build_items" / task_id / f"B0-{seed}.json"
             if not item_path.exists():
@@ -177,14 +187,16 @@ def run_build_bank(tasks: list[str]):
             item = native.read(item_path)
             if item["ok"] and item["card"] is not None:
                 bank.add(item["card"])
-                ok_cnt += 1
             else:
                 failed.append(seed)
         bank.save()
         loo = leave_one_out_stats(bank)
-        # Check how many lessons are still bare questions vs actionable statements
-        q_cnt = sum(1 for c in bank.cards if c["lesson"].strip().endswith("?"))
-        uniq = len({c["lesson"].strip().lower() for c in bank.cards})
+        q_cnt = sum(1 for c in bank.cards if c["inferred_lesson"].strip().endswith("?"))
+        uniq = len({c["inferred_lesson"].strip().lower() for c in bank.cards})
+        first_person = sum(
+            1 for c in bank.cards
+            if c.get("intended_action", "").lstrip().lower().startswith(("i'll ", "i will ", "i "))
+        )
         audit[task_id] = dict(
             tier=TIERS[task_id],
             eligible=eligible,
@@ -192,14 +204,12 @@ def run_build_bank(tasks: list[str]):
             failed_seeds=failed,
             question_lessons=q_cnt,
             unique_lessons=uniq,
+            first_person_intended=first_person,
             loo_similarity=loo,
-            sample_cards=[
-                {k: c[k] for k in ("experience_id", "outcome_type", "stage", "context", "executed_action", "observed_outcome", "lesson")}
-                for c in bank.cards[:2]
-            ],
+            sample_cards=[{k: c.get(k) for k in sample_fields} for c in bank.cards[:5]],
         )
     native.write(ROOT / "bank_audit.json", audit)
-    native.log("V2 bank build complete. Written bank_audit.json")
+    native.log("V2.1 bank build complete. Written bank_audit.json")
 
     for _ in range(120):
         st = infra.gpu_status()
@@ -209,9 +219,17 @@ def run_build_bank(tasks: list[str]):
     native.log("GPU status after bank build:", infra.gpu_status())
 
 
-# -------------------- Phase 2: Closed-Loop Paired Evaluation --------------------
+# -------------------- Phase 2: Real-Session Smoke & Closed-Loop Paired Evaluation --------------------
 
-def eval_design(sha: str, tasks: tuple[str, ...], seeds: range, arms: tuple[str, ...], thresholds: dict[str, float], top_k: int) -> list[dict]:
+def build_design(
+    sha: str,
+    tasks: tuple[str, ...],
+    seeds,
+    arms: tuple[str, ...],
+    thresholds: dict[str, float],
+    top_k: int,
+    split: str,
+) -> list[dict]:
     rows = []
     for task in tasks:
         thr = float(thresholds[task])
@@ -219,9 +237,9 @@ def eval_design(sha: str, tasks: tuple[str, ...], seeds: range, arms: tuple[str,
             order = arms[seed % len(arms):] + arms[:seed % len(arms)]
             for arm in order:
                 rows.append(dict(
-                    task_id=task, seed=seed, arm=arm, sha=sha,
-                    split="eval", injection="user_suffix",
-                    min_score=thr, top_k=top_k,
+                    task_id=task, seed=int(seed), arm=arm, sha=sha,
+                    split=split, injection="user_suffix",
+                    min_score=thr, top_k=top_k, use_mmr=False,
                 ))
     return rows
 
@@ -234,18 +252,19 @@ async def interact_eval(ora, wire, spec: dict, prompt: str, frame: dict):
         initial_image_sha256=[hashlib.sha256(x).hexdigest() for x in frame["images"]],
     )
     t_ret = perf_counter()
-    if arm == "B0":
-        hit = retrieve(ExperienceBank(task, bank_file(task)), {}, tok, "B0")
+    if arm in ("B0", "B1"):
+        hit = retrieve(ExperienceBank(task, bank_file(task)), {}, tok, arm)
     else:
         bank = ExperienceBank(task, bank_file(task))
-        key = make_key(ora, prompt, frame["images"], frame["state"])
+        key = make_key(ora, prompt, frame["images"])
         ora.backend.policy.encoder._observation_layouts.clear()
         ora.backend.policy.encoder._positions.clear()
         hit = retrieve(
             bank, key, tok, arm,
             seed=spec["seed"],
-            top_k=int(spec.get("top_k", 2)),
+            top_k=int(spec.get("top_k", DEFAULT_TOP_K)),
             min_score=float(spec.get("min_score", 0.15)),
+            use_mmr=bool(spec.get("use_mmr", False)),
         )
     retrieval_ms = (perf_counter() - t_ret) * 1000.0
     effective_prompt = prompt + hit.suffix if hit.suffix else prompt
@@ -293,7 +312,9 @@ async def interact_eval(ora, wire, spec: dict, prompt: str, frame: dict):
         hit_ids=hit.ids,
         hit_scores=hit.scores,
         hit_outcomes=hit.outcomes,
-        max_score=hit.max_score,
+        top1_score=hit.top1_score,
+        top2_score=hit.top2_score,
+        injected_count=hit.injected_count,
         abstained=hit.abstained,
         target_ids=hit.target_ids,
         target_tokens=hit.target_tokens,
@@ -334,10 +355,47 @@ def eval_lane(fd: int):
         try:
             ctl.send(ready)
             while spec := infra.receive(ctl, HARD_TIMEOUT):
-                native.log("start", spec["task_id"], spec["arm"], spec["seed"])
-                ctl.send(world.trial(wire, spec))
+                native.log("start", spec["split"], spec["task_id"], spec["arm"], spec["seed"])
+                if spec["split"] == "smoke":
+                    # Exactly 1 opening + first FSQ motor chunk execution for fast real-session audit
+                    ctl.send(_smoke_trial(world, wire, spec))
+                else:
+                    ctl.send(world.trial(wire, spec))
         finally:
             world.station.close()
+
+
+def _smoke_trial(world, wire, spec: dict) -> dict:
+    """Real Ora session smoke: full retrieval + opening CoT + 1 real FSQ motor chunk submit."""
+    from ..policy import policy_input
+
+    task = spec["task_id"]
+    a, suite = world.station, world.suite
+    info = a.reset(spec["seed"], task)
+    cap = a.capture(jpeg=world.jpeg)
+    initial = policy_input(cap)
+    prompt = suite.resolve_prompt(task, info["prompt"], suite.cfg.get("prompt_overrides", {}).get(task))
+    t0 = perf_counter()
+    wire.send(dict(spec=spec, prompt=prompt, frame=initial))
+    actions, limit = wire.recv()
+    chunk_ok = False
+    if actions is not None:
+        job = a.submit(actions, speed=1.0, lookahead=False)
+        metric = job.done.result(timeout=EPISODE_TIMEOUT)
+        a.drain()
+        chunk_ok = bool(metric.get("success"))
+    final = policy_input(a.capture(jpeg=world.jpeg)) if actions is not None else initial
+    wire.send(dict(outcome=None, last=final))
+    result = wire.recv()
+    result.update(
+        **spec,
+        total_chunks=int(actions is not None),
+        chunk0_success=chunk_ok,
+        termination="smoke_1chunk" if actions is not None else ("token_limit" if limit else "task_done"),
+        wall_s=round(perf_counter() - t0, 2),
+        policy_seed=0,
+    )
+    return result
 
 
 @contextmanager
@@ -399,7 +457,7 @@ def eval_pool(deadline: float):
         native.log("card exits", [p.returncode for p in jobs])
 
 
-def pending_eval(rows: list[dict]) -> list[dict]:
+def pending_rows(rows: list[dict]) -> list[dict]:
     rem = []
     for spec in rows:
         p = eval_destination(spec)
@@ -412,19 +470,19 @@ def pending_eval(rows: list[dict]) -> list[dict]:
     return rem
 
 
-def run_eval(sha: str, quantile: float = DEFAULT_LOO_QUANTILE, top_k: int = DEFAULT_TOP_K, tasks: tuple[str, ...] = PILOT_TASKS):
+def _execute_rows(split: str, sha: str, quantile: float, top_k: int, tasks: tuple[str, ...], seeds):
     (ROOT / "logs").mkdir(parents=True, exist_ok=True)
-    with (ROOT / "eval.lock").open("a") as lock:
+    with (ROOT / f"{split}.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         thresholds = calibrated_thresholds(tasks, quantile=quantile)
-        rows = eval_design(sha, tasks, PILOT_SEEDS, PILOT_ARMS, thresholds=thresholds, top_k=top_k)
-        native.write(ROOT / "eval_manifest.json", dict(
-            sha=sha, tasks=list(tasks), seeds=[min(PILOT_SEEDS), max(PILOT_SEEDS)],
+        rows = build_design(sha, tasks, seeds, PILOT_ARMS, thresholds=thresholds, top_k=top_k, split=split)
+        native.write(ROOT / f"{split}_manifest.json", dict(
+            sha=sha, split=split, tasks=list(tasks), seeds=[min(seeds), max(seeds)],
             arms=list(PILOT_ARMS), loo_quantile=quantile, thresholds=thresholds,
-            top_k=top_k, total=len(rows),
+            top_k=top_k, use_mmr=False, total=len(rows),
         ))
-        remaining = pending_eval(rows)
-        native.log(f"V2 eval: remaining {len(remaining)} of {len(rows)} (quantile={quantile}, thresholds={thresholds}, top_k={top_k})")
+        remaining = pending_rows(rows)
+        native.log(f"V2.1 {split}: remaining {len(remaining)} of {len(rows)} (quantile={quantile}, thresholds={thresholds}, top_k={top_k})")
         start = monotonic()
         try:
             if remaining:
@@ -433,7 +491,7 @@ def run_eval(sha: str, quantile: float = DEFAULT_LOO_QUANTILE, top_k: int = DEFA
                     while queue or busy:
                         now = monotonic()
                         if now - start > HARD_TIMEOUT or any(now - t > EPISODE_TIMEOUT for _, t in busy.values()):
-                            raise TimeoutError("V2 eval timeout")
+                            raise TimeoutError(f"V2.1 {split} timeout")
                         if any(p.poll() is not None for p in jobs):
                             raise RuntimeError("GPU worker exited unexpectedly")
                         while free and queue:
@@ -449,18 +507,27 @@ def run_eval(sha: str, quantile: float = DEFAULT_LOO_QUANTILE, top_k: int = DEFA
                             native.write(eval_destination(row), row)
                             free.append(w)
                             done_cnt = len(rows) - len(queue) - len(busy)
-                            native.log(
-                                f"complete {done_cnt}/{len(rows)} {row['task_id']} {row['arm']} {row['seed']} "
-                                f"win={row['final_success']} ever={row['ever_success']} fsc={row['first_success_chunk']} "
-                                f"abstain={row['abstained']} tok={row['suffix_tokens']} wall={row['wall_s']:.1f}s"
-                            )
+                            if split == "smoke":
+                                native.log(
+                                    f"smoke {done_cnt}/{len(rows)} {row['task_id']} {row['arm']} {row['seed']} "
+                                    f"clean={row['opening_clean']} chars={row['chars_preclose']} boxes={row['boxes_preclose']} "
+                                    f"inj={row['injected_count']} tok={row['suffix_tokens']} top1={row['top1_score']} "
+                                    f"abstain={row['abstained']} act={row['first_action']} wall={row['wall_s']:.1f}s"
+                                )
+                            else:
+                                native.log(
+                                    f"complete {done_cnt}/{len(rows)} {row['task_id']} {row['arm']} {row['seed']} "
+                                    f"win={row['final_success']} ever={row['ever_success']} fsc={row['first_success_chunk']} "
+                                    f"inj={row['injected_count']} tok={row['suffix_tokens']} top1={row['top1_score']} "
+                                    f"abstain={row['abstained']} wall={row['wall_s']:.1f}s"
+                                )
         finally:
             for _ in range(120):
                 st = infra.gpu_status()
                 if all(st.get(g) == 79872 for g in native.GPUS):
                     break
                 sleep(1)
-            native.log("GPU status after eval:", infra.gpu_status())
+            native.log(f"GPU status after {split}:", infra.gpu_status())
 
 
 if __name__ == "__main__":
@@ -471,12 +538,18 @@ if __name__ == "__main__":
         run_build_bank(tasks)
     elif mode == "build-shard":
         run_build_bank_shard(int(args[0]), int(args[1]), args[2:])
+    elif mode == "smoke":
+        sha = args[0]
+        quantile = float(args[1]) if len(args) > 1 else DEFAULT_LOO_QUANTILE
+        top_k = int(args[2]) if len(args) > 2 else DEFAULT_TOP_K
+        tasks = tuple(args[3:]) if len(args) > 3 else PILOT_TASKS
+        _execute_rows("smoke", sha, quantile, top_k, tasks, SMOKE_SEEDS)
     elif mode == "eval":
         sha = args[0]
         quantile = float(args[1]) if len(args) > 1 else DEFAULT_LOO_QUANTILE
         top_k = int(args[2]) if len(args) > 2 else DEFAULT_TOP_K
         tasks = tuple(args[3:]) if len(args) > 3 else PILOT_TASKS
-        run_eval(sha, quantile=quantile, top_k=top_k, tasks=tasks)
+        _execute_rows("eval", sha, quantile, top_k, tasks, PILOT_SEEDS)
     elif mode == "card":
         infra.card(list(map(int, args)))
     elif mode == "lane":

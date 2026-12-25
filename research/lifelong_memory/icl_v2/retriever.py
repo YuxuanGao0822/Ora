@@ -1,4 +1,4 @@
-"""Spatial-grid mean-centered retriever with relevance abstention, MMR diversity, and Action-Outcome rendering."""
+"""V2.1 Spatial-grid mean-centered visual retriever with B1 control, direct Top-K, and abstention gate."""
 from __future__ import annotations
 
 from base64 import b64encode
@@ -13,9 +13,15 @@ from .bank import ExperienceBank, unpack_vec
 
 MAX_SUFFIX_TOKENS = 240
 HEADER = (
-    "\n\nPrior experience from previous episodes "
-    "(historical evidence only, not a description of the current scene; "
-    "verify relevance from the current views before acting):\n"
+    "\n\nPrior episode experience "
+    "(historical evidence only, not the current scene; verify from current views):\n"
+)
+GENERIC_ADVICE_BODY = (
+    "[General Guidance | Tabletop Manipulation]\n"
+    "Context: Varied object layouts and bimanual tabletop manipulation tasks.\n"
+    "Strategy: Choose a clean left/right arm sequence, align the gripper stably before lifting or "
+    "placing, and keep objects supported until cleanly seated.\n"
+    "Verification: Confirm all required objects are properly placed in the current views before resting.\n"
 )
 
 
@@ -43,8 +49,8 @@ def _pool_spatial_grid(tokens: np.ndarray, grid_h: int, grid_w: int, bins: int =
     return np.concatenate(quads, axis=0)
 
 
-def make_key(ora, instruction: str, images: list[bytes], state: list[float] | None = None) -> dict:
-    """Extract spatial-layout visual descriptor (2x2 base grid + 2 wrists), task embedding, and optional state."""
+def make_key(ora, instruction: str, images: list[bytes]) -> dict:
+    """Task-specific + 2x2 spatial-grid base RGB + dual-wrist visual descriptor (no unused fields)."""
     import torch
     from ora.inference.streaming.backend import StreamingObservation
     from ora.robot.protocol import decode_jpeg_rgb
@@ -83,11 +89,7 @@ def make_key(ora, instruction: str, images: list[bytes], state: list[float] | No
         else:
             parts.append(cam_tokens.mean(axis=0))
     vis_grid = np.concatenate(parts, axis=0) if parts else feats_np.mean(axis=0)
-
-    key = dict(k_task=pack_vec(text), k_vis_grid=pack_vec(vis_grid))
-    if state is not None and len(state) > 0:
-        key["k_state"] = pack_vec(np.asarray(state, dtype=np.float32))
-    return key
+    return dict(k_task=pack_vec(text), k_vis_grid=pack_vec(vis_grid))
 
 
 def _centered_cosines(query: np.ndarray, matrix: np.ndarray) -> np.ndarray:
@@ -108,7 +110,7 @@ def _centered_cosines(query: np.ndarray, matrix: np.ndarray) -> np.ndarray:
 
 
 def score_bank(bank: ExperienceBank, key: dict) -> np.ndarray:
-    """Compute relevance scores combining centered spatial-grid visual cosine and task text when diverse."""
+    """Relevance scores from centered 2x2 spatial-grid visual cosine (+ task text only if diverse)."""
     if not bank.cards:
         return np.zeros((0,), dtype=np.float32)
     q_vis = unpack_vec(key["k_vis_grid"])
@@ -121,7 +123,7 @@ def score_bank(bank: ExperienceBank, key: dict) -> np.ndarray:
 
 
 def leave_one_out_stats(bank: ExperienceBank) -> dict:
-    """Zero-leakage LOO similarity diagnostics on the Support bank itself."""
+    """Zero-leakage LOO similarity diagnostics strictly on the Support bank."""
     n = len(bank.cards)
     if n < 2:
         return dict(n=n, top1_scores=[], min=None, p25=None, median=None, p75=None, max=None)
@@ -142,6 +144,7 @@ def leave_one_out_stats(bank: ExperienceBank) -> dict:
         top1_scores=[round(x, 4) for x in top1],
         min=round(float(arr.min()), 4),
         p25=round(float(np.percentile(arr, 25)), 4),
+        p35=round(float(np.percentile(arr, 35)), 4),
         median=round(float(np.percentile(arr, 50)), 4),
         p75=round(float(np.percentile(arr, 75)), 4),
         max=round(float(arr.max()), 4),
@@ -154,21 +157,29 @@ def _word_set(text: str) -> set[str]:
 
 
 def _lesson_jaccard(a: dict, b: dict) -> float:
-    sa, sb = _word_set(a.get("lesson", "")), _word_set(b.get("lesson", ""))
+    sa = _word_set(a.get("inferred_lesson") or a.get("lesson", ""))
+    sb = _word_set(b.get("inferred_lesson") or b.get("lesson", ""))
     if not sa or not sb:
         return 0.0
     return len(sa & sb) / len(sa | sb)
 
 
 def format_card(card: dict, index: int) -> str:
-    """Preserve complete Context -> Executed Action -> Observed Outcome -> Lesson chain."""
+    """Render grounded V2.1 record separating verified facts, attempted plan, and inferred lesson."""
     tag = "Success" if card["outcome_type"] == "success" else "Failure"
+    plan = card.get("intended_action") or card.get("executed_action", "")
+    motion = card.get("motion_facts", "")
+    plan_hdr = f"Attempted ({motion})" if motion else "Attempted"
+    verified = card.get("verified_terminal_outcome", "")
+    final_obs = card.get("observed_final_state", "")
+    outcome = f"{verified} {final_obs}".strip() if verified else card.get("observed_outcome", "")
+    lesson = card.get("inferred_lesson") or card.get("lesson", "")
     return (
         f"[Exp {index} | {tag} | {card.get('stage', 'manipulation')}]\n"
-        f"- Context: {card['context']}\n"
-        f"- Action tried: {card['executed_action']}\n"
-        f"- Outcome: {card['observed_outcome']}\n"
-        f"- Lesson: {card['lesson']}\n"
+        f"Context: {card['context']}\n"
+        f"{plan_hdr}: {plan}\n"
+        f"Outcome: {outcome}\n"
+        f"Lesson (inferred): {lesson}\n"
     )
 
 
@@ -183,19 +194,28 @@ class RetrievalHit:
     ids: list[str] = field(default_factory=list)
     scores: list[float] = field(default_factory=list)
     outcomes: list[str] = field(default_factory=list)
-    max_score: float = 0.0
+    top1_score: float | None = None
+    top2_score: float | None = None
+    injected_count: int = 0
     abstained: bool = False
     target_ids: list[str] = field(default_factory=list)
     target_tokens: int = 0
 
 
-def _select_diverse(cards: list[dict], scores: np.ndarray, top_k: int, min_score: float, max_jaccard: float = 0.70) -> list[int]:
+def _select_indices(
+    cards: list[dict],
+    scores: np.ndarray,
+    top_k: int,
+    min_score: float,
+    use_mmr: bool = False,
+    max_jaccard: float = 0.70,
+) -> list[int]:
     order = sorted(range(len(cards)), key=lambda i: float(scores[i]), reverse=True)
     chosen: list[int] = []
     for idx in order:
         if float(scores[idx]) < min_score:
             break
-        if any(_lesson_jaccard(cards[idx], cards[prev]) >= max_jaccard for prev in chosen):
+        if use_mmr and any(_lesson_jaccard(cards[idx], cards[prev]) >= max_jaccard for prev in chosen):
             continue
         chosen.append(idx)
         if len(chosen) >= top_k:
@@ -219,7 +239,6 @@ def _render_indices(cards: list[dict], indices: list[int], tok, max_tokens: int 
     text = HEADER + body
     n_tok = _token_len(tok, text)
     if n_tok > max_tokens:
-        # Trim neatly on token boundary if a single card was unusually long.
         ids = tok.encode(text, add_special_tokens=False)[:max_tokens]
         text = tok.decode(ids, skip_special_tokens=True).rstrip() + "\n"
         n_tok = _token_len(tok, text)
@@ -236,26 +255,46 @@ def retrieve(
     top_k: int = 2,
     min_score: float = 0.15,
     max_tokens: int = MAX_SUFFIX_TOKENS,
+    use_mmr: bool = False,
 ) -> RetrievalHit:
-    """Retrieve 1-2 relevant Action-Outcome records, abstaining when similarity < min_score.
+    """Retrieve Top-K concrete V2.1 records with optional relevance abstention gate.
 
     Arms:
-      - B0: native (no memory)
-      - B3: retrieved + relevance abstention gate (non-intrusive when irrelevant)
-      - B3_always: retrieved without abstention gate (min_score=-inf, ablates the gate)
+      - B0: native Ora (zero injection)
+      - B1: fixed generic tabletop manipulation guidance (same User suffix slot)
       - B2: matched-count random cards from same bank (respects B3's abstention pattern on same seed)
+      - B3: retrieved direct Top-K + LOO-calibrated relevance abstention gate
+      - B3_always: retrieved direct Top-K without abstention gate (min_score=-inf, ablates gate)
     """
-    if arm == "B0" or not bank.cards:
+    if arm == "B0":
         return RetrievalHit()
+
+    if arm == "B1":
+        text = HEADER + GENERIC_ADVICE_BODY
+        n_tok = _token_len(tok, text)
+        return RetrievalHit(
+            suffix=text,
+            tokens=n_tok,
+            ids=["generic_advice"],
+            scores=[],
+            outcomes=["generic"],
+            injected_count=1,
+            abstained=False,
+        )
+
+    if not bank.cards:
+        return RetrievalHit(abstained=True)
 
     cards = bank.cards
     scores = score_bank(bank, key)
-    max_score = float(scores.max())
+    ranked_scores = sorted((float(x) for x in scores), reverse=True)
+    top1 = round(ranked_scores[0], 4) if ranked_scores else None
+    top2 = round(ranked_scores[1], 4) if len(ranked_scores) > 1 else None
 
     gate_threshold = float("-inf") if arm == "B3_always" else float(min_score)
-    target = _select_diverse(cards, scores, top_k=top_k, min_score=gate_threshold)
+    target = _select_indices(cards, scores, top_k=top_k, min_score=gate_threshold, use_mmr=use_mmr)
     if not target:
-        return RetrievalHit(max_score=max_score, abstained=True)
+        return RetrievalHit(top1_score=top1, top2_score=top2, injected_count=0, abstained=True)
 
     target_text, target_tokens, target = _render_indices(cards, target, tok, max_tokens=max_tokens)
     target_ids = [cards[i]["experience_id"] for i in target]
@@ -293,7 +332,9 @@ def retrieve(
         ids=[cards[i]["experience_id"] for i in chosen],
         scores=[round(float(scores[i]), 4) for i in chosen],
         outcomes=[cards[i]["outcome_type"] for i in chosen],
-        max_score=round(max_score, 4),
+        top1_score=top1,
+        top2_score=top2,
+        injected_count=len(chosen),
         abstained=False,
         target_ids=target_ids,
         target_tokens=target_tokens,
