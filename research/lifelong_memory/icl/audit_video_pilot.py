@@ -52,6 +52,11 @@ def audit(root, out):
                     and len(frames) == b["video_frames"] == b["total_chunks"] <= b["chunk_cap"]
                     and float(pack["fps"]) == 6., "Frame pack mismatch")
     require(all(sum(b["task_id"] == t for b in bank) == 5 for t in TASKS), "Wrong per-task bank count")
+    smoke = [read(root / "smoke" / task / "D2-9000.json") for task in TASKS]
+    for row in smoke:
+        reset_check(row)
+        require(row["sha"] == manifest["sha"] and row["opening_clean"] and row["total_chunks"] == 24
+                and row["termination"] == "chunk_budget", "Invalid smoke episode")
     rows = [dict(read(p), raw=str(p.relative_to(root))) for p in sorted((root / "episodes").glob("*/*.json"))]
     cells = {(r["task_id"], r["seed"], r["arm"]): r for r in rows}
     expected = {(t,s,a) for t in TASKS for s in SEEDS for a in ARMS}
@@ -173,6 +178,7 @@ def audit(root, out):
     runtime_paths = ["ora", "serving", "research/ora_sim/hf_session.py",
                      "research/lifelong_memory/icl/video_content.py", "research/lifelong_memory/icl/video_pilot.py",
                      "research/lifelong_memory/icl/cot_injector.py", "research/lifelong_memory/policy.py",
+                     "research/lifelong_memory/icl/experience_retriever.py",
                      "research/lifelong_memory/icl/lifelong_runner.py", "research/lifelong_memory/icl/opening_probe.py"]
     diff = subprocess.check_output(["git", "-C", repo, "diff", manifest["sha"], "HEAD", "--", *runtime_paths], text=True)
     require(not diff, "Runtime code changed between rollout and audit checkout")
@@ -189,7 +195,8 @@ def audit(root, out):
                  "final_success", "first_success_chunk", "sustained_success_chunk", "video_path", "video_sha256", "video_frames")}
                  for b in bank]
     for name, table in dict(episodes=episodes, summary=summary, contrasts=contrasts, pairs=pairs,
-                            openings=excerpts, bank=bank_rows).items():
+                            openings=excerpts, bank=bank_rows,
+                            smoke=[{k:v for k,v in r.items() if k not in ("trace", "key")} for r in smoke]).items():
         csv_write(out / f"{name}.csv", table)
         (out / f"{name}.json").write_text(json.dumps(table, ensure_ascii=False, indent=2, allow_nan=False)+"\n")
     (out / "audit.json").write_text(json.dumps(checks, ensure_ascii=False, indent=2)+"\n")

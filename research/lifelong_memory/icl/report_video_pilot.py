@@ -22,6 +22,7 @@ def render(root, out):
     pooled = {(r["arm"], r["ref"]):r for r in contrasts if r["group"] == "all"}
     d0, d1 = pooled["D2","D0"], pooled["D2","D1"]
     videos = [r for r in episodes if r["video"]]
+    smoke = read(out / "smoke.json")
     gate = a["stage_a_gate"]
     lines = ["## Material Passport", "",
         "- Origin Skill / Mode：ARS-Codex `academic-research-suite` / experiment-agent，run → validate。",
@@ -46,7 +47,7 @@ def render(root, out):
         "30 Hz 指原生动作时间轴，不代表模型墙钟实时吞吐。", "",
         f"运行 SHA：`{a['sha']}`；审计 SHA：`{a['audit_sha']}`。审计再次确认两版本间运行依赖源码没有差异。"
         "先本地修改并推送 GitHub，再同步 Amax `lifelong-icl-video/src` 核对 HEAD 后执行。"
-        "SSH 全程复用 `~/.ssh/cm-amax`，GitHub 直连成功，无临时转发。所有运行产物在 "
+        "SSH 全程复用 `~/.ssh/cm-amax`，GitHub TLS 抖动后经 HTTP/1.1 重试成功，无临时转发。所有运行产物在 "
         "`/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-icl-video/`。", "",
         "## 成功经验库与冒烟", "",
         "每任务按 Support seed 升序取前五条历史成功局，重新运行 B0；截断上限为 "
@@ -57,10 +58,12 @@ def render(root, out):
         "两局 smoke 使用独立 seed `9000`，每任务 24 块，均通过 think 闭合、连续动作、KV eviction 和完整 reset 检查。"
         "它们只检验接口，不用于选择参数或估计成功率。", "",
         table(["任务","峰值 GiB","视频 tokens","chat 后常驻 tokens","开局总耗时 s"],
-              [(labels[t],f(gate['peaks_gib'][i]),gate['video_tokens'][i],gate['resident_after_chat'][i],
-                f(gate['opening_chat_ms'][i],.001)) for i,t in enumerate(TASKS)]), "",
-        "两局视频各采样 46 帧。中间段前填后、末段生成前常驻均为 913 tokens；分段前填分别 1.79/3.23 s。"
-        "开局总耗时还包含准备及文本生成，不能与纯 prefill 耗时混用。正式试点保留每卡两 lane。", "",
+              [(labels[r['task_id']],f(r['peak_gib']),r['video']['video_tokens'],r['video']['resident_after_chat'],
+                f(r['video']['opening_chat_ms'],.001)) for r in smoke]), "",
+        "两局中间段前填后、末段生成前常驻 tokens 分别为 "+" / ".join(str(r['video']['resident_after_prefill']) for r in smoke)+
+        "；分段前填耗时分别 "+" / ".join(f(r['video']['video_prefill_ms'],.001) for r in smoke)+" s。"
+        "开局总耗时还包含准备及文本生成，不能与纯 prefill 耗时混用。显存为 PyTorch 单进程 allocated 峰值，"
+        "整卡采样另存 gpu_live.csv。正式试点保留每卡两 lane。", "",
         "## 闭环成功率", "",
         table(["任务","臂","n","final_success","ever_success","开局完整","上下文耗尽"],
               [(labels[s['group']],s['arm'],s['n'],f"{s['final_success_count']}/{s['n']} ({f(s['final_success_rate'],100,1)}%)",
