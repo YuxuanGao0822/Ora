@@ -33,10 +33,10 @@ import numpy as np
 from ..icl import lifelong_runner as native
 from ..icl import opening_probe as infra
 from ..icl.opening_probe_spec import opening_metrics
-from ..icl.video_content import frame_video, inject as video_inject_standard
-from ..icl.video_pilot import TASKS as VIDEO_TASKS, select as video_select
 from .bank import ExperienceBank, TIERS
 from .retriever import make_key, retrieve
+
+VIDEO_TASKS = ("hang_mug_on_mug_rack", "load_plates_into_dish_rack")
 
 V1_ROOT = native.R / "lifelong-icl-v1"
 V21_ROOT = native.R / "lifelong-icl-v2_1"
@@ -252,6 +252,7 @@ async def inject_video_decoupled(ora, bank_entry: dict, root: Path, *, token_bud
     """Prefill demo video into 8 Full-Attention KV layers (evict=False), then optionally zero 24 GDN layers."""
     import torch
     from ora.data.types import BaseObservation, Message, TextContent
+    from ..icl.video_content import frame_video
 
     p, hf = ora.backend.policy, ora.stream.session
     with np.load(root / bank_entry["video_path"], allow_pickle=False) as pack:
@@ -327,6 +328,8 @@ def run_kv_video_shard(gpu_idx: int, total_gpus: int):
     """Run A0/A1/A3/A2 on Step 4's 20 scenes (hang_mug + load_plates, 2100..2109)."""
     from ..icl.cot_injector import FrozenOra
     from ..icl.experience_retriever import make_key as v1_make_key
+    from ..icl.video_content import inject as video_inject_standard
+    from ..icl.video_pilot import select as video_select
 
     bank_index = native.read(VID_ROOT / "bank" / "index.json")
     jobs = [(t, s) for t in VIDEO_TASKS for s in range(2100, 2110)]
