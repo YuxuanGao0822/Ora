@@ -91,7 +91,7 @@ def prepare_before_after(policy, native_ns, instruction: str, initial_0_jpg: byt
     turn = policy.prepare_media(chat, prompt="", token_budget=16384)
     policy.encoder._observation_layouts.clear()
     policy.encoder._positions.clear()
-    ids = torch.cat([turn.input_ids, torch.tensor([turn.force], dtype=torch.long)])
+    ids = torch.cat([turn.input_ids, torch.tensor([policy.reply_start_id], dtype=torch.long)])
     pos_last = torch.full((3, 1), int(turn.position_ids.max()) + 1, dtype=torch.long)
     pos = torch.cat([turn.position_ids, pos_last], dim=1)
     return ids, pos, turn.pixel_values, turn.image_grid_thw
