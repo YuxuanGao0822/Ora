@@ -1,6 +1,6 @@
 # Project Research Charter — Persistent Experience Learning for Real-Time Omni-Action Models (ROMA)
 
-*(Project-wide canonical guidelines locked by PI on 2026-12-26 CST. Supersedes the historical Wave-1 frozen-only `RESEARCH_DIRECTION_CHARTER.md`. Applies to all collaborators and coding/research agents including Antigravity, Codex, and GPT.)*
+*(Project-wide canonical guidelines locked by PI on 2026-12-26 CST, extending the repository-root [AGENTS.md](../../AGENTS.md). Supersedes the historical Wave-1 frozen-only `RESEARCH_DIRECTION_CHARTER.md`. Applies to all collaborators and coding/research agents including Antigravity, Codex, and GPT.)*
 
 ---
 
