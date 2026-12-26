@@ -59,18 +59,21 @@ _ACTIVE_RE = re.compile(
 
 def zero_gdn_states(cache) -> int:
     """Zero all 24 GDN LinearAttentionLayer conv & recurrent states while keeping 8 Full-Attn KV."""
+    import torch
+
     zeroed = 0
-    for layer in cache.layers:
-        if type(layer).__name__ == "LinearAttentionLayer":
-            for k, t in layer.conv_states.items():
-                if t is not None:
-                    t.zero_()
-            for k, t in layer.recurrent_states.items():
-                if t is not None:
-                    t.zero_()
-            for k in list(layer.has_previous_state.keys()):
-                layer.has_previous_state[k] = False
-            zeroed += 1
+    with torch.inference_mode():
+        for layer in cache.layers:
+            if type(layer).__name__ == "LinearAttentionLayer":
+                for k, t in layer.conv_states.items():
+                    if t is not None:
+                        t.zero_()
+                for k, t in layer.recurrent_states.items():
+                    if t is not None:
+                        t.zero_()
+                for k in list(layer.has_previous_state.keys()):
+                    layer.has_previous_state[k] = False
+                zeroed += 1
     return zeroed
 
 
@@ -450,6 +453,116 @@ def launch_5gpu(submode: str):
         raise RuntimeError(f"{submode} failed: {exits}")
 
 
+def run_final_vis_shard(gpu_idx: int, total_gpus: int):
+    """Extract frozen Ora 2x2 spatial-grid visual embeddings for all 180 Support final frames."""
+    from ..icl.cot_injector import FrozenOra
+
+    jobs = []
+    for task_id in TIERS:
+        for seed in range(1000, 1020):
+            src = V1_ROOT / "support" / task_id / f"B0-{seed}.json"
+            fdir = V1_ROOT / "frames" / "support" / task_id / f"B0-{seed}"
+            out_p = ROOT / "final_vis" / task_id / f"B0-{seed}.json"
+            if src.exists() and (fdir / "final-0.jpg").exists() and not out_p.exists():
+                jobs.append((task_id, seed, src, fdir, out_p))
+    shard = [j for i, j in enumerate(jobs) if i % total_gpus == gpu_idx]
+    native.log(f"final-vis-shard {gpu_idx}/{total_gpus}: {len(shard)} of {len(jobs)}")
+    if not shard:
+        return
+    ora = FrozenOra(native.MODEL)
+    try:
+        for task_id, seed, src, fdir, out_p in shard:
+            row = native.read(src)
+            final_imgs = [(fdir / f"final-{i}.jpg").read_bytes() for i in range(3)]
+            key = make_key(ora, row["prompt"], final_imgs)
+            ora.backend.policy.encoder._observation_layouts.clear()
+            ora.backend.policy.encoder._positions.clear()
+            native.write(out_p, dict(
+                task_id=task_id, seed=seed,
+                final_success=bool(row["final_success"]),
+                ever_success=bool(row["ever_success"]),
+                key=key,
+            ))
+            ora.native.torch.cuda.empty_cache()
+    finally:
+        ora.shutdown()
+
+
+def summarize_final_vis():
+    """LOO linear prototype & kNN outcome verification accuracy on Support final frames (zero leakage)."""
+    from .bank import unpack_vec
+    from .retriever import _centered_cosines
+
+    rows = [native.read(p) for p in sorted((ROOT / "final_vis").glob("*/*.json"))]
+    by_task = defaultdict(list)
+    for r in rows:
+        by_task[r["task_id"]].append(r)
+
+    report = {}
+    all_y, all_scores_proto, all_scores_knn = [], [], []
+    focus = ("hang_mug_on_mug_rack", "load_plates_into_dish_rack", "sweep_away_paper_scraps_from_table", "put_plastic_bottles_in_bin")
+    foc_y, foc_proto, foc_knn = [], [], []
+    for t in TIERS:
+        ds = sorted(by_task[t], key=lambda x: x["seed"])
+        y = np.array([int(not d["final_success"]) for d in ds])  # 1 = FAIL (needs recovery), 0 = WIN
+        if y.sum() == 0 or y.sum() == len(y):
+            report[t] = dict(n=len(ds), n_fail=int(y.sum()), note="single-class in support")
+            continue
+        X = np.stack([unpack_vec(d["key"]["k_vis_grid"]) for d in ds], axis=0)
+        # Strict LOO centered prototype difference (cos(x, fail_proto) - cos(x, win_proto)) & 3-NN vote
+        p_scores, k_scores = [], []
+        for i in range(len(ds)):
+            mask = [j for j in range(len(ds)) if j != i]
+            Xtr, ytr = X[mask], y[mask]
+            mu = Xtr.mean(axis=0)
+            Xc = Xtr - mu
+            xc = X[i] - mu
+            xc_n = xc / max(float(np.linalg.norm(xc)), 1e-8)
+            if (ytr == 1).sum() > 0 and (ytr == 0).sum() > 0:
+                pf = Xc[ytr == 1].mean(axis=0); pf /= max(float(np.linalg.norm(pf)), 1e-8)
+                pw = Xc[ytr == 0].mean(axis=0); pw /= max(float(np.linalg.norm(pw)), 1e-8)
+                p_scores.append(float(xc_n @ (pf - pw)))
+            else:
+                p_scores.append(0.0)
+            cos = _centered_cosines(X[i], Xtr)
+            top3 = np.argsort(-cos)[:3]
+            k_scores.append(float(ytr[top3].mean()))
+        p_arr = np.array(p_scores)
+        k_arr = np.array(k_scores)
+        # AUROC via rank sum
+        def auroc(yt, sc):
+            pos = sc[yt == 1]; neg = sc[yt == 0]
+            return round(float(np.mean((pos[:, None] > neg[None, :]) + 0.5 * (pos[:, None] == neg[None, :]))), 4)
+        # At threshold 0.0 for prototype diff
+        tpr_p = float(np.mean(p_arr[y == 1] > 0.0))
+        fpr_p = float(np.mean(p_arr[y == 0] > 0.0))
+        report[t] = dict(
+            n=len(ds), n_fail=int(y.sum()), n_win=int((y == 0).sum()),
+            proto_auroc=auroc(y, p_arr), knn3_auroc=auroc(y, k_arr),
+            proto_tpr_at_0=round(100 * tpr_p, 1), proto_fpr_at_0=round(100 * fpr_p, 1),
+            proto_ba_at_0=round(50 * (tpr_p + 1 - fpr_p), 1),
+        )
+        all_y.extend(y.tolist()); all_scores_proto.extend(p_scores); all_scores_knn.extend(k_scores)
+        if t in focus:
+            foc_y.extend(y.tolist()); foc_proto.extend(p_scores); foc_knn.extend(k_scores)
+
+    for label, yt, ps, ks in [("ALL_MIXED", all_y, all_scores_proto, all_scores_knn), ("FOCUS_4", foc_y, foc_proto, foc_knn)]:
+        yt = np.array(yt); ps = np.array(ps); ks = np.array(ks)
+        pos, neg = ps[yt == 1], ps[yt == 0]
+        auc = round(float(np.mean((pos[:, None] > neg[None, :]) + 0.5 * (pos[:, None] == neg[None, :]))), 4)
+        tpr = float(np.mean(pos > 0.0)); fpr = float(np.mean(neg > 0.0))
+        # Also check strict low-FPR operating point (score > 0.15)
+        tpr_hi = float(np.mean(pos > 0.15)); fpr_hi = float(np.mean(neg > 0.15))
+        report[label] = dict(
+            n=len(yt), n_fail=int(yt.sum()), n_win=int((yt == 0).sum()),
+            proto_auroc=auc,
+            at_0=dict(tpr=round(100 * tpr, 1), fpr=round(100 * fpr, 1), ba=round(50 * (tpr + 1 - fpr), 1)),
+            at_015=dict(tpr=round(100 * tpr_hi, 1), fpr=round(100 * fpr_hi, 1), ba=round(50 * (tpr_hi + 1 - fpr_hi), 1)),
+        )
+    native.write(ROOT / "final_vis_summary.json", report)
+    native.log("FINAL_VIS_SUMMARY:", json.dumps(report, ensure_ascii=False))
+
+
 if __name__ == "__main__":
     native.ROOT = ROOT
     infra.ROOT = ROOT
@@ -473,5 +586,10 @@ if __name__ == "__main__":
         launch_5gpu("kv-video-shard")
     elif mode == "kv-video-shard":
         run_kv_video_shard(int(args[0]), int(args[1]))
+    elif mode == "final-vis-probe":
+        launch_5gpu("final-vis-shard")
+        summarize_final_vis()
+    elif mode == "final-vis-shard":
+        run_final_vis_shard(int(args[0]), int(args[1]))
     else:
         raise ValueError(mode)
