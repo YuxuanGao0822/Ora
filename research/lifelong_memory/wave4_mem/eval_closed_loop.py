@@ -108,6 +108,7 @@ async def inject_prepared_mem(ora, prepared_mem: dict, *, zero_gdn: bool = True)
     )
     t0 = perf_counter()
     await hf.generate(prep_obj, (0.0, 1, 0.0, 1), force=p.protocol.stop_token_id, prefill=True, evict=False)
+    hf.turn = 0  # Preserve turn=0 for bit-for-bit RNG parity with Empty/Base arms!
     zeroed = zero_gdn_states(hf.cache) if zero_gdn else 0
     return dict(
         video_tokens=vid_toks,
