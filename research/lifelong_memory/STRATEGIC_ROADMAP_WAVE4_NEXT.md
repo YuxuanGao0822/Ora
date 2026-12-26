@@ -1,6 +1,7 @@
 # Wave 4+ 深度战略分析与下一阶段实验路线图（Persistent Experience Learning for ROMA）
 
 - **日期**：2026-12-26（对应分支 `research/ora-bf16-baseline`，当前基线提交 `2a50bb5`）
+- **最高准则**：全项目严格遵循 [PROJECT_RESEARCH_CHARTER.md](PROJECT_RESEARCH_CHARTER.md) —— **ROMA 范式优先的新颖性原则（凡未在 Real-Time Omni-Action Model 中落地验证的成熟方法，无论源自 LLM/VLM/VLA/WAM/RL，迁移至 ROMA 本身即具充分新颖性；绝不因狭隘 Novelty 要求否决有效方法，一切以闭环实证能力提升为准）**。
 - **定位**：在 **Phase A（Arena A 同场景失败恢复 + H1 表征对决）** 正在 Amax 五卡全速运行的同时，从 2025–2026 前沿文献、已验证实证规律与潜在失败风险出发，预先锁定下一阶段（Phase A.2 / Phase B / Phase C）的**科学决策树、防坍缩算法预案与多任务/多局扩展路线**。
 
 ---

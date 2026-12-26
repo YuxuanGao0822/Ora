@@ -1,5 +1,6 @@
 # Wave 4 Technical Specification (Finalized Wave 4.1.1): Persistent Experience Learning for Omni-Action Models
 
+- **全项目最高准则**: [PROJECT_RESEARCH_CHARTER.md](PROJECT_RESEARCH_CHARTER.md)（**ROMA 范式优先的新颖性原则**：凡未在 Real-Time Omni-Action Model 中落地验证的成熟方法，迁移至 ROMA 本身即具充分新颖性；以闭环实证能力提升为准，不设训练或来源禁区，严守对照与零泄漏纪律）
 - **固定研究总主线**: **Persistent Experience Learning for Omni-Action Models**
 - **第一篇论文核心问题**: *Can an autoregressive Omni-Action Model learn to exploit action-grounded experiences from previous episodes to improve its future manipulation performance?*
 - **Phase A 唯一主攻目标**: **Causal Cross-Episode Same-Scene Failure Recovery（Arena A）** 与 **H1 经验表示竞争（`Raw-Fail` vs `Latent-Fail` vs `Memless-Fail` vs `Random-Latent-Fail`）**；第一阶段不做 Learned Writer、不做 Online RL、不做复杂 Memory Controller。

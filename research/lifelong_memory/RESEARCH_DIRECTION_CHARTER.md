@@ -1,4 +1,7 @@
-# Research Direction: Experience-driven Lifelong Memory for Omni-Action Models
+> **[SUPERSEDED · 历史归档]** 本文件仅记录 2026-12-24 Wave 1 纯冻结推理期 ICL 阶段的早期宪章（已随 Wave 1–3 共 10 波 ~3,090 局实验收官）。
+> **当前全项目最高准则与最新研究主线请一律以 [PROJECT_RESEARCH_CHARTER.md](PROJECT_RESEARCH_CHARTER.md) 为准**（明确确立“ROMA 范式优先的新颖性准则：不限制借鉴其他范式成熟方法，以实证闭环能力提升为核心，不设训练禁区”）。
+
+# Research Direction: Experience-driven Lifelong Memory for Omni-Action Models (Historical Wave-1 Archive)
 
 *(Canonical Charter locked by user on 2026-12-24 15:28 CST)*
 
