@@ -38,7 +38,7 @@
 - 结构：轻量 Q-Former / Perceiver Cross-Attention（`d_mem = 384`, `n_heads = 6`, `2` 层 Cross-Attn + Self-Attn + FFN），可配置压缩长度 **$K \in \{8, 16, 32, 64\}$（默认 Pilot $K = 32$）**；
 - 输入融合：分别对 $V, A, C$ 做 `RMSNorm + Linear(4096→384)`，对 $S, O$ 做轻量 MLP 融合并叠加学习步位置编码；
 - 输出投影：`Linear(384→4096) + RMSNorm`，乘以可学习门控缩放 `tanh(alpha)`（初始化 `0.15`，确保第 1 步即有干净非零梯度且不破坏冻结骨干初始分布），输出连续记忆序列 $Z_{\text{mem}} \in \mathbb{R}^{K \times 4096}$；
-- 参数量单独报告：`d_mem=384, K=32` 约 **`7.8M`**（与 `all_lm` LoRA `18.11M` 分开统计；后续对比可补参数匹配的无记忆对照）。
+- 参数量单独报告（实测精确值）：`d_mem=384, K=32` 精确为 **`11,233,025`（11.23M）**（与 `all_lm` LoRA **`18,112,512`（18.11M）** 分开统计，总可训练 `29,345,537`；由同架构的 `Random-Latent-Mem` 控制总参数量与序列长度混杂）。
 
 ### 2.3 Qwen3.5 原生混合骨干 Prefill 与 M-RoPE 契约（24 GDN + 8 Full-Attn 双路径初始化）
 每次新 Episode 开始执行严格四步（**训练与闭环推理调用完全相同的 `prefill_latent_memory()` 函数**）：
@@ -86,8 +86,8 @@ $$U_{\mathrm{offline}}(m, \tau_j^+) = \frac{1}{|\tau_j|} \sum_t \left[\log \pi_\
 | `KV-Mem-LoRA` | Full-Attn (`3.93M`, GPU 4 运行中) | 859-tok 原始视频 KV (`GDN=0`) | 因果 Top-1 | 原始 KV 架构历史对照 |
 | `RandKV-LoRA` | Full-Attn (`3.93M`, GPU 3 运行中) | 859-tok 错配视频 KV (`GDN=0`) | 错配/随机 | 原始 KV 长度混杂对照 |
 | **`Memless-AllLM`** | **AllLM (`18.11M`)** | **None** | — | **`Native-Latent-Mem` 严格同骨干强基线** |
-| **`Random-Latent-Mem`** | **AllLM (`18.11M`) + Enc (`7.8M`)** | **`K=32` 错配 Latent Prefix** | 随机/错配 | **排除序列长度与额外 Encoder 参数混杂** |
-| **`Native-Latent-Mem`** | **AllLM (`18.11M`) + Enc (`7.8M`)** | **`K=32` 相关 Latent Prefix (GDN+KV)** | 离线反事实 + 因果 Top-1 | **核心方法** |
+| **`Random-Latent-Mem`** | **AllLM (`18.11M`) + Enc (`11.23M`)** | **`K=32` 错配 Latent Prefix** | 随机/错配 | **排除序列长度与额外 Encoder 参数混杂** |
+| **`Native-Latent-Mem`** | **AllLM (`18.11M`) + Enc (`11.23M`)** | **`K=32` 相关 Latent Prefix (GDN+KV)** | 离线反事实 + 因果 Top-1 | **核心方法** |
 | `Native-Latent-Empty` / `Shuffle` | **同上 Checkpoint（免重训）** | Empty / 错配打乱 Latent | 推理期消融 | **直测模型是否真正依赖相关记忆内容** |
 
 ### 4.2 三大独立考场（100% 原生官方 `abc_crank` 任务，Extended Seed Evaluation）
@@ -108,3 +108,15 @@ $$U_{\mathrm{offline}}(m, \tau_j^+) = \frac{1}{|\tau_j|} \sum_t \left[\log \pi_\
 5. **State Isolation**：Episode A（带记忆）关闭后开 Episode B（Empty），与独立冷启 Episode B（Empty）逐元素 logit 差 `== 0.0`。
 6. **Train/Serve Parity**：`HFSession` 实际推理路径（含 `prefill_latent_memory`）与训练重放 `_forward_turn` 逐 token 对比 `mean_logit_diff < 0.05`。
 7. **Memory Sensitivity**：同一当前帧下，$Z_A$ / $Z_B$ / `Empty` 产生非零策略输出差异，训练期每 Epoch 记录 `Relevant` vs `Empty` vs `Shuffle` 验证 NLL。
+
+### 实测 7/7 验收门全通记录（GPU 5，`c630a4e`，`verify_latent_gate.json`，峰值显存 `30.74 GiB`）
+
+| 验收项 | 实测关键指标 | 结果 |
+|---|---|---|
+| **1. Tokenizer Contract** | `FSQActionTokenizerCfg`，`horizon=5`，`5` tokens/chunk，`vocab=4096`，`quantile_regularize` / `quantile`，`24 GDN + 8 Full` | **PASS** |
+| **2. GDN Prefill** | `24/24` 层初始化，`min_recurrent_norm = 2.7176`，`min_conv_norm = 63.5446`，`requires_grad = True`，`gdn_ab_mean_diff = 0.001274` | **PASS** |
+| **3. Full KV Prefill** | `8/8` 层 `len = [49, 49]`（`K=32` + 17 界定符），`requires_grad = True`，`kv_ab_mean_diff = 0.640974` | **PASS** |
+| **4. Memory Gradient** | Encoder **`63/63`** 参数全有非零有限梯度（`mean=0.0906`）；Full-Attn LoRA `0.0435`、GDN LoRA `0.0339`；**`z_mem_grad = 1.0090`**，**`gdn_state_grad = 0.3236`** vs **`kv_state_grad = 0.000485`**（GDN 状态通道梯度比单靠 KV 通道强 **667×**！） | **PASS** |
+| **5. State Isolation** | Episode A（带记忆）关闭后切 Episode B（Empty）vs 冷启 Empty：**`isolation_max_diff = 0.0`** | **PASS** |
+| **6. Train/Serve Parity** | 带 Latent Memory 的 `HFSession` 逐 token 推理 vs 训练重放：**`mean_logit_diff = 0.01968`**（`max = 0.375`） | **PASS** |
+| **7. Memory Sensitivity** | `diff(MemA, Empty) = 0.170933`，`diff(MemA [Win], MemB [Fail]) = 0.060581` | **PASS** |
