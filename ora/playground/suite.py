@@ -53,8 +53,11 @@ def revisions():
         return r.stdout.strip() or None
     return {"ora": git("rev-parse", "HEAD"), "abc_rigor_pinned": git("rev-parse", "HEAD:ora/external/abc-rigor"),
             "abc_rigor": git("-C", "ora/external/abc-rigor", "rev-parse", "HEAD")}
-# the model's context is full (SGLang session budget; TRT fixed K/V capacity): a task outcome, not an infra error
-TOKEN_LIMIT = re.compile(r"context budget exhausted|remaining context|K/V capacity|resident K/V length")
+# the model's context is full (SGLang session budget; TRT fixed K/V capacity; FlashRT context): a task outcome, not
+# an infra error
+TOKEN_LIMIT = re.compile(
+    r"context budget exhausted|remaining context|K/V capacity|resident K/V length|token_limit: context full"
+)
 
 
 def ports(spec):
@@ -377,10 +380,23 @@ class Suite:
         a = self.a
         self.tasks = [t for t in self.cfg["tasks"] if re.search(a.tasks, t)]
         self.seeds = self.cfg["seeds"] if a.seeds is None else [int(s) for s in a.seeds.split(",")]
-        queue = [{"task": t, "seed": s} for t in self.tasks for s in self.seeds
-                 if not (Path(a.out) / t / f"seed-{s:03d}.json").exists()]
-        sports, mports = ports(a.stations), ports(a.model)
         self.check_revisions()
+        want = self.cfg.get("abc_rigor")
+        queue = []
+        for task in self.tasks:
+            for seed in self.seeds:
+                path = Path(a.out) / task / f"seed-{seed:03d}.json"
+                if not path.exists():
+                    queue.append({"task": task, "seed": seed})
+                elif want:
+                    # A resumed trial may have been scored before the checkout was updated.
+                    saved = json.loads(path.read_text()).get("revisions", {}).get("abc_rigor")
+                    if saved and not saved.startswith(want):
+                        raise SystemExit(
+                            f"{path} used abc-rigor {saved[:8]}, the suite requires {want[:8]}: "
+                            "use a fresh output directory"
+                        )
+        sports, mports = ports(a.stations), ports(a.model)
         print(f"playground suite {Path(a.suite).name}: {len(queue)} trials left on {len(sports)} stations, models {mports}, "
               "setup: the stations' (preset, sim clock)", flush=True)
         state = {"inflight": 0}
