@@ -53,7 +53,9 @@ NUM_EXP_STEPS = 16
 DEFAULT_K = 32
 DEFAULT_D_MEM = 384
 RAW_VIDEO_BUDGET_FULL = 512
-RAW_VIDEO_BUDGET_MATCHED = 64
+RAW_VIDEO_BUDGET_MATCHED = 72
+RAW_MAX_RES_FULL = (320, 192)     # 10x6=60 tok/patch -> ALL 16 frames fit in 480 <= 512 video tokens!
+RAW_MAX_RES_MATCHED = (192, 128)  # 6x3=18 tok/patch -> 8 frames fit in 72 video tokens (~115 total tokens)!
 OUTCOME_SOURCE = "abc_oracle_terminal"
 
 # Fixed reproducible environment-seed manifest (60 env seeds verified bit-for-bit pair identical)
@@ -438,9 +440,10 @@ def prepare_raw_experience_prefix(policy, rich_exp: dict, *, video_budget: int =
     from ora.data.types import BaseObservation, Message, TextContent
     from ..icl.video_content import frame_video
 
-    video, _ = frame_video(rich_exp["demo_frames"], policy.adapter.cfg, token_budget=video_budget)
-    tag = "SUCCESS" if rich_exp["is_win"] else "FAILURE"
     compact = video_budget <= RAW_VIDEO_BUDGET_MATCHED
+    max_res = RAW_MAX_RES_MATCHED if compact else RAW_MAX_RES_FULL
+    video, v_audit = frame_video(rich_exp["demo_frames"], policy.adapter.cfg, token_budget=video_budget, max_resolution=max_res)
+    tag = "SUCCESS" if rich_exp["is_win"] else "FAILURE"
     if compact:
         header = f"Prior [{tag}] {rich_exp['prompt']}."
         tail_label = "Actions:"
@@ -479,6 +482,8 @@ def prepare_raw_experience_prefix(policy, rich_exp: dict, *, video_budget: int =
     out = dict(prep)
     out["input_ids"] = torch.cat([base_ids, tail], dim=0)
     out["position_ids"] = torch.cat([base_pos, tail_pos], dim=1)
+    out["video_plan_frames"] = int(v_audit["plan"]["frames"])
+    out["video_plan_tokens"] = int(v_audit["plan"]["tokens"])
     return out
 
 
@@ -703,8 +708,11 @@ def run_verify_w411():
         schema=rich_b["schema"], outcome_source=rich_b["outcome_source"],
         n_transitions=len(rich_b["transition_chunks"]),
         raw_full_tokens=int(prep_raw_b["input_ids"].numel()),
+        raw_full_frames=int(prep_raw_b["video_plan_frames"]),
         raw_matched_tokens=int(prep_raw_m["input_ids"].numel()),
-        ok=(n_lora == 18112512 and len(q01) == 20 and rich_b["schema"] == "rich_exp_v3_exact_1chunk"),
+        raw_matched_frames=int(prep_raw_m["video_plan_frames"]),
+        ok=(n_lora == 18112512 and len(q01) == 20 and rich_b["schema"] == "rich_exp_v3_exact_1chunk"
+            and prep_raw_b["video_plan_frames"] == NUM_EXP_STEPS),
     )
 
     ep_pack = torch.load(ROOT / ep_target["traj_dir"] / "turns.pt", map_location="cpu", weights_only=False)

@@ -58,7 +58,7 @@ ARENA_MODELS = {
     "base": dict(ckpt=None, rep="none"),
     "w411_memless_fail": dict(ckpt="w411_memless_fail", rep="none"),
     "w411_raw_fail": dict(ckpt="w411_raw_fail", rep="raw_full", video_budget=512),
-    "w411_raw_matched_fail": dict(ckpt="w411_raw_matched_fail", rep="raw_full", video_budget=64),
+    "w411_raw_matched_fail": dict(ckpt="w411_raw_matched_fail", rep="raw_full", video_budget=72),
     "w411_latent_fail": dict(ckpt="w411_latent_fail", rep="latent", k_lat=32),
     "w411_rand_latent_fail": dict(ckpt="w411_rand_latent_fail", rep="latent", k_lat=32),
 }
