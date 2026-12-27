@@ -238,7 +238,9 @@ async def interact_arena(ora, encoder, model_cfg: dict, rand_fail_pool: list[dic
         while True:
             chunk_idx += 1
             states.append(frame["state"])
-            if tag == "attempt1_empty":
+            # Match collect.py's exact 160-chunk failure window so Train, RandFail, and online FailMem
+            # share identical temporal span & phase distribution (zero train/test span mismatch!).
+            if tag == "attempt1_empty" and chunk_idx <= 160:
                 chunk_frames[chunk_idx] = dict(images=tuple(frame["images"]), state=list(frame["state"]))
             try:
                 if update:
@@ -253,7 +255,7 @@ async def interact_arena(ora, encoder, model_cfg: dict, rand_fail_pool: list[dic
                     raise
                 actions, limit = None, True
 
-            if tag == "attempt1_empty":
+            if tag == "attempt1_empty" and chunk_idx <= 160:
                 while seen_trace < len(hf.trace):
                     tr = hf.trace[seen_trace]
                     seen_trace += 1
