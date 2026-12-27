@@ -89,7 +89,26 @@ class DrawerPilotTests(unittest.TestCase):
         self.assertFalse(d["censored"])
         self.assertIsNone(d["activated_after_chunk"])
 
+    def test_latched_reentry_after_instruction_update(self):
+        targets = [dict(label=d, drawer=d) for d in "ab"]
+        trace = [dict(chunk=1, targets_delivered=0, q={"a": 0., "b": .08}, opened=["b"]),
+                 dict(chunk=2, targets_delivered=1, q={"a": .09, "b": .05}, opened=["a"]),
+                 dict(chunk=3, targets_delivered=1, q={"a": .09, "b": .06}, opened=[])]
+        self.assertEqual(pilot.target_metrics(targets, trace)[1]["first_correct_open_chunk"], 3)
+
     def test_cpu_mujoco_physical_open_ray_and_exact_reset(self):
+        # The BF16 regression venv and the official simulation venv are separate.
+        # Execute the real physics test in the latter even under full discovery.
+        from importlib.util import find_spec
+        import os
+        import subprocess
+        import sys
+        if find_spec("mujoco") is None or find_spec("gymnasium") is None:
+            self.assertNotEqual(sys.prefix, str(pilot.native.STATION.parent.parent))
+            subprocess.run([pilot.native.STATION, "-Bu", "-m", "unittest", self.id()],
+                           cwd=pilot.native.REPO, check=True, timeout=120,
+                           env=dict(os.environ, CUDA_VISIBLE_DEVICES="", PYTHONDONTWRITEBYTECODE="1"))
+            return
         import abc_sim
 
         env = abc_sim.make_env(task=pilot.TASK, render_cameras=False, chunk_dim=1, control_decimation=1)
@@ -105,6 +124,7 @@ class DrawerPilotTests(unittest.TestCase):
         initial = reset()
         drawer = "stack_1_top"
         meta = env._last_randomization.metadata
+        self.assertEqual(pilot.target_metrics(meta["target_sequence"], [])[0]["drawer"], drawer)
         self.assertLess(pilot.rails(meta, env.data)[drawer], pilot.REARM)
         with self.assertRaisesRegex(RuntimeError, "closed"):
             pilot.inspect_drawer(env.model, env.data, meta, drawer)

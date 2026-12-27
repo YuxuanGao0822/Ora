@@ -254,7 +254,9 @@ def target_metrics(targets, trace):
             for t in trace[active_at:delivered]:
                 if correct is not None:
                     break
-                if drawer in t["opened"]:
+                # The drawer can be latched across a target change, dip into
+                # the hysteresis band and return to OPEN without a new event.
+                if t["q"][drawer] >= OPEN:
                     correct = t["chunk"]
                     break
                 wrong += len(t["opened"])
@@ -377,8 +379,6 @@ class Telemetry:
         self.seen = set()
 
     def record(self, snapshot, metric, wall_s):
-        import mujoco
-
         data, model, prompt = snapshot[0], snapshot[4], snapshot[5]
         i = len(self.trace) + 1
         q = rails(self.meta, data)
@@ -397,6 +397,7 @@ class Telemetry:
                       (d in opened or any((d, x["label"]) not in self.seen
                                           for x in self.meta["drawer_objects"][d]))]
         if candidates:
+            import mujoco
             mujoco.mj_forward(model, data)
         discoveries = []
         for drawer in candidates:
