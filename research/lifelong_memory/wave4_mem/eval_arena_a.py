@@ -50,8 +50,8 @@ MODULE = "research.lifelong_memory.wave4_mem.eval_arena_a"
 TASK = "sweep_away_paper_scraps_from_table"
 DEV_SEEDS = tuple(s for s in range(2200, 2221) if s != 2213)
 TEST_SEEDS = tuple(range(2400, 2420))
-HARD_TIMEOUT = 8 * 3600
-EPISODE_TIMEOUT = 3600
+HARD_TIMEOUT = 16 * 3600
+EPISODE_TIMEOUT = 7200  # Up to 4 full 768-chunk attempts per failed seed (A1 + A2_empty + A2_failmem + A2_rand)
 
 # Supported model checkpoints for Arena A causal evaluation
 ARENA_MODELS = {
