@@ -30,6 +30,10 @@ PREFIX_INFO = dict(l_mem=49, k_lat=32)
 ROOT = arena.ROOT / "mean_prefix_probe"
 
 
+class UndefinedSlotError(ValueError):
+    """A slot has zero norm or no numerically well-defined mean direction."""
+
+
 def matched_mean(z):
     """N x K x H encoder outputs -> one 1 x K x H prefix, before BF16 prefill."""
     import torch
@@ -42,7 +46,7 @@ def matched_mean(z):
     raw = mean.norm(dim=-1)
     target = norms.mean(dim=0, keepdim=True)
     if (norms <= 0).any() or (raw <= 1e-12 * target).any():
-        raise ValueError("Cannot match a zero or cancelling latent slot")
+        raise UndefinedSlotError("Cannot match a zero or cancelling latent slot")
     prefix = mean * (target / raw).unsqueeze(-1)
     matched = prefix.norm(dim=-1)
     if not torch.isfinite(prefix).all() or not torch.allclose(matched, target, rtol=1e-12, atol=0):
@@ -66,8 +70,6 @@ def matched_mean(z):
 def build_prefix(model):
     """Identical CPU computation for check-only and policy. Never build missing caches."""
     import torch
-    from safetensors import safe_open
-    from . import cf_dpo as cf
     from . import wave4_1_1 as w
 
     cfg = arena.ARENA_MODELS[model]
@@ -76,6 +78,20 @@ def build_prefix(model):
     path = arena.ROOT / "checkpoints" / cfg["ckpt"] / "final" / "rich_encoder.pt"
     encoder = w.RichLatentMemoryFormer(k_lat=cfg["k_lat"]).eval().requires_grad_(False)
     encoder.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
+    z, sources, _ = encode_train_failures(encoder)
+    prefix, diag = matched_mean(z)
+    diag.update(model=model, checkpoint=str(path), sources=sources)
+    return prefix, diag
+
+
+def encode_train_failures(encoder):
+    """Encode the paired Train failures and measure the frozen FSQ tokens they contain."""
+    import torch
+    from safetensors import safe_open
+    from . import cf_dpo as cf
+
+    if encoder.training or any(p.device.type != "cpu" for p in encoder.parameters()):
+        raise ValueError("Train diagnostics require a CPU encoder in eval mode")
     pairs = cf.training_pairs(arena.native.read(arena.ROOT / "bank_index.json"))
     failures, sources = [], []
     for pair in pairs:
@@ -104,11 +120,12 @@ def build_prefix(model):
 
         with torch.inference_mode():
             z = torch.cat([encoder(rich, embed) for rich in failures])
+            tokens, counts = ids.long().unique(return_counts=True)
+            # Average over all 25 x 16 x 5 occurrences, including repeated tokens.
+            fsq_l2 = float((embed(tokens).double().norm(dim=-1) * counts).sum() / ids.numel())
     if z.shape != (25, 32, 4096):
         raise ValueError(f"Unexpected Train encoding shape {tuple(z.shape)}")
-    prefix, diag = matched_mean(z)
-    diag.update(model=model, checkpoint=str(path), sources=sources)
-    return prefix, diag
+    return z, sources, fsq_l2
 
 
 def _check_reset(attempt, first):
