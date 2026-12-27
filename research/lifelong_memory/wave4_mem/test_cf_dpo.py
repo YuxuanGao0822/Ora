@@ -288,7 +288,7 @@ class TestCleanStart(unittest.TestCase):
         self.assertFalse(torch.equal(enc.queries, cf.fresh_encoder(41, .02, 32).queries))
         rich = dict(vis_views=torch.zeros(16, 6, 32), vis_delta=torch.zeros(16, 32),
                     state_norm=torch.zeros(16, 20), state_delta=torch.zeros(16, 20),
-                    meta=torch.zeros(16, 4), cot_segs=torch.zeros(3, 32), task_emb=torch.zeros(32),
+                    meta=torch.zeros(16, 4), cot_segs=torch.zeros(3, 32), task_emb=torch.zeros(1, 32),
                     act_slots=torch.zeros(16, 5, dtype=torch.long))
         for e, scale in [(enc, .02), (other, .05)]:
             with torch.no_grad():
@@ -607,6 +607,63 @@ class TestSplitReplay(unittest.TestCase):
             self.assertEqual(param.grad[0].abs().sum(), 0)
             self.assertEqual(param.grad[2].abs().sum(), 0)
             self.assertGreater(param.grad[1].abs().sum(), 0)
+
+    def test_cpu_hybrid_cache_and_late_reattachment(self):
+        # Keep all 24 recurrent / 8 full-attention layers but shrink the
+        # hidden dimension. Use native CPU reference kernels, no serving GPU.
+        from research.ora_followup.rl_native.timing import kernels
+        from transformers.models.qwen3_5 import modeling_qwen3_5 as qm
+
+        class Model(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.config = qm.Qwen3_5TextConfig(
+                    vocab_size=32, hidden_size=32, intermediate_size=64,
+                    num_attention_heads=2, num_key_value_heads=1, head_dim=16,
+                    linear_key_head_dim=8, linear_value_head_dim=8, linear_num_key_heads=2,
+                    linear_num_value_heads=4, rope_parameters=dict(
+                        rope_type="default", rope_theta=10000., partial_rotary_factor=1., mrope_section=[4, 2, 2]))
+                self.net = qm.Qwen3_5TextModel(self.config)
+                self.model = SimpleNamespace(language_model=self.net)
+                self.lm_head = torch.nn.Linear(32, 32, bias=False)
+
+            def get_base_model(self):
+                return self
+
+            def get_input_embeddings(self):
+                return self.net.embed_tokens
+
+        def turn(i, targets):
+            return dict(full_ids=torch.tensor([19, 20] + targets[:-1]), n_input=2,
+                        obs_pos=torch.arange(2).expand(3, -1), targets=targets, evicted=i != 0,
+                        image_token_id=31, vis_feats=torch.empty(0, 32), forced_opening=i == 0,
+                        kind="text" if i == 0 else "action", chunk_idx=max(1, i))
+
+        tokenizer = SimpleNamespace(encode=lambda s, **kw: [19] * (10 if s == w.MEM_HDR_TEXT else 7))
+        policy = SimpleNamespace(protocol=self.proto, terminal_id=18, terminal_b_id=5, tokenizer=tokenizer)
+        with torch.random.fork_rng(devices=[]), kernels("baseline_eager", False):
+            torch.random.default_generator.manual_seed(7)
+            model = Model().eval()
+            z = torch.nn.Parameter(.02 * torch.randn(1, 32, 32))
+
+            def run(k, **kw):
+                turns = [turn(0, [1, 4, 2, 3, 18]),
+                         turn(1, [8, 11, 12, 14 if k == "rejected" else 15, 16, 2, 3, 18]),
+                         turn(2, [9, 11, 12, 14, 17, 2, 3, 18])]
+                ctx = {} if k == "empty" else dict(encoder=lambda rich, emb: z + rich,
+                                                   rich_exp=.001 if k == "random" else .0)
+                return cf.replay_episode(model, policy, None, turns, window_turns=2,
+                                         eligible_init=True, **ctx, **kw)
+
+            _, obj = cf.parse_args(["verify", "--init-mode", "clean_memless"])
+            with patch.object(w, "_reattach_mem_kv", wraps=w._reattach_mem_kv) as reattach:
+                metrics = cf.backward_pair(run, None, obj, drop=True)
+            self.assertGreaterEqual(reattach.call_count, 2)
+            self.assertTrue(metrics["init_active"])
+            self.assertEqual(metrics["branches"]["chosen"]["n_fsq"], 10)
+            for grad in (z.grad, model.lm_head.weight.grad):
+                self.assertTrue(torch.isfinite(grad).all())
+                self.assertGreater(grad.norm().item(), 0)
 
 
 if __name__ == "__main__":
