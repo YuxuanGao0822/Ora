@@ -93,44 +93,79 @@ def checked_pair(pair):
 
 @dataclass(frozen=True)
 class Objective:
-    beta: float = 0.01
-    lambda_dpo: float = 0.1
-    lambda_ct: float = 0.001
-    gamma: float = 1.0
+    # |preference| <= .05 gives |logit| <= 1. At the reference, DPO's
+    # coefficient is .4. Its upper bound plus an active hinge is .8 + .2.
+    beta: float = 20.0
+    lambda_dpo: float = 0.04
+    lambda_ct: float = 0.2
+    gamma: float = 0.015  # nats per W411 action/route token in motor_mean
     w_motor: float = 1.0
     w_think: float = 0.25
+    score_mode: str = "motor_mean"
 
 
-def logp(stats):
-    return -(stats["act_nll"] * stats["n_act"] + stats["text_nll"] * stats["n_text"])
+def logp(stats, obj=Objective()):
+    """Score scalar or batched W411 channel means. Counts are audit data only."""
+    if obj.score_mode == "motor_mean":
+        return -stats["act_nll"]
+    if obj.score_mode == "weighted_mean":
+        return -(obj.w_motor * stats["act_nll"] + obj.w_think * stats["text_nll"])
+    raise ValueError(f"Unknown score mode: {obj.score_mode}")
+
+
+def reference_record(stats, obj):
+    """Freeze both scores and the underlying means/counts before any update."""
+    record = dict(score_mode=obj.score_mode, w_motor=obj.w_motor, w_think=obj.w_think)
+    for branch in ("chosen", "rejected"):
+        s = stats[branch]
+        record[branch] = dict(score=logp(s, obj), act_nll=s["act_nll"], text_nll=s["text_nll"],
+                              n_act=s["n_act"], n_text=s["n_text"])
+    return record
 
 
 def score_gradients(stats, reference, obj):
     """Differentiate the objective w.r.t. W411's two channel means per branch.
 
-    DPO and margin use sums on the saved spans, including legal routes and text.
-    Only BC uses channel means. Empty dropout replaces BC's context, leaving both
-    comparisons intact. The fixed reference supplies logp(+), logp(-).
+    Empty dropout replaces only BC's context. Gradients include each term's
+    loss coefficient, before batch scaling. The fixed reference supplies
+    per-token scores for the chosen and rejected trajectories, as a frozen
+    record or an ordered pair of scalar scores.
     """
     import torch
     from torch.nn import functional as F
 
     means = torch.tensor([[s["act_nll"], s["text_nll"]] for s in stats.values()],
                          dtype=torch.float64, requires_grad=True)
-    counts = torch.tensor([[s["n_act"], s["n_text"]] for s in stats.values()])
-    ll = dict(zip(stats, -(means * counts).sum(1), strict=True))
+    counts = [[s["n_act"], s["n_text"]] for s in stats.values()]
+    if any(n_act <= 0 or n_text < 0 for n_act, n_text in counts):
+        raise ValueError(f"Invalid W411 token counts: {counts}")
+    scores = logp(dict(act_nll=means[:, 0], text_nll=means[:, 1]), obj)
+    ll = dict(zip(stats, scores, strict=True))
+    if isinstance(reference, dict):
+        if (reference["score_mode"] != obj.score_mode or
+                (obj.score_mode == "weighted_mean" and
+                 (reference["w_motor"], reference["w_think"]) != (obj.w_motor, obj.w_think))):
+            raise ValueError("Reference and policy score definitions differ")
+        reference = (reference["chosen"]["score"], reference["rejected"]["score"])
     bc = means[list(stats).index("empty" if "empty" in stats else "chosen")]
     fbc = obj.w_motor * bc[0] + obj.w_think * bc[1]
     ratio = (ll["chosen"] - reference[0]) - (ll["rejected"] - reference[1])
     dpo = F.softplus(-obj.beta * ratio)
     gap = ll["chosen"] - ll["random"]
     ct = F.relu(obj.gamma - gap)
-    loss = fbc + obj.lambda_dpo * dpo + obj.lambda_ct * ct
-    weights, = torch.autograd.grad(loss, means)
+    terms = dict(fbc=fbc, dpo=obj.lambda_dpo * dpo, ct=obj.lambda_ct * ct)
+    loss = sum(terms.values())
+    grads = {name: torch.autograd.grad(term, means, retain_graph=True)[0]
+             for name, term in terms.items()}
+    weights = sum(grads.values())
+    by_term = {name: dict(zip(stats, grad.tolist(), strict=True))
+               for name, grad in grads.items()}
     metrics = dict(loss=loss.item(), fbc=fbc.item(), dpo=dpo.item(), ct=ct.item(),
                    preference=ratio.item(), memory_gap=gap.item(),
-                   logp={k: x.item() for k, x in ll.items()}, counts=counts.tolist())
-    if not math.isfinite(metrics["loss"]) or not torch.isfinite(weights).all():
+                   score_mode=obj.score_mode, logp={k: x.item() for k, x in ll.items()}, counts=counts,
+                   grad_channels=["act_nll", "text_nll"], grad_weights=by_term)
+    if (not math.isfinite(metrics["loss"]) or not torch.isfinite(means).all()
+            or not torch.isfinite(weights).all()):
         raise FloatingPointError(metrics)
     return dict(zip(stats, weights.tolist(), strict=True)), metrics
 
@@ -140,14 +175,17 @@ def backward_pair(replay, reference, obj, *, drop=False, scale=1.0):
     branches = ["chosen", "rejected", "random"] + (["empty"] if drop else [])
     stats = {k: replay(k, backward=False) for k in branches}
     if reference is None:  # verification at the unmodified reference
-        reference = logp(stats["chosen"]), logp(stats["rejected"])
+        reference = reference_record(stats, obj)
     weights, metrics = score_gradients(stats, reference, obj)
     for k, (motor, think) in weights.items():
         if motor == think == 0:
             continue
         again = replay(k, backward=True, w_motor=motor, w_think=think, loss_scale=scale)
+        # Check each channel even if its score coefficient is zero or the
+        # changes cancel in weighted_mean. A sum can hide either discrepancy.
         if (any(stats[k][n] != again[n] for n in ("n_act", "n_text"))
-                or not math.isclose(logp(stats[k]), logp(again), abs_tol=1e-5, rel_tol=1e-7)):
+                or any(not math.isclose(stats[k][n], again[n], abs_tol=1e-8, rel_tol=1e-7)
+                       for n in ("act_nll", "text_nll"))):
             raise RuntimeError(f"Non-reproducible {k} replay: {stats[k]} vs {again}")
     return metrics
 
@@ -204,9 +242,10 @@ class W411Replay:
                                            window_turns=self.cfg["window_turns"], **context[branch], **kw)
         return run
 
-    def reference(self, pair):
+    def reference(self, pair, obj):
         run = self.prepare(pair)
-        return tuple(logp(run(k, backward=False)) for k in ("chosen", "rejected"))
+        stats = {k: run(k, backward=False) for k in ("chosen", "rejected")}
+        return reference_record(stats, obj)
 
     def save(self, path):
         import torch
@@ -248,10 +287,10 @@ def train(engine, pairs, obj, args, gate):
     manifest = dict(source=args.model, args=vars(args), objective=asdict(obj), gate=gate,
                     sha=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=w.native.REPO, text=True).strip(),
                     train_config=cfg, train_seeds=[p.seed for p in pairs],
-                    spans="saved legal action/route + text logp sums", dropout_target="MC-FBC only")
+                    spans="saved W411 action/route and text channel means", dropout_target="MC-FBC only")
     w.native.write(out / "manifest.json", manifest)
     rng = random.Random(args.seed)
-    refs = {p.seed: engine.reference(p) for p in pairs}
+    refs = {p.seed: engine.reference(p, obj) for p in pairs}
     w.native.write(out / "reference.json", refs)
     groups = list(engine.groups())
     parameters = [p for g in groups for p in g["params"]]
@@ -305,7 +344,12 @@ def main(argv=None):
     parser.add_argument("--epochs", type=int, default=4)
     parser.add_argument("--dropout", type=float, default=0.2)
     for k, default in asdict(Objective()).items():
-        parser.add_argument("--" + k.replace("_", "-"), type=float, default=default)
+        if k == "score_mode":
+            parser.add_argument("--score-mode", choices=("motor_mean", "weighted_mean"), default=default,
+                                help="DPO/CT use negative action/route mean NLL (default) or negative "
+                                     "weighted sum of action/route and text mean NLLs")
+        else:
+            parser.add_argument("--" + k.replace("_", "-"), type=float, default=default)
     args = parser.parse_args(argv)
     from . import wave4_1_1 as w
 
