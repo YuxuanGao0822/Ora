@@ -210,6 +210,16 @@ def replay_win(model, policy, scfg, turns, prefixes):
         asyncio.run(hf.close())
 
 
+def paired_utilities(row):
+    """Positive utility means lower same-scene NLL on this exact win."""
+    rand, same = (row[source]["arms"] for source in SOURCES)
+    return {
+        arm: {c: dict(u_fail_vs_empty=rand["empty"][c] - same[arm][c],
+                      u_fail_vs_rand_fail=rand[arm][c] - same[arm][c]) for c in CHANNELS}
+        for arm in ARMS
+    }
+
+
 def summarize(rows):
     """Average per-trajectory means, never token-pool or substitute all ten for paired Val."""
     result = {}
@@ -219,21 +229,14 @@ def summarize(rows):
                  for a in ARMS}
         result[source] = dict(n=len(subset), arms=means, decomposition=decompose(means))
 
-    paired = [r for r in rows if "same_scene_fail" in r]
-    utilities = {}
-    for arm in ARMS:
-        by_channel = {}
-        for channel in CHANNELS:
-            def difference(row, baseline):
-                return (row["rand_fail"]["arms"][baseline][channel]
-                        - row["same_scene_fail"]["arms"][arm][channel])
-
-            by_channel[channel] = {
-                name: math.fsum(difference(r, baseline) for r in paired) / len(paired)
-                for name, baseline in (("u_fail_vs_empty", "empty"), ("u_fail_vs_rand_fail", arm))
-            }
-        utilities[arm] = by_channel
-    result["paired"] = dict(n=len(paired), arms=utilities)
+    paired = {r["win"]: paired_utilities(r) for r in rows if "same_scene_fail" in r}
+    _require(len(paired) == 2, "Expected two distinct paired wins")
+    utilities = {
+        arm: {c: {name: math.fsum(u[arm][c][name] for u in paired.values()) / len(paired)
+                  for name in ("u_fail_vs_empty", "u_fail_vs_rand_fail")} for c in CHANNELS}
+        for arm in ARMS
+    }
+    result["paired"] = dict(n=len(paired), arms=utilities, by_win=paired)
     return result
 
 

@@ -105,7 +105,9 @@ class CacheTest(unittest.TestCase):
         shifted, _ = raw.intervene(self.full, "pos_shift_only", 7, 5)
         gdn, _ = raw.intervene(self.full, "gdn_only_kv_evict", 7, 5)
         pristine, _ = raw.intervene(self.full, "full_32l", 7, 5)
-        forward = lambda cursor: raw.w._forward_turn(self.model, cursor, self.turns[0])
+        def forward(cursor):
+            return raw.w._forward_turn(self.model, cursor, self.turns[0])
+
         h = forward(shifted)
         self.assertTrue(torch.equal(forward(fresh), h))
         self.assertFalse(torch.equal(forward(gdn), h))
@@ -122,9 +124,11 @@ class CacheTest(unittest.TestCase):
                 raw.check_cache(branch, "gdn_only_kv_evict", 7, 5, reference=self.full)
         branch, _ = raw.intervene(self.full, "kv_only_gdn_reset", 7, 5)
         raw._gdn(branch)[0].has_previous_state[0] = True
-        with self.assertRaises(RuntimeError):
+        with self.assertRaisesRegex(RuntimeError, "stale GDN flag"):
             raw.check_cache(branch, "kv_only_gdn_reset", 7, 5)
-        branch._kv[-1].crop(0)
+        branch, _ = raw.intervene(self.full, "kv_only_gdn_reset", 7, 5)
+        branch._kv[-1].crop(-1)
+        self.assertEqual(branch._kv[-1].get_seq_length(), 6)
         with self.assertRaisesRegex(RuntimeError, "KV length"):
             raw.check_cache(branch, "kv_only_gdn_reset", 7, 5)
 
@@ -190,10 +194,11 @@ class ValidationTest(unittest.TestCase):
     def test_paired_utility_and_log_rounding(self):
         rows = [{"rand_fail": dict(arms=_arms([2.] * 5))} for _ in range(8)]
         for x in (0., 1.):
-            rows.append({"rand_fail": dict(arms=_arms([1.+x, 1., 2., 3., 1.25+x])),
+            rows.append({"win": str(1058 + int(x)), "rand_fail": dict(arms=_arms([1.+x, 1., 2., 3., 1.25+x])),
                          "same_scene_fail": dict(arms=_arms([1.+x, 1., 2., 2., 1.5+x]))})
         summary = raw.summarize(rows)
         self.assertEqual(summary["paired"]["n"], 2)
+        self.assertEqual(set(summary["paired"]["by_win"]), {"1058", "1059"})
         for channel in raw.CHANNELS:
             u = summary["paired"]["arms"]["full_32l"][channel]
             self.assertEqual(u, dict(u_fail_vs_empty=-.5, u_fail_vs_rand_fail=-.25))
