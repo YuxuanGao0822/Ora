@@ -63,7 +63,18 @@ ARENA_MODELS = {
     "w411_raw_matched_fail": dict(ckpt="w411_raw_matched_fail", rep="raw_full", video_budget=72),
     "w411_latent_fail": dict(ckpt="w411_latent_fail", rep="latent", k_lat=32),
     "w411_rand_latent_fail": dict(ckpt="w411_rand_latent_fail", rep="latent", k_lat=32),
+    "cf_dpo_v1_ep1": dict(ckpt="cf_dpo_w411_latent_fail_v1_motor_mean", subdir="epoch_1", rep="latent", k_lat=32),
+    "cf_dpo_v1_final": dict(ckpt="cf_dpo_w411_latent_fail_v1_motor_mean", subdir="final", rep="latent", k_lat=32),
+    "cf_dpo_a0_ep1": dict(ckpt="cf_dpo_w411_memless_fail_a0_fsq_mean", subdir="epoch_1", rep="latent", k_lat=32),
+    "cf_dpo_a0_final": dict(ckpt="cf_dpo_w411_memless_fail_a0_fsq_mean", subdir="final", rep="latent", k_lat=32),
 }
+
+
+def checkpoint_dir(model_cfg: dict) -> Path | None:
+    """Resolve the shared LoRA and encoder directory for this Arena A arm."""
+    if model_cfg["ckpt"] is None:
+        return None
+    return ROOT / "checkpoints" / model_cfg["ckpt"] / model_cfg.get("subdir", "final")
 
 
 def selected_gpus() -> tuple[int, ...]:
@@ -315,8 +326,8 @@ async def arena_policy(fd: int, model_name: str):
     model_cfg = ARENA_MODELS[model_name]
     ora = FrozenOra(native.MODEL)
     encoder = None
-    if model_cfg["ckpt"] is not None:
-        ckpt_dir = ROOT / "checkpoints" / model_cfg["ckpt"] / "final"
+    ckpt_dir = checkpoint_dir(model_cfg)
+    if ckpt_dir is not None:
         ora.backend.engine = PeftModel.from_pretrained(ora.backend.engine, str(ckpt_dir), is_trainable=False).eval()
         if model_cfg["rep"] == "latent":
             enc_p = ckpt_dir / "rich_encoder.pt"
