@@ -56,12 +56,24 @@ EPISODE_TIMEOUT = 3600
 # Supported model checkpoints for Arena A causal evaluation
 ARENA_MODELS = {
     "base": dict(ckpt=None, rep="none"),
+    "pilot_memless": dict(ckpt="pilot_memless", rep="none"),
+    "pilot_memless_all_lm": dict(ckpt="pilot_memless_all_lm", rep="none"),
     "w411_memless_fail": dict(ckpt="w411_memless_fail", rep="none"),
     "w411_raw_fail": dict(ckpt="w411_raw_fail", rep="raw_full", video_budget=512),
     "w411_raw_matched_fail": dict(ckpt="w411_raw_matched_fail", rep="raw_full", video_budget=72),
     "w411_latent_fail": dict(ckpt="w411_latent_fail", rep="latent", k_lat=32),
     "w411_rand_latent_fail": dict(ckpt="w411_rand_latent_fail", rep="latent", k_lat=32),
 }
+
+
+def selected_gpus() -> tuple[int, ...]:
+    raw = os.environ.get("ARENA_GPUS", "").strip()
+    if not raw:
+        return tuple(native.GPUS)
+    gpus = tuple(int(x) for x in raw.split(",") if x.strip())
+    if not gpus or any(g not in native.GPUS for g in gpus):
+        raise ValueError(f"ARENA_GPUS={raw!r} must be a nonempty subset of {native.GPUS}")
+    return gpus
 
 
 def configure():
@@ -373,8 +385,9 @@ def arena_pool(model_name: str, deadline: float):
         PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
     )
     wires, jobs = [], []
+    eval_gpus = selected_gpus()
     try:
-        for gpu in native.GPUS:
+        for gpu in eval_gpus:
             parents, children = zip(*(Pipe() for _ in range(3)))
             wires.extend(parents)
             fds = tuple(c.fileno() for c in children)
@@ -441,12 +454,13 @@ def run_arena(sha: str, model_name: str, split: str = "dev", decoding: str = "de
                         a2r = row["attempt2_randfail"]["final_success"] if row["attempt2_randfail"] else None
                         native.log(f"done {model_name} s={row['seed']} a1={a1} | a2_empty={a2e} a2_failmem={a2f} a2_rand={a2r}")
     finally:
+        eval_gpus = selected_gpus()
         for _ in range(120):
             st = infra.gpu_status()
-            if all(st.get(g) == 79872 for g in native.GPUS):
+            if all(st.get(g) == 79872 for g in eval_gpus):
                 break
             sleep(1)
-        native.log("GPU status after Arena A:", infra.gpu_status())
+        native.log("GPU status after Arena A:", {g: infra.gpu_status().get(g) for g in eval_gpus})
     print(json.dumps(audit_arena(model_name, split), indent=2, ensure_ascii=False))
 
 
