@@ -8,6 +8,7 @@ import json
 from multiprocessing.connection import Pipe
 import os
 from pathlib import Path
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -71,9 +72,13 @@ class TestMean(unittest.TestCase):
 
     def test_train_pairs_only_and_frozen_embedding_slice(self):
         class Encoder(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.register_buffer("gain", torch.ones(()))
+
             def forward(self, rich, embed):
                 self_check.assertFalse(self.training or torch.is_grad_enabled())
-                return embed(rich["act_slots"])[0, 0].expand(1, 32, -1)
+                return self.gain * embed(rich["act_slots"])[0, 0].expand(1, 32, -1)
 
         self_check = self
         with tempfile.TemporaryDirectory() as tmp:
@@ -93,17 +98,52 @@ class TestMean(unittest.TestCase):
             arena.native.write(root / "bank_index.json", dict(tasks={arena.TASK: rows}))
             save_file({"model.language_model.embed_tokens.weight": torch.arange(3.)[:, None].repeat(1, 4096)},
                       root / "model.safetensors")
-            for model in probe.MODELS:
-                folder = root / "checkpoints" / model / "final"
+            hashes = {}
+            for gain, model in enumerate(probe.MODELS, 1):
+                cfg = arena.ARENA_MODELS[model]
+                folder = root / "checkpoints" / cfg["ckpt"] / cfg.get("subdir", "final")
                 folder.mkdir(parents=True)
-                torch.save({}, folder / "rich_encoder.pt")
+                torch.save({"gain": torch.tensor(float(gain))}, folder / "rich_encoder.pt")
                 with (patch.object(arena, "ROOT", root), patch.object(arena.native, "MODEL", root),
                       patch.object(w, "RichLatentMemoryFormer", return_value=Encoder())):
                     prefix, d = probe.build_prefix(model)
                 self.assertEqual([s["seed"] for s in d["sources"]], list(range(1000, 1025)))
                 self.assertEqual(d["shape"], [1, 32, 4096])
-                self.assertTrue((prefix == 2.).all())
+                self.assertTrue((prefix == 2. * gain).all())
                 self.assertEqual(d["checkpoint"], str(folder / "rich_encoder.pt"))
+                hashes[model] = d["bf16_sha256"]
+            self.assertNotEqual(hashes["cf_dpo_v1_ep1"], hashes[MODEL])
+            self.assertNotEqual(hashes["cf_dpo_v1_ep1"], hashes["cf_dpo_v1_final"])
+
+    def test_registered_latents_only_and_no_final_fallback(self):
+        for name in ("cf_dpo_v1_ep1", "cf_dpo_v1_final", "cf_dpo_a0_ep1", "cf_dpo_a0_final"):
+            self.assertEqual(probe._parse(["--model", name, "--check-only"]).model, name)
+        for name in ("base", "w411_memless_fail", "w411_raw_fail"):
+            with self.assertRaises(ValueError):
+                probe.build_prefix(name)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(arena, "ROOT", Path(tmp)):
+            final = arena.checkpoint_dir(arena.ARENA_MODELS["cf_dpo_v1_final"])
+            final.mkdir(parents=True)
+            torch.save({}, final / "rich_encoder.pt")
+            with patch.object(w, "RichLatentMemoryFormer"), self.assertRaises(FileNotFoundError):
+                probe.build_prefix("cf_dpo_v1_ep1")
+
+    def test_policy_uses_adapter_from_prefix_checkpoint(self):
+        model = "cf_dpo_v1_ep1"
+        folder = arena.ROOT / "checkpoints/cf_dpo_w411_latent_fail_v1_motor_mean/epoch_1"
+        diag = {"checkpoint": str(folder / "rich_encoder.pt")}
+        ora, peft = Mock(), Mock()
+        base = ora.backend.engine
+        engine = peft.from_pretrained.return_value.eval.return_value
+        engine.get_input_embeddings.return_value.weight.device = torch.device("cpu")
+        modules = {"peft": SimpleNamespace(PeftModel=peft),
+                   "research.lifelong_memory.icl.cot_injector": SimpleNamespace(FrozenOra=Mock(return_value=ora))}
+        with (patch.dict(sys.modules, modules), patch.object(probe, "Connection"),
+              patch.object(probe, "build_prefix", return_value=(torch.zeros(1, 32, 2), diag)),
+              patch.object(arena.infra, "receive", return_value=None)):
+            asyncio.run(probe._policy(42, model))
+        peft.from_pretrained.assert_called_once_with(base, str(folder), is_trainable=False)
+        ora.shutdown.assert_called_once()
 
 
 class TestRetry(unittest.TestCase):

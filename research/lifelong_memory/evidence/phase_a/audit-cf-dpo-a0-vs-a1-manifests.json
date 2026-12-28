@@ -1,0 +1,225 @@
+{
+  "source_manifests": [
+    {
+      "path": "checkpoints/cf_dpo_w411_memless_fail_a0_fsq_mean/manifest.json",
+      "sha256": "8fd7bb166a7d7155782fd1e6a1487fe24a00f5c7d373e390fbbe07f8ea31d3e7",
+      "sha": "367aee69f8fc848f749c1e85133380b8d26170f2"
+    },
+    {
+      "path": "checkpoints/cf_dpo_a1_w411_memless_fail_a1_fsq_mean/manifest.json",
+      "sha256": "97eb2fcdc5e1d73fb842d9576dc24398fbfa84e34436697be3388772e4c19533",
+      "sha": "124b8e817741c74304a0945d8901d08e522a41b7"
+    }
+  ],
+  "fields": {
+    "lambda_ct": {
+      "a0": 0.2,
+      "a1": 0.2,
+      "match": true
+    },
+    "lambda_dpo": {
+      "a0": 0.04,
+      "a1": 0.04,
+      "match": true
+    },
+    "lambda_dpo_init": {
+      "a0": 0.02,
+      "a1": 0.02,
+      "match": true
+    },
+    "beta": {
+      "a0": 20.0,
+      "a1": 20.0,
+      "match": true
+    },
+    "beta_init": {
+      "a0": 2.0,
+      "a1": 2.0,
+      "match": true
+    },
+    "gamma": {
+      "a0": 0.015,
+      "a1": 0.015,
+      "match": true
+    },
+    "lr": {
+      "a0": 1.5e-05,
+      "a1": 1.5e-05,
+      "match": true
+    },
+    "enc_lr": {
+      "a0": 0.0001,
+      "a1": 0.0001,
+      "match": true
+    },
+    "seed": {
+      "a0": 42,
+      "a1": 42,
+      "match": true
+    },
+    "dropout": {
+      "a0": 0.2,
+      "a1": 0.2,
+      "match": true
+    },
+    "epochs": {
+      "a0": 4,
+      "a1": 4,
+      "match": true
+    },
+    "grad_accum": {
+      "a0": 4,
+      "a1": 4,
+      "match": true
+    },
+    "score_mode": {
+      "a0": "fsq_mean",
+      "a1": "fsq_mean",
+      "match": true
+    },
+    "init_mode": {
+      "a0": "clean_memless",
+      "a1": "clean_memless",
+      "match": true
+    },
+    "init_out_scale": {
+      "a0": 0.02,
+      "a1": 0.02,
+      "match": true
+    },
+    "train_seeds": {
+      "a0": [
+        1000,
+        1008,
+        1010,
+        1013,
+        1015,
+        1016,
+        1017,
+        1019,
+        1021,
+        1023,
+        1024,
+        1025,
+        1026,
+        1029,
+        1034,
+        1035,
+        1036,
+        1037,
+        1041,
+        1042,
+        1043,
+        1044,
+        1046,
+        1048,
+        1049
+      ],
+      "a1": [
+        1000,
+        1008,
+        1010,
+        1013,
+        1015,
+        1016,
+        1017,
+        1019,
+        1021,
+        1023,
+        1024,
+        1025,
+        1026,
+        1029,
+        1034,
+        1035,
+        1036,
+        1037,
+        1041,
+        1042,
+        1043,
+        1044,
+        1046,
+        1048,
+        1049
+      ],
+      "match": true
+    }
+  },
+  "match_count": 16,
+  "additional_checks": [
+    "objective",
+    "initial_geometry",
+    "pair_audit",
+    "source",
+    "train_config",
+    "eval",
+    "dropout_target",
+    "all common RNG seeds"
+  ],
+  "common_code_diff": [],
+  "run_ids": [
+    "a0_fsq_mean",
+    "a1_fsq_mean"
+  ],
+  "rng_seeds": [
+    {
+      "order": 42,
+      "mismatches": 43,
+      "bc_dropout": 44
+    },
+    {
+      "order": 42,
+      "mismatches": 43,
+      "bc_dropout": 44,
+      "anti": 45
+    }
+  ],
+  "regularizers": [
+    "one-sided coordinate std floor",
+    "squared off-diagonal slot correlations"
+  ],
+  "anti": {
+    "batch": 8,
+    "eps": 1e-08,
+    "tau_var": 0.25,
+    "lambda_var": 0.01,
+    "lambda_cov": 0.002,
+    "features": "unit slots before out_scale",
+    "sampling": "Current failures plus distinct Train supplement (4+4, tail 1+7)"
+  },
+  "verify": {
+    "enc_grad_norm_policy": 0.6484509706497192,
+    "enc_grad_norm_anti": 0.012259834446012974,
+    "norms": {
+      "lora": 0.7263762354850769,
+      "encoder": 0.6484509706497192
+    },
+    "anti_var": 0.020196054130792618,
+    "anti_cov": 0.9522833824157715,
+    "anti_loss": 0.0021065273322165012,
+    "batch_residual_energy": 0.07950085401535034,
+    "batch_pairwise_cos": 0.909142017364502
+  },
+  "anti_over_policy_pct": 1.890633987906466,
+  "gate_comparison": [
+    {
+      "seed": 1000,
+      "random_seed": 1008,
+      "loss": 1.0750903492492299,
+      "norms": {
+        "lora": 0.7265682220458984,
+        "encoder": 0.6480007767677307
+      }
+    },
+    {
+      "seed": 1000,
+      "random_seed": 1008,
+      "loss": 1.0750903492492299,
+      "norms": {
+        "lora": 0.7263762354850769,
+        "encoder": 0.6484509706497192
+      }
+    }
+  ],
+  "scope": "Matched configured factors, including training pairs. Different runs and diagnostics. Gate floating point results differ slightly. Not a bit-exact training reproduction."
+}

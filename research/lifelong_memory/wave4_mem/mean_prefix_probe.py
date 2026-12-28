@@ -23,7 +23,8 @@ from . import audit_phase_a as audit
 from . import eval_arena_a as arena
 
 MODULE = "research.lifelong_memory.wave4_mem.mean_prefix_probe"
-MODELS = ("w411_latent_fail", "w411_rand_latent_fail")
+MODELS = tuple(name for name, cfg in arena.ARENA_MODELS.items()
+               if cfg["rep"] == "latent" and cfg.get("k_lat") == 32 and cfg["ckpt"])
 TAG = "attempt2_mean_prefix"
 BASELINES = (audit.FIRST, audit.EMPTY, audit.FAIL, audit.RAND)
 PREFIX_INFO = dict(l_mem=49, k_lat=32)
@@ -72,10 +73,10 @@ def build_prefix(model):
     import torch
     from . import wave4_1_1 as w
 
+    if model not in MODELS:
+        raise ValueError(f"Expected a registered K=32 latent checkpoint: {model}")
     cfg = arena.ARENA_MODELS[model]
-    if model not in MODELS or cfg["rep"] != "latent" or cfg["k_lat"] != 32:
-        raise ValueError(f"Expected a W411 K=32 latent checkpoint: {model}")
-    path = arena.ROOT / "checkpoints" / cfg["ckpt"] / "final" / "rich_encoder.pt"
+    path = arena.checkpoint_dir(cfg) / "rich_encoder.pt"
     encoder = w.RichLatentMemoryFormer(k_lat=cfg["k_lat"]).eval().requires_grad_(False)
     encoder.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
     z, sources, _ = encode_train_failures(encoder)
@@ -106,7 +107,7 @@ def encode_train_failures(encoder):
         failures.append(rich)
         sources.append(dict(seed=pair.seed, policy_seed=e["policy_seed"], traj_dir=e["traj_dir"]))
 
-    # The frozen embedding is shared by both checkpoints. Slice only the FSQ rows.
+    # The frozen embedding is shared by all checkpoints. Slice only the FSQ rows.
     ids = torch.stack([x["act_slots"] for x in failures])
     lo, hi = int(ids.min()), int(ids.max()) + 1
     with safe_open(arena.native.MODEL / "model.safetensors", framework="pt", device="cpu") as f:
@@ -223,7 +224,8 @@ async def _policy(fd, model):
         prefix, diagnostics = build_prefix(model)
         ora = FrozenOra(arena.native.MODEL)
         try:
-            folder = arena.ROOT / "checkpoints" / arena.ARENA_MODELS[model]["ckpt"] / "final"
+            # Load the adapter from the exact directory used to construct the prefix.
+            folder = Path(diagnostics["checkpoint"]).parent
             ora.backend.engine = PeftModel.from_pretrained(ora.backend.engine, str(folder), is_trainable=False).eval()
             prefix = prefix.bfloat16().to(ora.backend.engine.get_input_embeddings().weight.device)
             wire.send(diagnostics)
