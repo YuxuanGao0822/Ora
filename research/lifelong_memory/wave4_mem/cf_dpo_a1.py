@@ -143,14 +143,21 @@ def _norm(tensors):
                                                error_if_nonfinite=True))
 
 
-def anti_pass(enc, embed, memories, args, *, accumulate=False):
+def anti_pass(enc, embed, memories, args, *, accumulate=False, probe_pull=False):
     """One encoder batch, no language model call. Measure both terms before clipping."""
     u = unit_features(enc, memories, embed)
     loss, metrics = anti_loss(u, tau_var=args.tau_var, lambda_var=args.lambda_var,
                               lambda_cov=args.lambda_cov)
     params = [p for p in enc.parameters() if p.requires_grad and p is not enc.out_scale]
-    grads = torch.autograd.grad(loss, params)
+    grads = torch.autograd.grad(loss, params, retain_graph=probe_pull)
     metrics["enc_grad_norm_anti"] = _norm(grads)
+    if probe_pull:
+        # CPU calibration only. Directional derivative of residual energy in
+        # the direction -grad(L_anti), without an optimizer or a weight update.
+        energy = (u - u.mean(0)).square().sum(-1).mean()
+        de = torch.autograd.grad(energy, params)
+        slope = -math.fsum(float((g * h).sum()) for g, h in zip(grads, de, strict=True))
+        metrics["residual_descent_slope"] = slope
     if accumulate:
         # The scalar amplitude may dominate the policy norm. Compare directions
         # on the actual shared parameter set as well as the entire encoder.
@@ -192,8 +199,8 @@ def calibrate(args, pairs, bank):
         if name != "fresh":
             path = w.ROOT / "checkpoints" / name / "final" / "rich_encoder.pt"
             enc.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
-        all_train = anti_pass(enc, embed, list(bank.values()), args)
-        steps = [dict(seeds=seeds, **anti_pass(enc, embed, [bank[s] for s in seeds], args))
+        all_train = anti_pass(enc, embed, list(bank.values()), args, probe_pull=True)
+        steps = [dict(seeds=seeds, **anti_pass(enc, embed, [bank[s] for s in seeds], args, probe_pull=True))
                  for seeds in plan]
         result[name] = dict(all_train=all_train, epoch_1_batches=steps)
     return result

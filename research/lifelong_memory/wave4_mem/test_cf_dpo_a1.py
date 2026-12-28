@@ -56,6 +56,7 @@ class TestAntiMath(unittest.TestCase):
         self.assertGreater(energy, .05)
         self.assertLess(energy, .10)
         self.assertEqual(a1.anti_loss(u, tau_var=.25)[1]["anti_var"], 0.)
+        print(f"Toy residual after five projected steps: {energy:.8f}")
 
     def test_duplicate_slot_cost_excludes_diagonal(self):
         u = shared_slots(.08)[:, [0, 0, 2]]
@@ -72,12 +73,15 @@ class TestAntiMath(unittest.TestCase):
         grad, = torch.autograd.grad(objective(x.requires_grad_()), x)
         self.assertGreater(grad.norm().item(), 1e-4)
         delta = torch.zeros_like(x)
+        errors = []
         with torch.no_grad():
-            for i in range(x.numel()):
+            for i, analytic in enumerate(grad.flatten().tolist()):
                 delta.view(-1)[i] = 1e-6
                 diff = (objective(x + delta) - objective(x - delta)) / 2e-6
-                self.assertLess(abs(diff.item() - grad.view(-1)[i].item()), 1e-6)
+                errors.append(abs(diff.item() - analytic))
                 delta.view(-1)[i] = 0.
+        self.assertLess(max(errors), 1e-6)
+        print(f"Slot correlation gradient maximum absolute error: {max(errors):.3g}")
 
     def test_exact_collapse_is_finite(self):
         # A perfectly symmetric collapse is stationary for the smoothed variance.
@@ -291,6 +295,7 @@ class TestA1(unittest.TestCase):
             self.assertEqual(len(reports["epoch_1_batches"]), 7)
             for metrics in [reports["all_train"], *reports["epoch_1_batches"]]:
                 self.assertTrue(0. < metrics["enc_grad_norm_anti"] < .02)
+                self.assertGreater(metrics["residual_descent_slope"], 0.)
             print(name, json.dumps(reports["all_train"], allow_nan=False))
 
 
