@@ -64,9 +64,12 @@ ARENA_MODELS = {
     "w411_latent_fail": dict(ckpt="w411_latent_fail", rep="latent", k_lat=32),
     "w411_rand_latent_fail": dict(ckpt="w411_rand_latent_fail", rep="latent", k_lat=32),
     "cf_dpo_v1_ep1": dict(ckpt="cf_dpo_w411_latent_fail_v1_motor_mean", subdir="epoch_1", rep="latent", k_lat=32),
+    "cf_dpo_v1_ep2": dict(ckpt="cf_dpo_w411_latent_fail_v1_motor_mean", subdir="epoch_2", rep="latent", k_lat=32),
     "cf_dpo_v1_final": dict(ckpt="cf_dpo_w411_latent_fail_v1_motor_mean", subdir="final", rep="latent", k_lat=32),
     "cf_dpo_a0_ep1": dict(ckpt="cf_dpo_w411_memless_fail_a0_fsq_mean", subdir="epoch_1", rep="latent", k_lat=32),
+    "cf_dpo_a0_ep2": dict(ckpt="cf_dpo_w411_memless_fail_a0_fsq_mean", subdir="epoch_2", rep="latent", k_lat=32),
     "cf_dpo_a0_final": dict(ckpt="cf_dpo_w411_memless_fail_a0_fsq_mean", subdir="final", rep="latent", k_lat=32),
+    "cf_dpo_a1_ep1": dict(ckpt="cf_dpo_a1_w411_memless_fail_a1_fsq_mean", subdir="epoch_1", rep="latent", k_lat=32),
 }
 
 
