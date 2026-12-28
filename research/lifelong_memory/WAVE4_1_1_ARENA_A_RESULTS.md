@@ -1,6 +1,8 @@
 # Wave 4.1.1 · Arena A 六臂确定性 Dev 结果
 
-2026-12-28 05:32 CST · `sweep_away_paper_scraps_from_table` · 审计版本 `76476e6`
+2026-12-28 05:32 CST 六臂快照 · `sweep_away_paper_scraps_from_table` · 审计版本 `76476e6`
+
+同日补录四组 Raw 离线干预与 A0 首轮编码器诊断。六臂 Dev 统计保持不变。
 
 **同场景失败记忆未显示出超越 Memless 或随机失败记忆的稳定收益。** Memless 首试成功 12/20。Latent、Rand-Latent 和 Raw-Matched 在允许一次同场景重试后也达到 12/20，Raw-Full 为 8/20。最高观测值是 Rand-Latent 配随机失败重试的 14/20，比 Memless 多 2 局，配对差 +10 个百分点，95% CI [−15, 35]，双侧精确 p = 0.6875。
 
@@ -58,32 +60,63 @@ Latent 的 FailMem 与 RandFail 各恢复 4/12，仅 2211、2217 同时恢复。
 
 ### Raw-Prefix Interference under Full-Backbone Prefill
 
-GPU 4 首组为 `w411_raw_fail`，视频预算 512。每条 Val 胜轨迹与来源使用同一次 Raw 预填，在后续观测到达前分别干预缓存，再回放相同观测与目标。下表为逐轨等权的 `act_nll`，单位 nats/token，越低越好。10 条胜轨迹来自 6 个场景，同场景失败只在 1058、1059 可配对。
+**短前缀下 KV 的干扰较大，长前缀下 GDN 的干扰较大。** 在 10 条 Val 胜轨迹的 RandFail 回放中，四组纯 M-RoPE 移位效应的绝对值均小于 0.00022 nats/token。Raw-Full 微调后，完整前缀仍使 `act_nll` 增加 0.132965 nats/token。
 
-| 预填后保留的状态 | RandFail（10 条） | 同场景失败（2 条） |
-|---|---:|---:|
-| Empty | 0.949156 | 0.973325 |
-| 仅 M-RoPE 偏移 | 0.948942 | 0.972458 |
-| 偏移 + KV，清零 GDN | 1.009437 | 1.034878 |
-| 偏移 + GDN，清空 KV | 1.027021 | 1.052292 |
-| 完整 32 层 | 1.082121 | 1.106943 |
+每条胜轨迹对每种来源只做一次完整预填，随后在第一帧到达前分叉缓存，回放相同观测和目标。Empty 无前缀。其余四路保留实际 M-RoPE 偏移，依次保留零缓存、仅 8 层 Full-Attn KV、仅 24 层 GDN 卷积及递归状态、完整缓存。下表为逐轨等权的 `act_nll`（含路由，nats/token，越低越好）。预算指视频 token 预算。RandFail 覆盖 6 个场景的 10 条胜轨迹，同场景失败只在 1058、1059 可配对。
 
-| 分解项 | RandFail 增量 | 占总增量 | 同场景增量 |
+| 模型 / 预算 | 失败来源 | Empty | 仅移位 | 移位 + KV | 移位 + GDN | 完整 32 层 |
+|---|---|---:|---:|---:|---:|---:|
+| Base / 72 | RandFail | 0.973530 | 0.973319 | 1.018420 | 0.989251 | 1.037829 |
+| Raw-Matched / 72 | RandFail | 0.948132 | 0.947993 | 0.978416 | 0.959836 | 0.990087 |
+| Base / 512 | RandFail | 0.973530 | 0.973379 | 1.053362 | 1.070345 | 1.136611 |
+| Raw-Full / 512 | RandFail | 0.949156 | 0.948942 | 1.009437 | 1.027021 | 1.082121 |
+| Base / 72 | 同场景 | 0.996233 | 0.996606 | 1.042208 | 1.010638 | 1.058732 |
+| Raw-Matched / 72 | 同场景 | 0.971994 | 0.971879 | 1.002718 | 0.983706 | 1.011773 |
+| Base / 512 | 同场景 | 0.996233 | 0.996773 | 1.077600 | 1.095800 | 1.160448 |
+| Raw-Full / 512 | 同场景 | 0.973325 | 0.972458 | 1.034878 | 1.052292 | 1.106943 |
+
+下表正值表示损失上升。位置项为仅移位减 Empty。GDN 和 KV 主效应各自以仅移位为基准。交互项为完整减去两个单缓存条件再加回仅移位。四项之和等于总增量，均在舍入前计算。括号内为主效应除以总增量，负交互可使两者合计超过 100%。
+
+| 模型 / 预算 | 失败来源 | 纯移位 | GDN | KV | GDN × KV | 完整 − Empty |
+|---|---|---:|---:|---:|---:|---:|
+| Base / 72 | RandFail | −0.000211 | +0.015932 (24.8%) | +0.045101 (70.1%) | +0.003477 | +0.064299 |
+| Raw-Matched / 72 | RandFail | −0.000139 | +0.011843 (28.2%) | +0.030423 (72.5%) | −0.000172 | +0.041955 |
+| Base / 512 | RandFail | −0.000151 | +0.096966 (59.5%) | +0.079983 (49.0%) | −0.013718 | +0.163081 |
+| Raw-Full / 512 | RandFail | −0.000214 | +0.078079 (58.7%) | +0.060495 (45.5%) | −0.005395 | +0.132965 |
+| Base / 72 | 同场景 | +0.000373 | +0.014032 (22.5%) | +0.045602 (73.0%) | +0.002491 | +0.062499 |
+| Raw-Matched / 72 | 同场景 | −0.000114 | +0.011827 (29.7%) | +0.030838 (77.5%) | −0.002771 | +0.039779 |
+| Base / 512 | 同场景 | +0.000540 | +0.099027 (60.3%) | +0.080827 (49.2%) | −0.016178 | +0.164215 |
+| Raw-Full / 512 | 同场景 | −0.000866 | +0.079833 (59.7%) | +0.062420 (46.7%) | −0.007768 | +0.133618 |
+
+**两档配置的变化。** RandFail 短前缀均为 144 token，长前缀约 966 token，实测 938–968，均值 957（6.65 倍）。位置跨度分别为 73 和 506–536。由短到长，Base 和对应微调模型的 GDN 主效应分别增至 6.09 倍和 6.59 倍，KV 增至 1.77 倍和 1.99 倍。相对相同预算的 Base，LoRA 在短前缀下将 GDN、KV 主效应分别降低 25.7%、32.5%，在长前缀下分别降低 19.5%、24.4%。两路都有缓解，KV 降幅稍大。
+
+[前缀构造](wave4_mem/wave4_1_1.py#L435-L486)同时改变视频预算与分辨率、FSQ 采样（4 块到 16 块），长前缀还加入首尾推理和本体位移摘要。两个微调模型分别训练。仅凭这两档配置无法把增幅单独归因于长度。两类缓存都由完整骨干生成，干预只识别跨预填边界保留状态对离线损失的影响，闭环失败的归因仍待检验。
+
+**训练日志复核。** 两项效用只在同场景可配对的两条胜轨迹上计算，分别用 Empty 和 RandFail 的损失减去同场景完整前缀的损失。四组的两项效用及三项绝对 NLL 均与对应日志的四位小数一致。Raw-Full 的 −0.133618 与十条 RandFail 的 +0.132965 来自不同子集，方向也不同。
+
+| 模型 / 预算 | 日志 | `u_fail_vs_empty` | `u_fail_vs_rand_fail` |
+|---|---|---:|---:|
+| Base / 72 | epoch0_init | −0.062499 | +0.001896 |
+| Raw-Matched / 72 | epoch4 | −0.039779 | +0.001649 |
+| Base / 512 | epoch0_init | −0.164215 | +0.002698 |
+| Raw-Full / 512 | epoch4 | −0.133618 | +0.005437 |
+
+## 后续诊断 · A0 首轮触发 A1
+
+A0 从 Memless LoRA 和全新编码器起步，初始输出尺度 0.02，采用 FSQ 偏好打分和 20% 空记忆 BC dropout，未加入表示正则。用同一批 25 条 Train 失败在 CPU 重建初始化并重载首轮检查点，复算结果与训练记录逐项一致。余弦和残差口径同上。
+
+| A0 检查点 | 跨轨迹余弦 | 相对均值余弦 | 残差能量 |
 |---|---:|---:|---:|
-| 仅移位 − Empty | −0.000214 | −0.2% | −0.000866 |
-| 24 层 GDN 相对仅移位 | +0.078079 | 58.7% | +0.079833 |
-| 8 层 Full-Attn KV 相对仅移位 | +0.060495 | 45.5% | +0.062420 |
-| GDN × KV 交互 | −0.005395 | −4.1% | −0.007768 |
-| 完整 − Empty | +0.132965 | 100% | +0.133618 |
+| 初始化 | 0.902228 | 0.951914 | 9.3861% |
+| epoch 1 | 0.985213 | 0.992878 | 1.4195% |
 
-纯 M-RoPE 偏移接近零。GDN 和 KV 各承担约一半的离线干扰，GDN 较大。两项主效应合计超过 100%，由负交互及位置项抵消。两种缓存均由完整骨干共同计算，这项干预只分解跨预填边界保留的状态，不能把闭环失败唯一归因于 GDN。
-
-训练日志的 `u_fail_vs_empty` 取两条同场景配对的 Empty 减完整前缀，实测 −0.133618，`u_fail_vs_rand_fail` 为 +0.005437。两者及三项绝对 NLL 均通过 epoch 4 四位小数校验。10 条 RandFail 的 +0.132965 使用不同子集和方向。Base 512、Raw-Matched 72、Base 72 的五路结果待补。
+**首轮残差能量占比相对下降 84.9%，直接触发 Coauthor 预定的 A1（Anti-Collapse）实验。** 新编码器在一轮内已明显趋同。该诊断只衡量训练集表示，尚不能确定剩余差异对动作或恢复率的贡献。A0 的 Dev 评测单列，不计入六臂主表。
 
 ## 可核查记录
 
 - [完整审计](evidence/phase_a/audit.json) · [来源提交与进度](evidence/phase_a/progress.csv) · [排除清单](evidence/phase_a/excluded.csv) · [逐次尝试](evidence/phase_a/attempts.csv) · [成功率](evidence/phase_a/rates.csv)
 - [配对统计](evidence/phase_a/contrasts.csv) · [补充比较](evidence/phase_a/additional_contrasts.json) · [开场与运动变化](evidence/phase_a/behavior.csv) · [训练记录](evidence/phase_a/epochs.csv)
-- [编码器复核](evidence/phase_a/v1_epoch1_encoder_audit.json) · [均值前缀四局](evidence/phase_a/mean_prefix_dev_subset.csv) · [五路原始结果](evidence/phase_a/raw-ablation-w411_raw_fail-vb512.json)
+- [v1 编码器复核](evidence/phase_a/v1_epoch1_encoder_audit.json) · [A0 编码器复核](evidence/phase_a/a0_epoch1_encoder_audit.json) · [均值前缀四局](evidence/phase_a/mean_prefix_dev_subset.csv)
+- [五路干预脚本](wave4_mem/raw_interference_ablation.py) · [Base 72](evidence/phase_a/raw-ablation-base-vb72.json) · [Raw-Matched 72](evidence/phase_a/raw-ablation-w411_raw_matched_fail-vb72.json) · [Base 512](evidence/phase_a/raw-ablation-base-vb512.json) · [Raw-Full 512](evidence/phase_a/raw-ablation-w411_raw_fail-vb512.json)
 
 快照由 Amax CPU 在 Phase A.2 评测前用 [audit_phase_a.py](wave4_mem/audit_phase_a.py) 导出。训练记录中另列的 47 胜 pilot 不参与六臂比较。早期版本 `c5ddc56` 仅涉及 Base 和 Latent 三个首胜，未给记忆重试引入旧窗口。Rand-Latent 超时后仅重跑未完成的 2218、2220，统计中每个种子仅计一次。
