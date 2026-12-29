@@ -1,0 +1,1397 @@
+{
+  "date_cst": "2026-12-29",
+  "model": "cf_dpo_a0_ep1",
+  "split": "dev",
+  "task": "sweep_away_paper_scraps_from_table",
+  "decoding": "deterministic",
+  "audit_sha": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+  "dev_seeds": [
+    2200,
+    2201,
+    2202,
+    2203,
+    2204,
+    2205,
+    2206,
+    2207,
+    2208,
+    2209,
+    2210,
+    2211,
+    2212,
+    2214,
+    2215,
+    2216,
+    2217,
+    2218,
+    2219,
+    2220
+  ],
+  "protocol": {
+    "endpoint": "final_success at chunk 768. Six retries per original first-failure scene. Overall rates count original first wins once, then add recoveries. Random_avg averages R1/R2/R3 within each target. Random_23 omits R1. Fractional overall wins are expectations under the empirical draw mixture.",
+    "pairing": "Relevant minus comparator. One paired difference per first-failure target, represented by signed integer units divided by unit_denominator. Counts of positive, negative and tied differences use target scenes. Neither the 24 draws nor the 48 retries are independent target scenes.",
+    "intervals": "ci95_pp replicates the previous 20,000 percentile bootstrap of entire paired target rows with NumPy default_rng(20261225). exact_bootstrap_ci95_pp uses the same percentile definition on the full empirical resampling law via convolution of integer scores for all n^n ordered resamples. overall_ci95_pp holds first wins fixed. dev20_bootstrap_ci95_pp instead resamples all 20 seeds with zeros for first wins.",
+    "tests": "Two-sided, unadjusted. p_sign drops ties and uses the exact fair binomial tail. p_sign_flip enumerates all independent sign flips of nonzero integer scores, counting absolute sums at least as extreme. These are paired descriptive checks conditional on the source assignments. Sign flips assume sign symmetry. The random pool was sampled without replacement for R2 and R3.",
+    "comparison": "The two checkpoints have different sets of first failures. Conditional contrasts are descriptive within each cohort. No cross-checkpoint pairing of the 8 and 9 rows. This archive contains no new-grid outcomes."
+  },
+  "provenance": {
+    "source_manifest": "scratch/a0_ep1_stress_rand23_pinned2m/source_manifest.json",
+    "source_manifest_sha256": "d3b459ff7d7db7e00a95b698e45ce576c37c46de0a8285a5ec455602ccd07121",
+    "summary_sha256": "0a047d565668ba25372c3a06f0063801b794312b04a7b86d285692edee74174f",
+    "controller_inline_sha256": "01c0f2cf02034e9f2dd1cb341a462fb6f1b73f5561cc9651e9ead56d153b3fc6",
+    "lane_log_sha256": [
+      "d6d5f4974c9fd4417125af9464c56ae08051ef77749947d5afa275129e481ea8",
+      "d7b832235fd0b722febd87d6f318d1d16a6ee720054e0c5d47ce3b3d1ffa70cf",
+      "956972cfed120cbf61643cea0f37753f5be31005b2eaf2cfea8424f06426f65b"
+    ],
+    "checkpoint": "checkpoints/cf_dpo_w411_memless_fail_a0_fsq_mean/epoch_1",
+    "checkpoint_sha256": {
+      "adapter_config.json": "a6b5b8800e1500fa413cb46212c4bcb9eabc82801664bdd961942a5d6000542a",
+      "adapter_model.safetensors": "df8b0257de25d532736ee9cf4c724cdfe2b03a30bf798a368f82d0fde8cd6dff",
+      "rich_encoder.pt": "b66fb808124c18b94bb65dd923d9a20808a020837b28029fe12bc31e57ef6c0f"
+    },
+    "bank_sha256": "0eb37737d9ac77bd1870f832cf20fbe4493e8878d15e202c6698d7e3c3be3392",
+    "mean_prefix_bf16_sha256": "6509f9fe721885b28e6e94d355d00b9b227bca2e6d89aa0ff6bc32f466613f5a",
+    "arena_sha": "3bbd415",
+    "mean_probe_sha": "ee915dbe68b033716a9c5d3e2c091c21689fb4da",
+    "historical_a0_archive": "mean-prefix-cf-dpo-a0-ep1-8of8.json",
+    "historical_a0_archive_sha256": "7ead81f5fe59c3aa7fc756aca2ecc4397ae054493a22c7007077d3bab739bfac",
+    "v1_archive": "specificity-stress-cf-dpo-v1-ep1-27of27.json",
+    "v1_archive_sha256": "b633ca3c0c440f150b6b5aaec745cff36d0b058416d9a7c56f02e6808aa38cf9",
+    "v1_manifest_sha256": "3b26c0a5e9614170322762451b62fabf8b346240c65bf6927cb4171d07d614d2",
+    "sampling": "Arena R1 reconstructed Random(97*s+13) in bank order. R2 then R3 in ascending target order with Random(specificity-v1:s:j) on remaining pool excluding all R1 and previous scenes.",
+    "random_sources": {
+      "2203": {
+        "Rand-1": {
+          "seed": 1009,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1009-p0",
+          "rich_exp_sha256": "128dc9b1e4c658ce555a23996f36471442e365e7186a862e76433ce4cc339c79",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-2": {
+          "seed": 1042,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1042-p0",
+          "rich_exp_sha256": "56f71dfeb290f68ba177d405a0df0494c0edb3f1c41ba1e61aa6f2c7b229255f",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-3": {
+          "seed": 1013,
+          "policy_seed": 1,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1013-p1",
+          "rich_exp_sha256": "32686b7929e1d3c6e4f40b50056204d7d7e8234e1b8f114c9e22d8f14f72e3f0",
+          "chunk_span": [
+            1,
+            160
+          ]
+        }
+      },
+      "2205": {
+        "Rand-1": {
+          "seed": 1043,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1043-p0",
+          "rich_exp_sha256": "8804ae7254b4f8c00316804decf099106659aacc333ca660267cb4d57c19ce15",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-2": {
+          "seed": 1011,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1011-p0",
+          "rich_exp_sha256": "627826e850437e46bb658770cd33263d372289d3782dfdafdab53ba9c362d5ca",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-3": {
+          "seed": 1023,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1023-p0",
+          "rich_exp_sha256": "0e7d637049618efcff991698f3f3c5d27aab3a4a863c0a032722f030ee9c3c3d",
+          "chunk_span": [
+            1,
+            160
+          ]
+        }
+      },
+      "2206": {
+        "Rand-1": {
+          "seed": 1027,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1027-p0",
+          "rich_exp_sha256": "889a1bf47e2c881259ac928bdfeef8301462fe4cb8bd60c849f9de414f61f7b9",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-2": {
+          "seed": 1031,
+          "policy_seed": 1,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1031-p1",
+          "rich_exp_sha256": "d65ad6d2c7a4d0d02222038c313490cc275c42a4de6a16f51c284304b5ddfae3",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-3": {
+          "seed": 1034,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1034-p0",
+          "rich_exp_sha256": "60a42c3b0f7930ec0159507299f0f9c065290ca8bebb7b540fd8fed02ca4999c",
+          "chunk_span": [
+            1,
+            160
+          ]
+        }
+      },
+      "2208": {
+        "Rand-1": {
+          "seed": 1009,
+          "policy_seed": 1,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1009-p1",
+          "rich_exp_sha256": "02c1c644ef533736eb3fe60e4bb0872c120d67b6423ca63ab44411f917208db0",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-2": {
+          "seed": 1014,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1014-p0",
+          "rich_exp_sha256": "245477906cc2b155c1fa85f117dd7581a0fe3c27d99fd058e15120001e465764",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-3": {
+          "seed": 1045,
+          "policy_seed": 1,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1045-p1",
+          "rich_exp_sha256": "1848c51c84018e0b1ac5c202ef6c0287a4d09371b7650970e34d721a84eeebcd",
+          "chunk_span": [
+            1,
+            160
+          ]
+        }
+      },
+      "2209": {
+        "Rand-1": {
+          "seed": 1027,
+          "policy_seed": 1,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1027-p1",
+          "rich_exp_sha256": "eedd85238017f11e881483f40b1c7cbe25070ccb3a0f5018fc4a58646ff0ef6a",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-2": {
+          "seed": 1041,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1041-p0",
+          "rich_exp_sha256": "b96c30934bbeb5399f3733266ea88354236131dec6be481c6be10e988372a086",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-3": {
+          "seed": 1026,
+          "policy_seed": 1,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1026-p1",
+          "rich_exp_sha256": "9a64519d961ec99cf210ecd34c692304349220a525933a2772473d7450d7fc52",
+          "chunk_span": [
+            1,
+            160
+          ]
+        }
+      },
+      "2217": {
+        "Rand-1": {
+          "seed": 1037,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1037-p0",
+          "rich_exp_sha256": "b98be09f664d96846221e810572b1969c9a76167892688498f6fd03cb0cb3a7e",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-2": {
+          "seed": 1016,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1016-p0",
+          "rich_exp_sha256": "79c701b765d8aaf704c5ec904460900bb5c94584fcc3c18dbcc171f03769af30",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-3": {
+          "seed": 1017,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1017-p0",
+          "rich_exp_sha256": "80e6045100c10a40a41c114e5ecdb1951052d0fb757caba0b20a8413d17048e3",
+          "chunk_span": [
+            1,
+            160
+          ]
+        }
+      },
+      "2218": {
+        "Rand-1": {
+          "seed": 1040,
+          "policy_seed": 1,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1040-p1",
+          "rich_exp_sha256": "87d5edff99fd4f876975389849e9e2656311b90e82351e19977371ffa475b380",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-2": {
+          "seed": 1020,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1020-p0",
+          "rich_exp_sha256": "9aa567c5bab74122b7f99e76114a06716e4d90c7998d89a3bb33ae410c3eda2c",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-3": {
+          "seed": 1022,
+          "policy_seed": 1,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1022-p1",
+          "rich_exp_sha256": "343485c915fec1e2ef8aef9136df454b2fae0406f9f4f974ccde9cd015e6daeb",
+          "chunk_span": [
+            1,
+            160
+          ]
+        }
+      },
+      "2219": {
+        "Rand-1": {
+          "seed": 1038,
+          "policy_seed": 0,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1038-p0",
+          "rich_exp_sha256": "8e3ff0a75a53112a3bf33156a576c5316c3a5750b008ff1c93111f969c44de2a",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-2": {
+          "seed": 1024,
+          "policy_seed": 1,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1024-p1",
+          "rich_exp_sha256": "863f15c0d626c1d446b102b5e1682bb33b36d37d06b111808d4da7cbd38b4415",
+          "chunk_span": [
+            1,
+            160
+          ]
+        },
+        "Rand-3": {
+          "seed": 1033,
+          "policy_seed": 1,
+          "traj_dir": "trajs/sweep_away_paper_scraps_from_table/seed-1033-p1",
+          "rich_exp_sha256": "22b7962a753afc920f42360bade7e0b850ba11e24efe4c8abd4e3280d5a69d4f",
+          "chunk_span": [
+            1,
+            160
+          ]
+        }
+      }
+    },
+    "new_attempts": {
+      "2203": {
+        "Rand-2": {
+          "result_sha256": "e1153c667314edb45a5fa8f80891efb4476b3973acaf7d26a693b28a53404203",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.1020060845,
+          "physical_first_s": null,
+          "latent_sha256": "26a0675f4ce0f0ab64ae4a2307f223a8b21bc0c821c4d0fa3b1c75b2cd308bfa",
+          "underflows": 1
+        },
+        "Rand-3": {
+          "result_sha256": "4406abb2dc0dd5ee514ef3d441e9b6d79427750f44dd46b43179d4e3c1bd7adb",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.1020060845,
+          "physical_first_s": null,
+          "latent_sha256": "0a5c08fbade2ad59320cd38c2f9592c51091531c82ad0e18276762a113c90ff4",
+          "underflows": 1
+        }
+      },
+      "2205": {
+        "Rand-2": {
+          "result_sha256": "407c090b2b0a8499363468f19ca196a9aa29075c76847c2c90281b511372675c",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.1000060844,
+          "physical_first_s": null,
+          "latent_sha256": "e9356cc7541448d407069f00455399465e0d8602acdf0813e74f926a30be5009",
+          "underflows": 1
+        },
+        "Rand-3": {
+          "result_sha256": "71b42ccfe644c80d423d1d95f78949ab9932b380bb016e537528305b5056ae2a",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.1000060844,
+          "physical_first_s": 84.26600400242023,
+          "latent_sha256": "ccaee4a94d4750e8245166b530167cb15df1af5a333bdda2274a0afbb1fb171e",
+          "underflows": 1
+        }
+      },
+      "2206": {
+        "Rand-2": {
+          "result_sha256": "c6bf73e26d73ef9c509c51ff160d1fb4d7aa6e87fbcbf9ccd544f8d21eb89734",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.1020060845,
+          "physical_first_s": null,
+          "latent_sha256": "927b57cb195393342df4de68b187c31ffeada70806c22ed0f78590d3ce7fc521",
+          "underflows": 1
+        },
+        "Rand-3": {
+          "result_sha256": "7ce5fbd7a9c63d710a00897f761f6317b05ff14237f64d4d38b1b68c44d86c1d",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.1020060845,
+          "physical_first_s": 60.76800288632512,
+          "latent_sha256": "e0917cbf7a4b97b74e65a8ccad5fea91e3e5e92082eecdd6c7f0007d54aef726",
+          "underflows": 1
+        }
+      },
+      "2208": {
+        "Rand-2": {
+          "result_sha256": "a75b29db46e5d7252d5ec4d583dac41ff2f2de1b415805a7edb6eeeb49350e13",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.0980060843,
+          "physical_first_s": null,
+          "latent_sha256": "cd21cdffc959b243581cd8a5323e5f2cae962aad27af5c99223b3b7e485e910d",
+          "underflows": 1
+        },
+        "Rand-3": {
+          "result_sha256": "a2c960369061753e46f623b041e0481509f3c643c66dce49a2ef4b363cc044c0",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.0980060843,
+          "physical_first_s": null,
+          "latent_sha256": "95a0eed0d01a3924409dbad812fa5b717802372cd7118bb28b69496b002c0259",
+          "underflows": 1
+        }
+      },
+      "2209": {
+        "Rand-2": {
+          "result_sha256": "e24cc6b57aa462bb065f678be8cefc124e27347ffb6162da615eba58653b8fc1",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.0960060842,
+          "physical_first_s": 53.09400252182968,
+          "latent_sha256": "e2713d770ec0b5b563cb578602040533590a91a66a74fe1379145a6fcab78908",
+          "underflows": 1
+        },
+        "Rand-3": {
+          "result_sha256": "528224950708347e9bba40fb4242f3fb220bbb0d5582b5464606be409f1a818b",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.0960060842,
+          "physical_first_s": null,
+          "latent_sha256": "ebc8540c72d1f0e11cb12861ebef37c49628a21cf652de0ea88fdc2e8d173f02",
+          "underflows": 1
+        }
+      },
+      "2217": {
+        "Rand-2": {
+          "result_sha256": "5ccd096dbd74539624eb9e1a4a01c44dfdf22b0daeb7306ab086d6d4dbb37ae6",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.092006084,
+          "physical_first_s": 44.758002125890926,
+          "latent_sha256": "a17dda8e10d606287dd6883dfda79d63d7d4ad3cdf10d5f689c11665c90d248f",
+          "underflows": 1
+        },
+        "Rand-3": {
+          "result_sha256": "0590fdafe841e37ce7007912350aaf52803da68825fd704f61a67d322cfb65d0",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.1000060844,
+          "physical_first_s": null,
+          "latent_sha256": "c39b7699c4af63bb826e15e4a106ac6a398ab8a1b3842a31a604d21c21dd54af",
+          "underflows": 1
+        }
+      },
+      "2218": {
+        "Rand-2": {
+          "result_sha256": "099a61dfbb749a6c9c44b7d9c6dd022d1078408609194d60d5e671fcaf74607e",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.092006084,
+          "physical_first_s": null,
+          "latent_sha256": "1d16b071686cb389b0f2e1a355e62bac066924723e021648fac961454c026921",
+          "underflows": 1
+        },
+        "Rand-3": {
+          "result_sha256": "bdd6c2aa696a898f8f9be1a75cc4d5cf632f4658a80df136a631fca6067a5e3f",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.0940060841,
+          "physical_first_s": null,
+          "latent_sha256": "39bd2dbdb4b6de81a91b7e768b76355b08e2fd6c370f0a96429a135ee923edfc",
+          "underflows": 1
+        }
+      },
+      "2219": {
+        "Rand-2": {
+          "result_sha256": "7825d7de49dbd35b4bb2bd1bae257da7ba9ac0a87b360af196ad969268e481b4",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.1020060845,
+          "physical_first_s": null,
+          "latent_sha256": "ba2df020300b063d88e6c3763066c0d5fb1bdaacf6692cd70d9b518b6a558796",
+          "underflows": 1
+        },
+        "Rand-3": {
+          "result_sha256": "70f4eaea630bd4c8fb5c3d8d9608af61881381e5722050fdad77b7510f3763da",
+          "clock_start": 2000000.0,
+          "clock_end": 2000128.1020060845,
+          "physical_first_s": 55.768002648837864,
+          "latent_sha256": "63eec067413273e419acf2739ce07a34538c63f4ef473c310b1df8601900cda5",
+          "underflows": 1
+        }
+      }
+    }
+  },
+  "validation": {
+    "original_seeds": 20,
+    "first_failures": 8,
+    "retries": 48,
+    "historical_retries": 32,
+    "added_retries": 16,
+    "random_draws": 24,
+    "excluded": [],
+    "skipped": [],
+    "reset_checks": "All 68 attempts matched their original three initial image hashes and 20 binary64 state coordinates. Every trial reached 768 chunks. All 40 memory retries reported l_mem=49 and k_lat=32.",
+    "input_checks": "All 20 Arena files and 8 Mean files match the archived hashes. All 8 failure packs, 3 checkpoint artifacts and the bank match the manifest. CPU rebuilding from 25 Train failures reproduced the historical A0 E1 BF16 mean. The 16 new prefix hashes match their logged values. Reconstructed the three source assignments per target in frozen bank order and verified every Train failure file hash and chunk range.",
+    "unique_new_source_scenes": 16,
+    "unique_new_latents": 16,
+    "unique_all_source_scenes": 22,
+    "unique_all_source_trajectories": 24,
+    "unique_all_rich_hashes": 24,
+    "repeated_R1_scenes_with_distinct_policies": {
+      "1009": 2,
+      "1027": 2
+    }
+  },
+  "clock_audit": {
+    "locked_start_s": 2000000.0,
+    "old_dt": 0.0020000000949949026,
+    "new_dt": 0.001999999862164259,
+    "new_16_physical_first_s": {
+      "old": 5,
+      "new": 0,
+      "other": 0,
+      "null": 11
+    },
+    "all_68_physical_first_s": {
+      "old": 26,
+      "new": 0,
+      "other": 0,
+      "null": 42
+    },
+    "by_arm": {
+      "First": {
+        "old": 12,
+        "new": 0,
+        "other": 0,
+        "null": 8
+      },
+      "Empty": {
+        "old": 0,
+        "new": 0,
+        "other": 0,
+        "null": 8
+      },
+      "Relevant": {
+        "old": 4,
+        "new": 0,
+        "other": 0,
+        "null": 4
+      },
+      "Rand-1": {
+        "old": 3,
+        "new": 0,
+        "other": 0,
+        "null": 5
+      },
+      "Rand-2": {
+        "old": 2,
+        "new": 0,
+        "other": 0,
+        "null": 6
+      },
+      "Rand-3": {
+        "old": 3,
+        "new": 0,
+        "other": 0,
+        "null": 5
+      },
+      "Mean": {
+        "old": 2,
+        "new": 0,
+        "other": 0,
+        "null": 6
+      }
+    },
+    "checks": "All 16 added retries started at 2000000.0 and ended on exact old ticks. Classified every non-null physical_first_s by exact equality to an integer multiple of one dt. Null times carry no clock evidence. Historical retries lack explicit clock_start."
+  },
+  "summary": {
+    "first_wins": 12,
+    "first_failures": [
+      2203,
+      2205,
+      2206,
+      2208,
+      2209,
+      2217,
+      2218,
+      2219
+    ],
+    "matrix": {
+      "2203": {
+        "Empty": 0,
+        "Relevant": 0,
+        "Rand-1": 1,
+        "Rand-2": 0,
+        "Rand-3": 0,
+        "Mean": 1
+      },
+      "2205": {
+        "Empty": 0,
+        "Relevant": 1,
+        "Rand-1": 0,
+        "Rand-2": 0,
+        "Rand-3": 1,
+        "Mean": 0
+      },
+      "2206": {
+        "Empty": 0,
+        "Relevant": 0,
+        "Rand-1": 1,
+        "Rand-2": 0,
+        "Rand-3": 1,
+        "Mean": 0
+      },
+      "2208": {
+        "Empty": 0,
+        "Relevant": 0,
+        "Rand-1": 0,
+        "Rand-2": 0,
+        "Rand-3": 0,
+        "Mean": 0
+      },
+      "2209": {
+        "Empty": 0,
+        "Relevant": 1,
+        "Rand-1": 1,
+        "Rand-2": 1,
+        "Rand-3": 0,
+        "Mean": 0
+      },
+      "2217": {
+        "Empty": 0,
+        "Relevant": 1,
+        "Rand-1": 0,
+        "Rand-2": 1,
+        "Rand-3": 0,
+        "Mean": 0
+      },
+      "2218": {
+        "Empty": 0,
+        "Relevant": 1,
+        "Rand-1": 0,
+        "Rand-2": 0,
+        "Rand-3": 0,
+        "Mean": 0
+      },
+      "2219": {
+        "Empty": 0,
+        "Relevant": 0,
+        "Rand-1": 0,
+        "Rand-2": 0,
+        "Rand-3": 1,
+        "Mean": 1
+      }
+    },
+    "rates": {
+      "Empty": {
+        "recoveries": 0,
+        "attempts": 8,
+        "conditional_pct": 0.0,
+        "overall_successes_equivalent": 12.0,
+        "overall_pct": 60.0
+      },
+      "Relevant": {
+        "recoveries": 4,
+        "attempts": 8,
+        "conditional_pct": 50.0,
+        "overall_successes_equivalent": 16.0,
+        "overall_pct": 80.0
+      },
+      "Rand-1": {
+        "recoveries": 3,
+        "attempts": 8,
+        "conditional_pct": 37.5,
+        "overall_successes_equivalent": 15.0,
+        "overall_pct": 75.0
+      },
+      "Rand-2": {
+        "recoveries": 2,
+        "attempts": 8,
+        "conditional_pct": 25.0,
+        "overall_successes_equivalent": 14.0,
+        "overall_pct": 70.0
+      },
+      "Rand-3": {
+        "recoveries": 3,
+        "attempts": 8,
+        "conditional_pct": 37.5,
+        "overall_successes_equivalent": 15.0,
+        "overall_pct": 75.0
+      },
+      "Mean": {
+        "recoveries": 2,
+        "attempts": 8,
+        "conditional_pct": 25.0,
+        "overall_successes_equivalent": 14.0,
+        "overall_pct": 70.0
+      },
+      "Random_avg": {
+        "recoveries": 8,
+        "attempts": 24,
+        "conditional_pct": 33.333333333333336,
+        "overall_successes_equivalent": 14.666666666666666,
+        "overall_pct": 73.33333333333333
+      },
+      "Random_23": {
+        "recoveries": 5,
+        "attempts": 16,
+        "conditional_pct": 31.25,
+        "overall_successes_equivalent": 14.5,
+        "overall_pct": 72.5
+      }
+    },
+    "relevant_minus": {
+      "Random_avg": {
+        "n_clusters": 8,
+        "positive": 4,
+        "negative": 3,
+        "ties": 1,
+        "units_by_seed": {
+          "2203": -1,
+          "2205": 2,
+          "2206": -2,
+          "2208": 0,
+          "2209": 1,
+          "2217": 2,
+          "2218": 3,
+          "2219": -1
+        },
+        "unit_denominator": 3,
+        "delta_pp": 16.666666666666668,
+        "ci95_pp": [
+          -20.8333,
+          54.1667
+        ],
+        "exact_bootstrap_ci95_pp": [
+          -20.8333,
+          54.1667
+        ],
+        "p_sign": 1,
+        "p_sign_flip": 0.5625,
+        "extreme_sign_flips": 72,
+        "total_sign_flips": 128,
+        "overall_delta_pp": 6.666666666666667,
+        "overall_ci95_pp": [
+          -8.3333,
+          21.6667
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          -8.3333,
+          23.3333
+        ]
+      },
+      "Random_23": {
+        "n_clusters": 8,
+        "positive": 4,
+        "negative": 2,
+        "ties": 2,
+        "units_by_seed": {
+          "2203": 0,
+          "2205": 1,
+          "2206": -1,
+          "2208": 0,
+          "2209": 1,
+          "2217": 1,
+          "2218": 2,
+          "2219": -1
+        },
+        "unit_denominator": 2,
+        "delta_pp": 18.75,
+        "ci95_pp": [
+          -12.5,
+          50.0
+        ],
+        "exact_bootstrap_ci95_pp": [
+          -12.5,
+          50.0
+        ],
+        "p_sign": 0.6875,
+        "p_sign_flip": 0.53125,
+        "extreme_sign_flips": 34,
+        "total_sign_flips": 64,
+        "overall_delta_pp": 7.5,
+        "overall_ci95_pp": [
+          -5.0,
+          20.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          -5.0,
+          22.5
+        ]
+      },
+      "Mean": {
+        "n_clusters": 8,
+        "positive": 4,
+        "negative": 2,
+        "ties": 2,
+        "units_by_seed": {
+          "2203": -1,
+          "2205": 1,
+          "2206": 0,
+          "2208": 0,
+          "2209": 1,
+          "2217": 1,
+          "2218": 1,
+          "2219": -1
+        },
+        "unit_denominator": 1,
+        "delta_pp": 25.0,
+        "ci95_pp": [
+          -37.5,
+          75.0
+        ],
+        "exact_bootstrap_ci95_pp": [
+          -37.5,
+          75.0
+        ],
+        "p_sign": 0.6875,
+        "p_sign_flip": 0.6875,
+        "extreme_sign_flips": 44,
+        "total_sign_flips": 64,
+        "overall_delta_pp": 10.0,
+        "overall_ci95_pp": [
+          -15.0,
+          30.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          -15.0,
+          35.0
+        ]
+      },
+      "Empty": {
+        "n_clusters": 8,
+        "positive": 4,
+        "negative": 0,
+        "ties": 4,
+        "units_by_seed": {
+          "2203": 0,
+          "2205": 1,
+          "2206": 0,
+          "2208": 0,
+          "2209": 1,
+          "2217": 1,
+          "2218": 1,
+          "2219": 0
+        },
+        "unit_denominator": 1,
+        "delta_pp": 50.0,
+        "ci95_pp": [
+          12.5,
+          87.5
+        ],
+        "exact_bootstrap_ci95_pp": [
+          12.5,
+          87.5
+        ],
+        "p_sign": 0.125,
+        "p_sign_flip": 0.125,
+        "extreme_sign_flips": 2,
+        "total_sign_flips": 16,
+        "overall_delta_pp": 20.0,
+        "overall_ci95_pp": [
+          5.0,
+          35.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          5.0,
+          40.0
+        ]
+      },
+      "Rand-1": {
+        "n_clusters": 8,
+        "positive": 3,
+        "negative": 2,
+        "ties": 3,
+        "units_by_seed": {
+          "2203": -1,
+          "2205": 1,
+          "2206": -1,
+          "2208": 0,
+          "2209": 0,
+          "2217": 1,
+          "2218": 1,
+          "2219": 0
+        },
+        "unit_denominator": 1,
+        "delta_pp": 12.5,
+        "ci95_pp": [
+          -37.5,
+          62.5
+        ],
+        "exact_bootstrap_ci95_pp": [
+          -37.5,
+          62.5
+        ],
+        "p_sign": 1,
+        "p_sign_flip": 1.0,
+        "extreme_sign_flips": 32,
+        "total_sign_flips": 32,
+        "overall_delta_pp": 5.0,
+        "overall_ci95_pp": [
+          -15.0,
+          25.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          -15.0,
+          25.0
+        ]
+      },
+      "Rand-2": {
+        "n_clusters": 8,
+        "positive": 2,
+        "negative": 0,
+        "ties": 6,
+        "units_by_seed": {
+          "2203": 0,
+          "2205": 1,
+          "2206": 0,
+          "2208": 0,
+          "2209": 0,
+          "2217": 0,
+          "2218": 1,
+          "2219": 0
+        },
+        "unit_denominator": 1,
+        "delta_pp": 25.0,
+        "ci95_pp": [
+          0.0,
+          62.5
+        ],
+        "exact_bootstrap_ci95_pp": [
+          0.0,
+          62.5
+        ],
+        "p_sign": 0.5,
+        "p_sign_flip": 0.5,
+        "extreme_sign_flips": 2,
+        "total_sign_flips": 4,
+        "overall_delta_pp": 10.0,
+        "overall_ci95_pp": [
+          0.0,
+          25.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          0.0,
+          25.0
+        ]
+      },
+      "Rand-3": {
+        "n_clusters": 8,
+        "positive": 3,
+        "negative": 2,
+        "ties": 3,
+        "units_by_seed": {
+          "2203": 0,
+          "2205": 0,
+          "2206": -1,
+          "2208": 0,
+          "2209": 1,
+          "2217": 1,
+          "2218": 1,
+          "2219": -1
+        },
+        "unit_denominator": 1,
+        "delta_pp": 12.5,
+        "ci95_pp": [
+          -37.5,
+          62.5
+        ],
+        "exact_bootstrap_ci95_pp": [
+          -37.5,
+          62.5
+        ],
+        "p_sign": 1,
+        "p_sign_flip": 1.0,
+        "extreme_sign_flips": 32,
+        "total_sign_flips": 32,
+        "overall_delta_pp": 5.0,
+        "overall_ci95_pp": [
+          -15.0,
+          25.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          -15.0,
+          25.0
+        ]
+      }
+    }
+  },
+  "comparison_v1_ep1": {
+    "first_wins": 11,
+    "first_failures": [
+      2200,
+      2201,
+      2202,
+      2203,
+      2204,
+      2205,
+      2209,
+      2210,
+      2212
+    ],
+    "matrix": {
+      "2200": {
+        "Empty": 0,
+        "Relevant": 0,
+        "Rand-1": 1,
+        "Rand-2": 1,
+        "Rand-3": 1,
+        "Mean": 0
+      },
+      "2201": {
+        "Empty": 0,
+        "Relevant": 1,
+        "Rand-1": 0,
+        "Rand-2": 1,
+        "Rand-3": 0,
+        "Mean": 0
+      },
+      "2202": {
+        "Empty": 0,
+        "Relevant": 0,
+        "Rand-1": 0,
+        "Rand-2": 0,
+        "Rand-3": 0,
+        "Mean": 0
+      },
+      "2203": {
+        "Empty": 0,
+        "Relevant": 1,
+        "Rand-1": 0,
+        "Rand-2": 0,
+        "Rand-3": 0,
+        "Mean": 1
+      },
+      "2204": {
+        "Empty": 0,
+        "Relevant": 1,
+        "Rand-1": 0,
+        "Rand-2": 0,
+        "Rand-3": 1,
+        "Mean": 0
+      },
+      "2205": {
+        "Empty": 0,
+        "Relevant": 1,
+        "Rand-1": 0,
+        "Rand-2": 1,
+        "Rand-3": 0,
+        "Mean": 0
+      },
+      "2209": {
+        "Empty": 0,
+        "Relevant": 1,
+        "Rand-1": 1,
+        "Rand-2": 0,
+        "Rand-3": 1,
+        "Mean": 1
+      },
+      "2210": {
+        "Empty": 0,
+        "Relevant": 0,
+        "Rand-1": 0,
+        "Rand-2": 0,
+        "Rand-3": 0,
+        "Mean": 0
+      },
+      "2212": {
+        "Empty": 0,
+        "Relevant": 0,
+        "Rand-1": 0,
+        "Rand-2": 0,
+        "Rand-3": 0,
+        "Mean": 0
+      }
+    },
+    "rates": {
+      "Empty": {
+        "recoveries": 0,
+        "attempts": 9,
+        "conditional_pct": 0.0,
+        "overall_successes_equivalent": 11.0,
+        "overall_pct": 55.0
+      },
+      "Relevant": {
+        "recoveries": 5,
+        "attempts": 9,
+        "conditional_pct": 55.55555555555556,
+        "overall_successes_equivalent": 16.0,
+        "overall_pct": 80.0
+      },
+      "Rand-1": {
+        "recoveries": 2,
+        "attempts": 9,
+        "conditional_pct": 22.22222222222222,
+        "overall_successes_equivalent": 13.0,
+        "overall_pct": 65.0
+      },
+      "Rand-2": {
+        "recoveries": 3,
+        "attempts": 9,
+        "conditional_pct": 33.333333333333336,
+        "overall_successes_equivalent": 14.0,
+        "overall_pct": 70.0
+      },
+      "Rand-3": {
+        "recoveries": 3,
+        "attempts": 9,
+        "conditional_pct": 33.333333333333336,
+        "overall_successes_equivalent": 14.0,
+        "overall_pct": 70.0
+      },
+      "Mean": {
+        "recoveries": 2,
+        "attempts": 9,
+        "conditional_pct": 22.22222222222222,
+        "overall_successes_equivalent": 13.0,
+        "overall_pct": 65.0
+      },
+      "Random_avg": {
+        "recoveries": 8,
+        "attempts": 27,
+        "conditional_pct": 29.62962962962963,
+        "overall_successes_equivalent": 13.666666666666666,
+        "overall_pct": 68.33333333333333
+      },
+      "Random_23": {
+        "recoveries": 6,
+        "attempts": 18,
+        "conditional_pct": 33.333333333333336,
+        "overall_successes_equivalent": 14.0,
+        "overall_pct": 70.0
+      }
+    },
+    "relevant_minus": {
+      "Random_avg": {
+        "n_clusters": 9,
+        "positive": 5,
+        "negative": 1,
+        "ties": 3,
+        "units_by_seed": {
+          "2200": -3,
+          "2201": 2,
+          "2202": 0,
+          "2203": 3,
+          "2204": 2,
+          "2205": 2,
+          "2209": 1,
+          "2210": 0,
+          "2212": 0
+        },
+        "unit_denominator": 3,
+        "delta_pp": 25.925925925925927,
+        "ci95_pp": [
+          -11.1111,
+          59.2593
+        ],
+        "exact_bootstrap_ci95_pp": [
+          -14.8148,
+          59.2593
+        ],
+        "p_sign": 0.21875,
+        "p_sign_flip": 0.3125,
+        "extreme_sign_flips": 20,
+        "total_sign_flips": 64,
+        "overall_delta_pp": 11.666666666666666,
+        "overall_ci95_pp": [
+          -5.0,
+          26.6667
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          -5.0,
+          28.3333
+        ]
+      },
+      "Random_23": {
+        "n_clusters": 9,
+        "positive": 5,
+        "negative": 1,
+        "ties": 3,
+        "units_by_seed": {
+          "2200": -2,
+          "2201": 1,
+          "2202": 0,
+          "2203": 2,
+          "2204": 1,
+          "2205": 1,
+          "2209": 1,
+          "2210": 0,
+          "2212": 0
+        },
+        "unit_denominator": 2,
+        "delta_pp": 22.22222222222222,
+        "ci95_pp": [
+          -16.6667,
+          55.5556
+        ],
+        "exact_bootstrap_ci95_pp": [
+          -16.6667,
+          55.5556
+        ],
+        "p_sign": 0.21875,
+        "p_sign_flip": 0.40625,
+        "extreme_sign_flips": 26,
+        "total_sign_flips": 64,
+        "overall_delta_pp": 10.0,
+        "overall_ci95_pp": [
+          -7.5,
+          25.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          -7.5,
+          25.0
+        ]
+      },
+      "Mean": {
+        "n_clusters": 9,
+        "positive": 3,
+        "negative": 0,
+        "ties": 6,
+        "units_by_seed": {
+          "2200": 0,
+          "2201": 1,
+          "2202": 0,
+          "2203": 0,
+          "2204": 1,
+          "2205": 1,
+          "2209": 0,
+          "2210": 0,
+          "2212": 0
+        },
+        "unit_denominator": 1,
+        "delta_pp": 33.333333333333336,
+        "ci95_pp": [
+          11.1111,
+          66.6667
+        ],
+        "exact_bootstrap_ci95_pp": [
+          0.0,
+          66.6667
+        ],
+        "p_sign": 0.25,
+        "p_sign_flip": 0.25,
+        "extreme_sign_flips": 2,
+        "total_sign_flips": 8,
+        "overall_delta_pp": 15.0,
+        "overall_ci95_pp": [
+          5.0,
+          30.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          0.0,
+          30.0
+        ]
+      },
+      "Empty": {
+        "n_clusters": 9,
+        "positive": 5,
+        "negative": 0,
+        "ties": 4,
+        "units_by_seed": {
+          "2200": 0,
+          "2201": 1,
+          "2202": 0,
+          "2203": 1,
+          "2204": 1,
+          "2205": 1,
+          "2209": 1,
+          "2210": 0,
+          "2212": 0
+        },
+        "unit_denominator": 1,
+        "delta_pp": 55.55555555555556,
+        "ci95_pp": [
+          22.2222,
+          88.8889
+        ],
+        "exact_bootstrap_ci95_pp": [
+          22.2222,
+          88.8889
+        ],
+        "p_sign": 0.0625,
+        "p_sign_flip": 0.0625,
+        "extreme_sign_flips": 2,
+        "total_sign_flips": 32,
+        "overall_delta_pp": 25.0,
+        "overall_ci95_pp": [
+          10.0,
+          40.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          10.0,
+          45.0
+        ]
+      },
+      "Rand-1": {
+        "n_clusters": 9,
+        "positive": 4,
+        "negative": 1,
+        "ties": 4,
+        "units_by_seed": {
+          "2200": -1,
+          "2201": 1,
+          "2202": 0,
+          "2203": 1,
+          "2204": 1,
+          "2205": 1,
+          "2209": 0,
+          "2210": 0,
+          "2212": 0
+        },
+        "unit_denominator": 1,
+        "delta_pp": 33.333333333333336,
+        "ci95_pp": [
+          -11.1111,
+          77.7778
+        ],
+        "exact_bootstrap_ci95_pp": [
+          -11.1111,
+          77.7778
+        ],
+        "p_sign": 0.375,
+        "p_sign_flip": 0.375,
+        "extreme_sign_flips": 12,
+        "total_sign_flips": 32,
+        "overall_delta_pp": 15.0,
+        "overall_ci95_pp": [
+          -5.0,
+          35.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          -5.0,
+          35.0
+        ]
+      },
+      "Rand-2": {
+        "n_clusters": 9,
+        "positive": 3,
+        "negative": 1,
+        "ties": 5,
+        "units_by_seed": {
+          "2200": -1,
+          "2201": 0,
+          "2202": 0,
+          "2203": 1,
+          "2204": 1,
+          "2205": 0,
+          "2209": 1,
+          "2210": 0,
+          "2212": 0
+        },
+        "unit_denominator": 1,
+        "delta_pp": 22.22222222222222,
+        "ci95_pp": [
+          -22.2222,
+          66.6667
+        ],
+        "exact_bootstrap_ci95_pp": [
+          -22.2222,
+          66.6667
+        ],
+        "p_sign": 0.625,
+        "p_sign_flip": 0.625,
+        "extreme_sign_flips": 10,
+        "total_sign_flips": 16,
+        "overall_delta_pp": 10.0,
+        "overall_ci95_pp": [
+          -10.0,
+          30.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          -10.0,
+          30.0
+        ]
+      },
+      "Rand-3": {
+        "n_clusters": 9,
+        "positive": 3,
+        "negative": 1,
+        "ties": 5,
+        "units_by_seed": {
+          "2200": -1,
+          "2201": 1,
+          "2202": 0,
+          "2203": 1,
+          "2204": 0,
+          "2205": 1,
+          "2209": 0,
+          "2210": 0,
+          "2212": 0
+        },
+        "unit_denominator": 1,
+        "delta_pp": 22.22222222222222,
+        "ci95_pp": [
+          -22.2222,
+          66.6667
+        ],
+        "exact_bootstrap_ci95_pp": [
+          -22.2222,
+          66.6667
+        ],
+        "p_sign": 0.625,
+        "p_sign_flip": 0.625,
+        "extreme_sign_flips": 10,
+        "total_sign_flips": 16,
+        "overall_delta_pp": 10.0,
+        "overall_ci95_pp": [
+          -10.0,
+          30.0
+        ],
+        "dev20_bootstrap_ci95_pp": [
+          -10.0,
+          30.0
+        ]
+      }
+    }
+  },
+  "interpretation": [
+    "A0 E1 recovered 4/8 vs 8/24 over random draws. Omitting R1 retained the direction. Both cluster intervals span zero. Only 2218 recovered with Relevant while all three random draws and Mean failed.",
+    "For A0 E1 vs Empty the percentile interval excludes zero but only four differences are nonzero and the exact two-sided p is 0.125.",
+    "For v1 E1 vs Mean all nine targets were resampled. The exact bootstrap probability of a zero difference is (6/9)^9, above 2.5%. The finite 20,000-resample lower limit of +11.1111 pp drops to 0 pp under exhaustive resampling. The exact sign test p remains 0.25."
+  ],
+  "csv_sha256": "692b83ea83a0b287ab19937e5d2f21081b7538ca406057207010754fc4fe416d"
+}
