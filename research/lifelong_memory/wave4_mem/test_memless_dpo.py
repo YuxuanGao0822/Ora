@@ -42,7 +42,7 @@ def policy_stub():
 
 class ControlTest(unittest.TestCase):
     def test_order_schedule(self):
-        pairs = [cf.Pair(dict(seed=i, task_id="sweep"), dict(seed=i)) for i in range(25)]
+        pairs = [cf.Pair(dict(seed=i, task_id="sweep"), dict(seed=i, task_id="sweep")) for i in range(25)]
         import random
         a, b, c = [random.Random(i) for i in (42, 43, 44)]
         plan = list(md.batches(pairs))
