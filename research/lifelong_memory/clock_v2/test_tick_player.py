@@ -1,6 +1,11 @@
 """Exercise the installed C players with no simulator, rendering or policy."""
 
+from collections import deque
+from concurrent.futures import Future
 import hashlib
+import runpy
+from threading import Lock
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -54,6 +59,51 @@ def capture_ticks(events):
 
 
 class TickPlayerTest(unittest.TestCase):
+    def test_fast_second_submit_keeps_velocity_prior(self):
+        # Run the installed submit/_stream code without loading a renderer.
+        from ora.playground import stations
+
+        def job(identity, targets, stationary):
+            return SimpleNamespace(identity=identity, knots=targets, stationary=stationary,
+                                   started=Future(), done=Future())
+
+        stub = SimpleNamespace(DaAbcStation=object, Job=job, canonical=np.copy,
+                               base=None, CONTROL_DT=1 / 30)
+        with patch.object(stations, '_native_abc_da', stub, create=True):
+            Station = runpy.run_module('ora.playground.stations.abc_da')['DaAbcStation']
+
+        for sampled in (False, True):
+            with self.subTest(first_tick_processed=sampled):
+                priors = []
+
+                def plan(actions, anchor, seed, previous):
+                    priors.append((seed, previous))
+                    return knots(len(priors) - 1), (False, False)
+
+                s = Station()
+                s.lock, s._schedule = Lock(), hashlib.sha256()
+                s.env = SimpleNamespace(get_state=START.copy)
+                s.kin = SimpleNamespace(plan=plan, _fast=None)
+                s.Playback, s.bounds, s.hold = TickChunkPlayback, BOUNDS, START
+                s.jobs, s.pending = {}, deque()
+                s.fault = s.engine = s.tail = s.prev = s.idle_since = None
+                s.observation_phase = s.observation_token = None
+                s.had_started = False
+                s.underflows = s.last_identity = s.physics_tick = 0
+                s.anchor20 = np.zeros(20)
+                s._copy = lambda: s.physics_tick
+                tape = np.zeros((5, 20))
+                first = s.submit(tape)
+                if sampled:
+                    s._stream(0)
+                    s.physics_tick = 1
+                second = s.submit(tape)
+                self.assertEqual(first.started.result(timeout=0), 0)
+                self.assertFalse(second.started.done())
+                self.assertIsNone(priors[0][1])
+                np.testing.assert_array_equal(priors[1][0], knots(0)[-1])
+                np.testing.assert_array_equal(priors[1][1], knots(0)[-2])
+
     def test_offsets_and_large_tick_origins(self):
         for held in (False, True):
             reference = replay(0, stationary=held)

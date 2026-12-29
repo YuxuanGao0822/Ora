@@ -108,7 +108,10 @@ class DaAbcStation(native.DaAbcStation):
             if self.anchor20 is None:
                 raise RuntimeError("A current observation is required before submit")
             idle = self.idle_since
-            rest = self.engine is None or (idle is not None and self.physics_tick - idle > HZ)
+            # The plan tail is committed at submission. The engine is created
+            # later by physics, so checking it here would make the second
+            # plan's IK velocity prior depend on thread scheduling.
+            rest = self.tail is None or (idle is not None and self.physics_tick - idle > HZ)
             seed = canonical(self.env.get_state()) if self.tail is None else self.tail
             previous = None if rest else self.prev
             anchor = self.anchor20
