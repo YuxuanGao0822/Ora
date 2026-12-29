@@ -1,4 +1,7 @@
-"""Six fixed v1 epoch-1 Dev retries. Native Python --check-only or --gpu 6.
+"""Six fixed v1 epoch-1 Dev retries per suite. Native Python --check-only or --gpu 5/6.
+
+Default covers 2205 and 2200. --suite v1_mean_cohort adds the remaining
+Relevant wins over Mean (2201, 2204) and a joint failure (2202).
 
 The policy is never driven by swapped logits. At the first different choice,
 intervene on private copies, holding the prefix of emitted tokens, observation,
@@ -32,8 +35,25 @@ SOURCE = st.ROOT / SHA / st.MODEL
 FP = "3b26c0a5e9614170322762451b62fabf8b346240c65bf6927cb4171d07d614d2"
 MEAN = "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928"
 PLAN = {2205: ("Relevant", "Mean", "Rand-1", "Rand-3"), 2200: ("Relevant", "Rand-1")}
+SUITES = {
+    "default": PLAN,
+    "v1_mean_cohort": {seed: ("Relevant", "Mean") for seed in (2201, 2204, 2202)},
+}
 ROOT = arena.ROOT / "causal_divergence"
 TAG = "attempt2_divergence"  # neutral tag, one explicit latent prefill
+
+
+def checked_plan(checks):
+    """Both workers follow the declared order even if JSON keys were sorted."""
+    plan = SUITES.get(checks.get("suite", "default"))
+    require(plan is not None and checks.get("plan") == {str(s): list(a) for s, a in plan.items()},
+            "Unknown suite or changed replay plan")
+    return plan
+
+
+def output_dir(sha, suite):
+    base = ROOT / sha / st.MODEL
+    return base if suite == "default" else base / suite
 
 
 def check_history(actual, expected):
@@ -302,9 +322,10 @@ def expected(seed, arm, row, manifest):
     return st.baseline_attempts(row)[arm]
 
 
-def preflight():
+def preflight(suite="default"):
     import torch
 
+    plan = SUITES[suite]
     rows, hashes = st.controls()
     manifest = st.read_manifest(SOURCE, FP)
     require(hashes == manifest["arena_sha256"] and manifest["mean"]["bf16_sha256"] ==
@@ -312,18 +333,21 @@ def preflight():
     for f, sha in manifest["checkpoint_sha256"].items():
         require(st.digest(st.checkpoint() / f) == sha, f"Changed {f}")
     packs = {}
-    for seed, arms in PLAN.items():
+    for seed, arms in plan.items():
         row = rows[seed]
         get_pack(seed, row["attempt1"])
         packs[str(seed)] = st.digest(pack_path(seed))
         for arm in arms:
             ref = expected(seed, arm, row, manifest)
             require(ref["total_chunks"] == 768 and ref["mem_info"] == st.mp.PREFIX_INFO, "Incomplete control")
+            if suite == "v1_mean_cohort":
+                require(ref["final_success"] == (arm == "Relevant" and seed in (2201, 2204)),
+                        "Changed historical cohort")
             if arm.startswith("Rand-"):
                 st.load_rich(manifest["random_sources"][str(seed)][arm])
     require(not torch.cuda.is_initialized(), "CPU checks only")
     return dict(model=st.MODEL, split="dev", stress_sha=SHA, manifest_sha256=FP, mean_sha256=MEAN,
-                plan=PLAN, pack_sha256=packs, checkpoint_sha256=manifest["checkpoint_sha256"])
+                suite=suite, plan=plan, pack_sha256=packs, checkpoint_sha256=manifest["checkpoint_sha256"])
 
 
 async def policy(fd, out):
@@ -334,6 +358,7 @@ async def policy(fd, out):
 
     manifest = st.read_manifest(SOURCE, FP)
     checks = native.read(out / "preflight.json")
+    plan = checked_plan(checks)
     folder = st.checkpoint()
     with Connection(fd) as wire:
         ora = FrozenOra(native.MODEL)
@@ -352,7 +377,7 @@ async def policy(fd, out):
             while msg := arena.infra.receive(wire, arena.HARD_TIMEOUT):
                 spec = msg["spec"]
                 seed, arm = spec["seed"], spec["condition"]
-                require(arm in PLAN[seed] and spec["split"] == "dev" and msg["attempt_tag"] == TAG,
+                require(arm in plan.get(seed, ()) and spec["split"] == "dev" and msg["attempt_tag"] == TAG,
                         "Unexpected request")
                 with torch.no_grad():
                     if seed not in references:
@@ -403,6 +428,7 @@ class CompletionTap:
 def station(out):
     source = st.read_manifest(SOURCE, FP)
     checks = native.read(out / "preflight.json")
+    plan = checked_plan(checks)
     parent, child = Pipe()
     proc = subprocess.Popen([str(native.NATIVE), "-Bu", "-m", MODULE, "_policy", str(child.fileno()),
                              str(out)], pass_fds=(child.fileno(),))
@@ -415,7 +441,7 @@ def station(out):
         world.station = CompletionTap(world.station)
         require(world.suite.budget(arena.TASK) == 768, "Not the Arena budget")
         summary = {}
-        for seed, arms in PLAN.items():
+        for seed, arms in plan.items():
             path = arena.result_path(st.MODEL, "dev", seed)
             require(st.digest(path) == source["arena_sha256"][str(seed)], "Changed control")
             row = native.read(path)
@@ -474,17 +500,18 @@ def station(out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", choices=tuple(SUITES), default="default")
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--gpu", type=int, choices=[6])
+    mode.add_argument("--gpu", type=int, choices=[5, 6])
     mode.add_argument("--check-only", action="store_true")
     args = parser.parse_args()
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
-    info = preflight()
+    info = preflight(args.suite)
     info["sha"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=native.REPO, text=True).strip()
     native.log(json.dumps(info))
     if args.check_only:
         return
-    out = ROOT / info["sha"] / st.MODEL
+    out = output_dir(info["sha"], args.suite)
     out.mkdir(parents=True, exist_ok=True)
     with (out / "run.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

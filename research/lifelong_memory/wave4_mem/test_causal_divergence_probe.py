@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import ExitStack
 from copy import deepcopy
+import json
 from types import SimpleNamespace
 import unittest
 
@@ -12,6 +13,30 @@ import torch
 from . import causal_divergence_probe as p
 from . import raw_interference_ablation as raw
 from .test_raw_interference_ablation import _tiny_model
+
+
+class SuiteTest(unittest.TestCase):
+    def test_legacy_preflight_and_output(self):
+        legacy = {2205: ("Relevant", "Mean", "Rand-1", "Rand-3"), 2200: ("Relevant", "Rand-1")}
+        checks = json.loads(json.dumps({"plan": legacy}, sort_keys=True))
+        self.assertEqual(list(p.checked_plan(checks).items()), list(legacy.items()))
+        self.assertEqual(p.output_dir("abc", "default"), p.ROOT / "abc" / p.st.MODEL)
+
+    def test_cohort_order_after_sorted_json_and_isolation(self):
+        suite = "v1_mean_cohort"
+        checks = json.loads(json.dumps({"suite": suite, "plan": p.SUITES[suite]}, sort_keys=True))
+        self.assertEqual(list(p.checked_plan(checks).items()),
+                         [(seed, ("Relevant", "Mean")) for seed in (2201, 2204, 2202)])
+        self.assertEqual(p.output_dir("abc", suite), p.output_dir("abc", "default") / suite)
+
+    def test_reject_changed_plan_or_suite(self):
+        suite = "v1_mean_cohort"
+        plan = json.loads(json.dumps(p.SUITES[suite]))
+        for name, saved in (("unknown", plan), ("default", plan),
+                            (suite, {**plan, "2202": ["Mean", "Relevant"]}),
+                            (suite, {k: v for k, v in plan.items() if k != "2202"})):
+            with self.subTest(name=name, plan=saved), self.assertRaises(ValueError):
+                p.checked_plan({"suite": name, "plan": saved})
 
 
 def _trajectory():
@@ -191,9 +216,11 @@ class StateSwapTest(unittest.TestCase):
                                (0., 1, 0., 1), dict(guard=None, chat=False))
 
         event = run()
+        self.assertTrue(event["native_logits_exact"])
         for key in ("chunk_swap", "single_step_swap"):
             self.assertEqual(len(event[key]), 4)
             self.assertEqual(event[key]["GDN_Relevant__KV_Relevant"]["chosen"], int(observed[0].argmax()))
+            self.assertEqual(event[key]["GDN_Other__KV_Other"]["chosen"], int(observed[1].argmax()))
         observed[0][0] += 1
         with self.assertRaisesRegex(ValueError, "replay drift"):
             run()
