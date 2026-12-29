@@ -72,6 +72,9 @@ ARENA_MODELS = {
     "cf_dpo_a1_ep1": dict(ckpt="cf_dpo_a1_w411_memless_fail_a1_fsq_mean", subdir="epoch_1", rep="latent", k_lat=32),
     "cf_dpo_a1_ep2": dict(ckpt="cf_dpo_a1_w411_memless_fail_a1_fsq_mean", subdir="epoch_2", rep="latent", k_lat=32),
     "cf_dpo_a1_final": dict(ckpt="cf_dpo_a1_w411_memless_fail_a1_fsq_mean", subdir="final", rep="latent", k_lat=32),
+    **{f"memless_dpo_ep{i}": dict(ckpt="memless_dpo_fsq_mean", subdir=f"epoch_{i}", rep="none")
+       for i in range(1, 5)},
+    "memless_dpo_final": dict(ckpt="memless_dpo_fsq_mean", rep="none"),
 }
 
 

@@ -241,10 +241,13 @@ def score_gradients(stats, reference, obj):
         ref = reference
     ratio = (ll["chosen"] - ref[0]) - (ll["rejected"] - ref[1])
     dpo = F.softplus(-obj.beta * ratio)
-    gap = ll["chosen"] - ll["random"]
-    ct = F.relu(obj.gamma - gap)
-    terms = {"fbc": fbc, "dpo_traj" if split else "dpo": obj.lambda_dpo * dpo,
-             "ct": obj.lambda_ct * ct}
+    terms = {"fbc": fbc, "dpo_traj" if split else "dpo": obj.lambda_dpo * dpo}
+    if "random" in ll:
+        gap = ll["chosen"] - ll["random"]
+        ct = F.relu(obj.gamma - gap)
+        terms["ct"] = obj.lambda_ct * ct
+    elif obj.lambda_ct or set(stats) != {"chosen", "rejected"}:
+        raise ValueError("Only a memory-free pair may omit the mismatch branch")
     init_ratio = dpo_init = means.sum() * 0
     eligible = False
     if split:
@@ -271,22 +274,29 @@ def score_gradients(stats, reference, obj):
     by_term = {name: dict(zip(stats, grad.tolist(), strict=True))
                for name, grad in grads.items()}
     metrics = dict(loss=loss.item(), fbc=fbc.item(), dpo=dpo.item(), dpo_traj=dpo.item(),
-                   ct=ct.item(), preference=ratio.item(), memory_gap=gap.item(),
+                   preference=ratio.item(),
                    dpo_init=dpo_init.item(), preference_init=init_ratio.item(),
                    init_active=bool(eligible and obj.lambda_dpo_init),
                    score_mode=obj.score_mode, bc_mode=obj.bc_mode if split else "motor",
                    logp={k: x.item() for k, x in ll.items()},
                    counts=counts, count_channels=list(count_keys), branches=stats,
                    grad_channels=list(channels), grad_weights=by_term)
-    if (not all(math.isfinite(metrics[name]) for name in ("loss", "preference", "preference_init", "memory_gap"))
+    if "random" in ll:
+        metrics.update(ct=ct.item(), memory_gap=gap.item())
+    if (not all(math.isfinite(metrics[name]) for name in ("loss", "preference", "preference_init"))
+            or not math.isfinite(metrics.get("memory_gap", 0.0))
             or not torch.isfinite(means).all() or not torch.isfinite(weights).all()):
         raise FloatingPointError(metrics)
     return dict(zip(stats, weights.tolist(), strict=True)), metrics
 
 
-def backward_pair(replay, reference, obj, *, drop=False, scale=1.0):
+def backward_pair(replay, reference, obj, *, drop=False, scale=1.0, memless=False):
     """Two passes, one window graph at a time. No optimizer step between branches."""
-    branches = ["chosen", "rejected", "random"] + (["empty"] if drop else [])
+    if memless and (drop or obj.lambda_ct):
+        raise ValueError("Memless-DPO has neither a BC context switch nor a margin")
+    branches = ["chosen", "rejected"]
+    if not memless:
+        branches += ["random"] + (["empty"] if drop else [])
     stats = {k: replay(k, backward=False) for k in branches}
     if reference is None:
         reference = reference_record(stats, obj)
@@ -505,7 +515,9 @@ class W411Replay:
                 return dict(encoder=self.encoder, rich_exp=rich)
             return dict(prep_raw=w.prepare_raw_experience_prefix(self.policy, rich, video_budget=self.cfg["video_budget"]))
 
-        actual = memory(pair.fail)
+        if self.cfg["rep"] == "none" and random_failure is not None:
+            raise ValueError("A memory-free replay cannot use a mismatched prefix")
+        actual = {} if self.cfg["rep"] == "none" else memory(pair.fail)
         context = dict(chosen=actual, rejected=actual, empty={})
         if random_failure is not None:
             context["random"] = memory(random_failure)
@@ -564,6 +576,21 @@ def verify(engine, pairs, obj):
                 p.grad = None
 
 
+def optimizer_schedule(groups, steps):
+    """Shared policy optimizer and step indexing for the A0 control."""
+    import torch
+
+    opt = torch.optim.AdamW(groups, weight_decay=0.01)
+    warmup = max(2, int(steps * 0.1))
+
+    def lr_factor(step):
+        if step < warmup:
+            return (step + 1) / warmup
+        return 0.55 + 0.45 * math.cos(math.pi * (step - warmup) / max(1, steps - warmup))
+
+    return opt, torch.optim.lr_scheduler.LambdaLR(opt, lr_factor)
+
+
 def train(engine, pairs, obj, args, gate):
     import subprocess
     import torch
@@ -595,17 +622,9 @@ def train(engine, pairs, obj, args, gate):
     w.native.write(out / "reference.json", refs)
     groups = list(engine.groups())
     parameters = [p for g in groups for p in g["params"]]
-    opt = torch.optim.AdamW(groups, weight_decay=0.01)
     size = cfg["grad_accum"]
     steps = args.epochs * math.ceil(len(pairs) / size)
-    warmup = max(2, int(steps * 0.1))
-
-    def lr_factor(step):
-        if step < warmup:
-            return (step + 1) / warmup
-        return 0.55 + 0.45 * math.cos(math.pi * (step - warmup) / max(1, steps - warmup))
-
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_factor)
+    opt, sched = optimizer_schedule(groups, steps)
     step = 0
     with (out / "updates.jsonl").open("w") as log:
         for epoch in range(1, args.epochs + 1):
