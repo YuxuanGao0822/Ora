@@ -1,0 +1,769 @@
+{
+  "task": "sweep_away_paper_scraps_from_table",
+  "dev_seed": 2201,
+  "action_source_sha256": "94490cece7f20c647a9bf1e6a01bbfd75f8e6d0ba0fa7b88db1b9f3bf8306d4c",
+  "historical_reference_sha256": "8ddda219101af3cd60f92628d69a0cec705671967e332e7cdabdd75fff11b611",
+  "renderer": "llvmpipe (LLVM 15.0.7, 256 bits)",
+  "mujoco": "4.0.1",
+  "regression_1": "PASS",
+  "regression_2": "PASS",
+  "regression_3": "PENDING",
+  "v2_byte_equal_runs": [
+    {
+      "offset_s": 0,
+      "start": "cold",
+      "trace_sha256": "ef3f0e3366b4ec583618529fa8790c63116741c0acf6d0576657e02c9ef861cf"
+    },
+    {
+      "offset_s": 0,
+      "start": "warm",
+      "trace_sha256": "ef3f0e3366b4ec583618529fa8790c63116741c0acf6d0576657e02c9ef861cf"
+    },
+    {
+      "offset_s": 2000000,
+      "start": "cold",
+      "trace_sha256": "ef3f0e3366b4ec583618529fa8790c63116741c0acf6d0576657e02c9ef861cf"
+    },
+    {
+      "offset_s": 2200000,
+      "start": "cold",
+      "trace_sha256": "ef3f0e3366b4ec583618529fa8790c63116741c0acf6d0576657e02c9ef861cf"
+    },
+    {
+      "offset_s": 10000000,
+      "start": "cold",
+      "trace_sha256": "ef3f0e3366b4ec583618529fa8790c63116741c0acf6d0576657e02c9ef861cf"
+    },
+    {
+      "offset_s": 2200000,
+      "start": "cold",
+      "trace_sha256": "ef3f0e3366b4ec583618529fa8790c63116741c0acf6d0576657e02c9ef861cf"
+    }
+  ],
+  "v1_controls": {
+    "clock_v1_legacy": {
+      "origin_s": 2000000,
+      "capture_ticks": [
+        0,
+        131,
+        214,
+        297,
+        381,
+        464,
+        547,
+        631
+      ],
+      "end_tick": 715,
+      "trace_sha256": "be72a9fe56ce4411dbbab5321fb792a85ba050cfc90352443a0bdac0fb650894",
+      "tick_minus_v2": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "initial_equal": true,
+      "different_chunk_frames_vs_v2": {
+        "rgb_sha256": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "jpeg_sha256": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "state20_f32_hex": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "terminal_integration_equal": false
+    },
+    "clock_v1_high_epoch": {
+      "origin_s": 2200000,
+      "capture_ticks": [
+        0,
+        131,
+        214,
+        298,
+        381,
+        464,
+        548,
+        631
+      ],
+      "end_tick": 715,
+      "trace_sha256": "f66212df08b8244e39311e9a3ada78e771b86600a7372f28d594559a7e00b144",
+      "tick_minus_v2": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "initial_equal": true,
+      "different_chunk_frames_vs_v2": {
+        "rgb_sha256": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "jpeg_sha256": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "state20_f32_hex": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "terminal_integration_equal": false
+    }
+  },
+  "clock_v2": {
+    "capture_ticks": [
+      0,
+      131,
+      214,
+      297,
+      381,
+      464,
+      547,
+      631
+    ],
+    "clock_version": "clock_v2",
+    "command_and_measured_sha256": "2bae1b935b1b82e6589bf0d999477b21434953de3ce8f272bbe365d002abc032",
+    "control_boundaries_thirds": [
+      141,
+      191,
+      241,
+      291,
+      341,
+      391,
+      391,
+      441,
+      491,
+      541,
+      591,
+      641,
+      641,
+      691,
+      741,
+      791,
+      841,
+      891,
+      891,
+      941,
+      991,
+      1041,
+      1091,
+      1141,
+      1141,
+      1191,
+      1241,
+      1291,
+      1341,
+      1391,
+      1391,
+      1441,
+      1491,
+      1541,
+      1591,
+      1641,
+      1641,
+      1691,
+      1741,
+      1791,
+      1841,
+      1891,
+      1891,
+      1941,
+      1991,
+      2041,
+      2091,
+      2141
+    ],
+    "control_events": [
+      [
+        47,
+        1,
+        0,
+        5
+      ],
+      [
+        64,
+        1,
+        1,
+        5
+      ],
+      [
+        81,
+        1,
+        2,
+        5
+      ],
+      [
+        97,
+        1,
+        3,
+        5
+      ],
+      [
+        114,
+        1,
+        4,
+        5
+      ],
+      [
+        131,
+        1,
+        5,
+        5
+      ],
+      [
+        131,
+        2,
+        0,
+        5
+      ],
+      [
+        147,
+        2,
+        1,
+        5
+      ],
+      [
+        164,
+        2,
+        2,
+        5
+      ],
+      [
+        181,
+        2,
+        3,
+        5
+      ],
+      [
+        197,
+        2,
+        4,
+        5
+      ],
+      [
+        214,
+        2,
+        5,
+        5
+      ],
+      [
+        214,
+        3,
+        0,
+        5
+      ],
+      [
+        231,
+        3,
+        1,
+        5
+      ],
+      [
+        247,
+        3,
+        2,
+        5
+      ],
+      [
+        264,
+        3,
+        3,
+        5
+      ],
+      [
+        281,
+        3,
+        4,
+        5
+      ],
+      [
+        297,
+        3,
+        5,
+        5
+      ],
+      [
+        297,
+        4,
+        0,
+        5
+      ],
+      [
+        314,
+        4,
+        1,
+        5
+      ],
+      [
+        331,
+        4,
+        2,
+        5
+      ],
+      [
+        347,
+        4,
+        3,
+        5
+      ],
+      [
+        364,
+        4,
+        4,
+        5
+      ],
+      [
+        381,
+        4,
+        5,
+        5
+      ],
+      [
+        381,
+        5,
+        0,
+        5
+      ],
+      [
+        397,
+        5,
+        1,
+        5
+      ],
+      [
+        414,
+        5,
+        2,
+        5
+      ],
+      [
+        431,
+        5,
+        3,
+        5
+      ],
+      [
+        447,
+        5,
+        4,
+        5
+      ],
+      [
+        464,
+        5,
+        5,
+        5
+      ],
+      [
+        464,
+        6,
+        0,
+        5
+      ],
+      [
+        481,
+        6,
+        1,
+        5
+      ],
+      [
+        497,
+        6,
+        2,
+        5
+      ],
+      [
+        514,
+        6,
+        3,
+        5
+      ],
+      [
+        531,
+        6,
+        4,
+        5
+      ],
+      [
+        547,
+        6,
+        5,
+        5
+      ],
+      [
+        547,
+        7,
+        0,
+        5
+      ],
+      [
+        564,
+        7,
+        1,
+        5
+      ],
+      [
+        581,
+        7,
+        2,
+        5
+      ],
+      [
+        597,
+        7,
+        3,
+        5
+      ],
+      [
+        614,
+        7,
+        4,
+        5
+      ],
+      [
+        631,
+        7,
+        5,
+        5
+      ],
+      [
+        631,
+        8,
+        0,
+        5
+      ],
+      [
+        647,
+        8,
+        1,
+        5
+      ],
+      [
+        664,
+        8,
+        2,
+        5
+      ],
+      [
+        681,
+        8,
+        3,
+        5
+      ],
+      [
+        697,
+        8,
+        4,
+        5
+      ],
+      [
+        714,
+        8,
+        5,
+        5
+      ]
+    ],
+    "control_schedule_hash": "1bc11c7a4e713d8ac9ea1c8bac31259c2c1c077ad9905dcdedb43b91f131ec96",
+    "end_tick": 715,
+    "frames": [
+      {
+        "capture_tick": 0,
+        "jpeg_sha256": [
+          "f48085bc6ec471b49ad503cf75e987c119a26a97fd752021af7576d1d31c9ca3",
+          "5c226d6374f3082df0934a360c7596578d4e8aee666fca271657341ced6af1bf",
+          "aa5e167a5f8e5ae38ca328fdd53236734ea97e0bc1c0936a5b6f29302beb7f8b"
+        ],
+        "rgb_sha256": [
+          "11641990ca746ff2667c29783ecd68a36fb0dcb72b4bf27425e842c9a7ebb400",
+          "1d9b9d5dd2fd3e937e9cfd2aa64034b5eaa78c6d85a67646dfa416bada179c94",
+          "13f93543ce4a8156db237c3c2b3e3a662dd995646d6dabb284ca4f023a594332"
+        ],
+        "state20_f32_hex": "d5b2ea3ec79fa33e187d8d3f1595183ee1df73bfa7bc873ed8940cbee92492bec6d172bf00c2a33a3437d33e71c899be7f4c903fc4fda53be9876bbf2198c8becbe620bedfbac53e17b068bf40832b3c"
+      },
+      {
+        "capture_tick": 0,
+        "jpeg_sha256": [
+          "f48085bc6ec471b49ad503cf75e987c119a26a97fd752021af7576d1d31c9ca3",
+          "5c226d6374f3082df0934a360c7596578d4e8aee666fca271657341ced6af1bf",
+          "aa5e167a5f8e5ae38ca328fdd53236734ea97e0bc1c0936a5b6f29302beb7f8b"
+        ],
+        "rgb_sha256": [
+          "11641990ca746ff2667c29783ecd68a36fb0dcb72b4bf27425e842c9a7ebb400",
+          "1d9b9d5dd2fd3e937e9cfd2aa64034b5eaa78c6d85a67646dfa416bada179c94",
+          "13f93543ce4a8156db237c3c2b3e3a662dd995646d6dabb284ca4f023a594332"
+        ],
+        "state20_f32_hex": "d5b2ea3ec79fa33e187d8d3f1595183ee1df73bfa7bc873ed8940cbee92492bec6d172bf00c2a33a3437d33e71c899be7f4c903fc4fda53be9876bbf2198c8becbe620bedfbac53e17b068bf40832b3c"
+      },
+      {
+        "capture_tick": 131,
+        "jpeg_sha256": [
+          "4677e455b30a046220bac5dea73d10afd46adacb8e713927e79bc715fbbf53a9",
+          "6c215483a1e039b9968cd47d9342ab7f429d85f4b674d6e985b3ef4983a433bf",
+          "787377e6e9b747036f55e6a8cfc3ce9df9798654d2d5c2ac0489e698c2284ac7"
+        ],
+        "rgb_sha256": [
+          "9de5523dcbea7963699b24f42918cfade1ca07cbb6290178e04eeed80ce96bb0",
+          "ea3284e20ae2e3bd8a21fb39cd1be7b276aa402d13b00239f262803ad3a3f5d9",
+          "d8c4694a11af74f39cf45960b1d282c16b8ee402344a3884c72c8b7cb0bc8a16"
+        ],
+        "state20_f32_hex": "aaa5f93e313c973e1d8f8c3f14edfa3d91346fbf0f44ab3e19c089be6c1db6be632165bf00d5553b66bdde3ef49796bec9d68d3f739559bd3f796abf9cb2cbbecc4c94beb773ca3e9f235fbf00e0f13b"
+      },
+      {
+        "capture_tick": 214,
+        "jpeg_sha256": [
+          "1e692682db785a2562f2091c0e522511924c7e57e783bc75d2079f6e02a7d305",
+          "9dbb60c7ce51c1a8b04e43f5099cb8962e1c567003b81139c25fccbb515dcee7",
+          "80cec993d4ec6da1eea0c1f689b2918ca604f74c172ed07fc40ad4c23e6e22ab"
+        ],
+        "rgb_sha256": [
+          "f36f55a8c8d083bb19e48133512f8e78064950b2887fe07c2fc04564001afa81",
+          "67817acb87442af22fb9b798d533017005e54d309b90b6b07e5f1d4e020b5d95",
+          "1c72ad9e4ea19869b15676d995c776b0380f0429d8ba7875be12715972334bc4"
+        ],
+        "state20_f32_hex": "0ce3043ff3a46f3ea4d8893f8d693cbcdb746cbf7c1ec43e43e1e7befd65acbe735653bf8023023c371eea3eb3b78fbecfd58a3ff39488bdfcd369bf609ccdbebdf7cbbe8469c93eed1d54bf402e9c3c"
+      },
+      {
+        "capture_tick": 297,
+        "jpeg_sha256": [
+          "4b717eec2f166c49ad57e7f45c99aa64dba1dc46ad9cbd5e1c4f61141bfcb698",
+          "2c3e1acaae1236383481e1354b23450bac0c90620c9f8986b1b8ef62ef252a8a",
+          "76570460cca454fdb764a081bf8c6b3d0f91f6d83a11770186b88e800be0ada9"
+        ],
+        "rgb_sha256": [
+          "e5edae179d3f463f72bc4cf95af8377be49d6f252ad0863a893355c955d3d9fc",
+          "0a3978a2818ad55e543e70b775c6bd55ff9b632ca5c4794d4d393c01200a007e",
+          "5ed8c55bd9b7ae8ba5b4a7f3f90010b789ef58c06e9a826adea4444f901315c3"
+        ],
+        "state20_f32_hex": "e1790f3f5ad5383e1bad883f8d268cbd39686cbf984bc13ed85b10bfda7f8dbee03947bf80885d3c76e5ef3e4cc18cbeb9e8883ff960c4bdab7f68bfdc97d0bebd61eebe732cce3ebbbf49bf803b953c"
+      },
+      {
+        "capture_tick": 381,
+        "jpeg_sha256": [
+          "ba296d2f23e6600030ae191f042e92f878a63fc42a1a54c739ebc5308b4d7d6e",
+          "0928972596a1f9e2c0cd94ba43d243b2df55717fb1d4f6a4eda5f47b93f3cd1f",
+          "639b172f04ec2c3639310fd51b0ae6a9bbce64a941cd9fa6916bfd7c87e821a2"
+        ],
+        "rgb_sha256": [
+          "d208281bf17b4ef5336466def54e24f93e25f7850bc0745858be93d146a8bdc3",
+          "42f0c409c06829a31b7a7cd1292bf5f98b02d9794435b7da6cfdc8efe462c6b0",
+          "a15f697c439291ca19b8449c825759edf37006516ff14cff939dbf30a38c6d11"
+        ],
+        "state20_f32_hex": "dca40e3f089ce73d4e40863f6a2c41bec6ec6abfda0ab33e89e62bbf5ea50ebe75513abfc0ac713cec63f13e64e58abee1e0873fc0aab1bd6fdb68bfa80ad0be8ad3f5be6285ca3eaa6f48bf00b0853c"
+      },
+      {
+        "capture_tick": 464,
+        "jpeg_sha256": [
+          "a0a40829f780e97455b04c169d6adda3e4d746b611ee2eec4caa3b4550e8f2fd",
+          "e756f19490a49f079b49a3de278e4225e7ae50643b242c93e6da4d4dc3400157",
+          "c77517a40d83b8a73c883bfb8b07de9c0a0aee6e2dc5d0abdd72fcfd6ede18d0"
+        ],
+        "rgb_sha256": [
+          "31ca6c849f9823f098f48fc0d2d2d0b19e6db4add220d43d740ee3f3c077be0f",
+          "cd3972cdf942254691fa49e9215138240b9f29894479304e0c92872b4e3aeb4c",
+          "3ac8720b25f3cc992416f9591cf17b4ae19c7202829910c22ccf1bb478f9053f"
+        ],
+        "state20_f32_hex": "40581b3f375a9c3d73dd853f794e58be92ba68bf53d6b73e396a2dbf31bf03be0b6a39bfc069663cebc0f13e573e89be5200873face6bebdf0ca68bfd298cfbe8cd404bf36abc83ea17c42bf80c8773c"
+      },
+      {
+        "capture_tick": 547,
+        "jpeg_sha256": [
+          "0c55a97cc7e80bd771be9e46e410c466d9a10a4312c42af9dc66991285ef3249",
+          "45ab2ff46be9a02e56fa3571e534effb4d115349f819311a3c14fa878bbfdd40",
+          "e9ee8f7483e00b5d6530eda79c372fbe798cf29fe9db55aa2e87447ac2f9bec3"
+        ],
+        "rgb_sha256": [
+          "e377f3ce46ef116c207e816d2657354dcb6d620831baa65c0c76693a3b37395e",
+          "b15c68b997f47014d147d209cca6158569ca03cbbc5bca5116adf47011cff4b5",
+          "31ca442f66c263371c6ab5a807e369363d0f4ceb2ff941648a3285acee240b4e"
+        ],
+        "state20_f32_hex": "a5731b3f7514563d36847f3f739a57bec4e66ebf8716953e7c6546bf3b09b6bcbaaf21bf40985e3c4591f13e387188be4a9c863f686cb1bd843669bf5474cebec57d06bf4877c53e232a42bf000d673c"
+      },
+      {
+        "capture_tick": 631,
+        "jpeg_sha256": [
+          "c71785a28f642b593b526f8423eb89fa3cdfd600f955af87c900d6f4ab8cf3e9",
+          "72a78dd9dfa9255b1777fd51a905963ba62da1bc530511b8eb755c7879f5972b",
+          "18274f25fa31400847686e76c8d30243527f0be037569e75907b070f6c4da983"
+        ],
+        "rgb_sha256": [
+          "98c2105f1acdd9e3d087fdd0a1f39f64b232dae287303fd03a603cfd87eea47f",
+          "ec8e2338384a768b82a07fdc90f0c0eb87b950993026809b4dfc82770a7fa6d8",
+          "048a6a0949e294a8247f39e9e2c4cd13d162e7f68b151ee646591c8fbf1ee9c0"
+        ],
+        "state20_f32_hex": "4ad7233f88e3b03ccd437b3f403b67be4acb6dbf2c4f963e41f748bf02c1a1bb17941ebfc0b2673cb12ff13ebb3388be4a8d863f10ffa8bd485b69bf413fcebea3b806bf0c27c43e835642bf40b75c3c"
+      },
+      {
+        "capture_tick": 715,
+        "jpeg_sha256": [
+          "4dc660919bf86e36b5f93eb889dacda59f6e9d565eb037ad6073c455a2c4bc49",
+          "ce6417a8cc4292044a95a086b83a64a7ae961022b2749bac65ab979fe5c93b95",
+          "a6599d318630172b3928165027b135442b394b20c84ecc72ca0dc8dd70006139"
+        ],
+        "rgb_sha256": [
+          "59955695ebbae8d01a384325dad9baf94e4549b99db2b5d2ad7d8c7cb46b9574",
+          "6c92a4c410cedc187347ec8b9fdf60150323f04cea8f0771f615ca5c8e5399b0",
+          "907f9ae7555ab2136de21bfbfef095c04bb9e9a39fd281a06a7944558e9804cc"
+        ],
+        "state20_f32_hex": "fe26253fb3d9683aed59753fc8e976be1cd76ebfb8d5883eacad4fbf2b902e3d814915bf8098573c1c2bf13ea60d88be9f8f863f2ac8a4bd5d6b69bf042dcebe80d806bfdd84c33e456942bf004b503c"
+      }
+    ],
+    "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+    "start_tick": 0,
+    "tape_sha256": "a69936f87ec4f84657bf922af35ffee6795cea935a4ecff500877f4cca8958c2",
+    "terminal_integration_sha256": "cc271fb55e1deaf4c52a116c7b808e3022cb392f952e0639f45911adcfbb9c0d",
+    "terminal_success": false,
+    "trace_sha256": "ef3f0e3366b4ec583618529fa8790c63116741c0acf6d0576657e02c9ef861cf",
+    "underflows": 1
+  },
+  "build": {
+    "clock_version": "clock_v2",
+    "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+    "source_sha256": {
+      "ora/playground/stations/abc_da.py": "aee0b20e3568bca235a6558441b80a61c8b68b53a19be84684b6f122593dc300",
+      "ora/robot/yamctl.c": "dc911880b347a9ba814f563462f89b9544999ae98c6e3ce2ef63f61688234e63",
+      "ora/robot/yamctl.py": "43d09dd4e40267ecac2d4f402c333fa8f9e091028bc6f9dff0567eea9ab7b8a4"
+    },
+    "extension_sha256": {
+      "build.py": "6d4dca41bc6dea4ebd83ee71c3aa83bb5fcf9f329bb171650fcad3d3f65e73a0",
+      "station.py": "9b637e7e667558dc70e1bb8816fac41b6251af720478d392459eaa3f66f27acc",
+      "tick_player.c": "5a1b45ab41054c2e08c52c848f06431b2fd9554889226619c5652d328665e648",
+      "tick_player.py": "d73c59f6ab0bfc386ac82794a2b9fb3273a8ef863bb00594543e0bd5c319e649"
+    },
+    "installed_sha256": {
+      "ora/playground/stations/abc_da.py": "9b637e7e667558dc70e1bb8816fac41b6251af720478d392459eaa3f66f27acc",
+      "ora/robot/yamctl.c": "cd43cc63e07a1cd5ccbdc1030899abbd77c6f881131887ef86f1ceb53c1f39d9",
+      "ora/robot/yamctl.py": "0d2a4b669e9f3c9c5da5a3588bca10b5689d808512745882f3a0b241e5b362fe"
+    },
+    "library": "yamctl/yamctl_a1041e1ea481dabe.so",
+    "library_sha256": "0004c9fb4ba55fafd922f1d2cce9815316d0b7d3b8afafeb5450c9d00ceecd75",
+    "compiler": "gcc (Ubuntu 12.3.0-1ubuntu1~22.04.2) 12.3.0",
+    "layout": "/data1/workspace/gaoyuxuan2/ora-runtime/sim-v2-clock/b31c1160c992c2e33b24faa95c5a207847bd6122/layout"
+  },
+  "player": {
+    "result": "PASS",
+    "tests": [
+      "exact_phase_and_velocity_through_chunk_boundaries",
+      "fast_second_submit_keeps_velocity_prior",
+      "gate_and_delayed_successor",
+      "historical_grid_positive_control",
+      "long_horizon_control_schedule",
+      "offsets_and_large_tick_origins",
+      "recovery_and_invalid_inputs"
+    ],
+    "targets_sha256": [
+      "7e3519d745df22e539c44e982711c7c666174af597996c82c6e79a39649d6cc3",
+      "6a757d619850720cd97c1bfac06bc23cf8a0a06e55b3bf3cd81cf050ca2a80e7"
+    ],
+    "log_sha256": "b03fb2b809bf687648cc6261a872d111111fd855908316e876923d3c9ee82991"
+  },
+  "fixed_schedule": {
+    "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+    "method": "Repeated fixed 5-row target tape, 47-tick bootstrap, no MuJoCo or policy",
+    "clock_v2": {
+      "first_eight_ticks": [
+        0,
+        131,
+        214,
+        297,
+        381,
+        464,
+        547,
+        631
+      ],
+      "n": 2304
+    },
+    "clock_v1_legacy": {
+      "origin_s": 2000000,
+      "first_eight_ticks": [
+        0,
+        131,
+        214,
+        297,
+        381,
+        464,
+        547,
+        631
+      ],
+      "capture_tick_minus_v2_histogram": {
+        "160": {
+          "0": 160
+        },
+        "768": {
+          "0": 768
+        },
+        "2304": {
+          "0": 2304
+        }
+      }
+    },
+    "clock_v1_high_epoch": {
+      "origin_s": 2200000,
+      "first_eight_ticks": [
+        0,
+        131,
+        214,
+        298,
+        381,
+        464,
+        548,
+        631
+      ],
+      "capture_tick_minus_v2_histogram": {
+        "160": {
+          "0": 107,
+          "1": 53
+        },
+        "768": {
+          "0": 513,
+          "1": 255
+        },
+        "2304": {
+          "0": 1537,
+          "1": 767
+        }
+      }
+    }
+  }
+}
