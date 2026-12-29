@@ -1,0 +1,2116 @@
+{
+  "clock_version": "clock_v1_high_epoch",
+  "model": "cf_dpo_v1_ep1",
+  "control": "w411_memless_fail",
+  "sha": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+  "task_id": "sweep_away_paper_scraps_from_table",
+  "split": "dev",
+  "decoding": "deterministic",
+  "scope": "End-to-end 2.2M Dev rollouts with fresh failure packages. Compare identical scene IDs with identical three-image and 20-D initial state checks across models. Only the historical 20 common Dev IDs enter statistics.",
+  "n_seeds": 20,
+  "seeds": [
+    2200,
+    2201,
+    2202,
+    2203,
+    2204,
+    2205,
+    2206,
+    2207,
+    2208,
+    2209,
+    2210,
+    2211,
+    2212,
+    2214,
+    2215,
+    2216,
+    2217,
+    2218,
+    2219,
+    2220
+  ],
+  "paired_seed_exclusions": [],
+  "common_seed_cross_table": [
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2200,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2201,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 1,
+      "Memless_BC": 1,
+      "V1_attempt1": 0,
+      "V1_J10": 0,
+      "V1_J11": 0,
+      "V1_J1rand": 1,
+      "V1_J1mean": 0
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2202,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2203,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2204,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 1,
+      "Memless_BC": 1,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2205,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 1,
+      "Memless_BC": 1,
+      "V1_attempt1": 0,
+      "V1_J10": 0,
+      "V1_J11": 0,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2206,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 1,
+      "Memless_BC": 1,
+      "V1_attempt1": 0,
+      "V1_J10": 0,
+      "V1_J11": 0,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2207,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 1,
+      "Memless_BC": 1,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2208,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 0,
+      "V1_J10": 0,
+      "V1_J11": 0,
+      "V1_J1rand": 0,
+      "V1_J1mean": 0
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2209,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 1,
+      "Memless_BC": 1,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2210,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2211,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 0,
+      "V1_J10": 0,
+      "V1_J11": 0,
+      "V1_J1rand": 0,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2212,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2214,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 0,
+      "V1_J10": 0,
+      "V1_J11": 0,
+      "V1_J1rand": 0,
+      "V1_J1mean": 0
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2215,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 0,
+      "V1_J10": 0,
+      "V1_J11": 1,
+      "V1_J1rand": 0,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2216,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2217,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 1,
+      "Memless_BC": 1,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2218,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 0,
+      "V1_J10": 0,
+      "V1_J11": 1,
+      "V1_J1rand": 0,
+      "V1_J1mean": 0
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2219,
+      "v1_source": "main",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 1,
+      "V1_J10": 1,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    },
+    {
+      "clock_version": "clock_v1_high_epoch",
+      "seed": 2220,
+      "v1_source": "s2220",
+      "Memless_BC_attempt1": 0,
+      "Memless_BC": 0,
+      "V1_attempt1": 0,
+      "V1_J10": 0,
+      "V1_J11": 1,
+      "V1_J1rand": 1,
+      "V1_J1mean": 1
+    }
+  ],
+  "eligibility": "The original 2200..2219 v1 plan had one additional seed 2213 without a Memless counterpart. The isolated 2220 extension supplies the missing paired scene. All 21 v1 rows passed integrity checks. No fixed-pack outcomes enter the table.",
+  "unpaired_v1_row_2213": {
+    "row_sha256": "e46f71f08dc16708e3d5d64c009d3172dec559c3b117333169960b4268a5b646",
+    "attempts": {
+      "attempt1": {
+        "first_success_chunk": 388,
+        "ever_success": true,
+        "final_success": true,
+        "physical_first_s": 64.75799553701654,
+        "first_tick": 32379,
+        "clock_end": 2200128.093991172,
+        "end_tick": 64047,
+        "underflows": 1,
+        "latent_sha256": null
+      }
+    }
+  },
+  "clocks": {
+    "V1": {
+      "total": 56,
+      "physical_first_s_null": 33,
+      "physical_first_s_grid": {
+        "old": 0,
+        "new": 23,
+        "other": 0
+      },
+      "all_clock_start": 2200000.0,
+      "all_clock_dt": 0.001999999862164259,
+      "clock_end_grid_new": 56,
+      "all_reset_equal": true,
+      "all_chunk_budget": 768,
+      "underflows": {
+        "1": 56
+      },
+      "memory_49_tokens": 27
+    },
+    "Memless_BC": {
+      "total": 33,
+      "physical_first_s_null": 26,
+      "physical_first_s_grid": {
+        "old": 0,
+        "new": 7,
+        "other": 0
+      },
+      "all_clock_start": 2200000.0,
+      "all_clock_dt": 0.001999999862164259,
+      "clock_end_grid_new": 33,
+      "all_reset_equal": true,
+      "all_chunk_budget": 768,
+      "underflows": {
+        "1": 33
+      },
+      "memory_49_tokens": 0
+    }
+  },
+  "empty_attempt1_telemetry_mismatches": {},
+  "counts": {
+    "Memless_BC_attempt1": 7,
+    "Memless_BC": 7,
+    "V1_attempt1": 11,
+    "V1_J10": 11,
+    "V1_J11": 14,
+    "V1_J1rand": 15,
+    "V1_J1mean": 16
+  },
+  "paired": {
+    "V1_attempt1_minus_Memless_BC": {
+      "n_clusters": 20,
+      "positive": 7,
+      "negative": 3,
+      "ties": 10,
+      "delta_pp": 20.0,
+      "ci95_pp": [
+        -10.0,
+        50.0
+      ],
+      "p_sign": 0.34375,
+      "p_sign_flip": 0.34375,
+      "cross_table": {
+        "both_win": [
+          2204,
+          2207,
+          2209,
+          2217
+        ],
+        "left_only": [
+          2200,
+          2202,
+          2203,
+          2210,
+          2212,
+          2216,
+          2219
+        ],
+        "right_only": [
+          2201,
+          2205,
+          2206
+        ],
+        "both_fail": [
+          2208,
+          2211,
+          2214,
+          2215,
+          2218,
+          2220
+        ]
+      }
+    },
+    "V1_J10_minus_Memless_BC": {
+      "n_clusters": 20,
+      "positive": 7,
+      "negative": 3,
+      "ties": 10,
+      "delta_pp": 20.0,
+      "ci95_pp": [
+        -10.0,
+        50.0
+      ],
+      "p_sign": 0.34375,
+      "p_sign_flip": 0.34375,
+      "cross_table": {
+        "both_win": [
+          2204,
+          2207,
+          2209,
+          2217
+        ],
+        "left_only": [
+          2200,
+          2202,
+          2203,
+          2210,
+          2212,
+          2216,
+          2219
+        ],
+        "right_only": [
+          2201,
+          2205,
+          2206
+        ],
+        "both_fail": [
+          2208,
+          2211,
+          2214,
+          2215,
+          2218,
+          2220
+        ]
+      }
+    },
+    "V1_J11_minus_Memless_BC": {
+      "n_clusters": 20,
+      "positive": 10,
+      "negative": 3,
+      "ties": 7,
+      "delta_pp": 35.0,
+      "ci95_pp": [
+        5.0,
+        65.0
+      ],
+      "p_sign": 0.09228515625,
+      "p_sign_flip": 0.09228515625,
+      "cross_table": {
+        "both_win": [
+          2204,
+          2207,
+          2209,
+          2217
+        ],
+        "left_only": [
+          2200,
+          2202,
+          2203,
+          2210,
+          2212,
+          2215,
+          2216,
+          2218,
+          2219,
+          2220
+        ],
+        "right_only": [
+          2201,
+          2205,
+          2206
+        ],
+        "both_fail": [
+          2208,
+          2211,
+          2214
+        ]
+      }
+    },
+    "V1_J1rand_minus_Memless_BC": {
+      "n_clusters": 20,
+      "positive": 8,
+      "negative": 0,
+      "ties": 12,
+      "delta_pp": 40.0,
+      "ci95_pp": [
+        20.0,
+        60.0
+      ],
+      "p_sign": 0.0078125,
+      "p_sign_flip": 0.0078125,
+      "cross_table": {
+        "both_win": [
+          2201,
+          2204,
+          2205,
+          2206,
+          2207,
+          2209,
+          2217
+        ],
+        "left_only": [
+          2200,
+          2202,
+          2203,
+          2210,
+          2212,
+          2216,
+          2219,
+          2220
+        ],
+        "right_only": [],
+        "both_fail": [
+          2208,
+          2211,
+          2214,
+          2215,
+          2218
+        ]
+      }
+    },
+    "V1_J1mean_minus_Memless_BC": {
+      "n_clusters": 20,
+      "positive": 10,
+      "negative": 1,
+      "ties": 9,
+      "delta_pp": 45.0,
+      "ci95_pp": [
+        20.0,
+        70.0
+      ],
+      "p_sign": 0.01171875,
+      "p_sign_flip": 0.01171875,
+      "cross_table": {
+        "both_win": [
+          2204,
+          2205,
+          2206,
+          2207,
+          2209,
+          2217
+        ],
+        "left_only": [
+          2200,
+          2202,
+          2203,
+          2210,
+          2211,
+          2212,
+          2215,
+          2216,
+          2219,
+          2220
+        ],
+        "right_only": [
+          2201
+        ],
+        "both_fail": [
+          2208,
+          2214,
+          2218
+        ]
+      }
+    },
+    "V1_J11_minus_V1_J10": {
+      "n_clusters": 20,
+      "positive": 3,
+      "negative": 0,
+      "ties": 17,
+      "delta_pp": 15.0,
+      "ci95_pp": [
+        0.0,
+        30.0
+      ],
+      "p_sign": 0.25,
+      "p_sign_flip": 0.25,
+      "cross_table": {
+        "both_win": [
+          2200,
+          2202,
+          2203,
+          2204,
+          2207,
+          2209,
+          2210,
+          2212,
+          2216,
+          2217,
+          2219
+        ],
+        "left_only": [
+          2215,
+          2218,
+          2220
+        ],
+        "right_only": [],
+        "both_fail": [
+          2201,
+          2205,
+          2206,
+          2208,
+          2211,
+          2214
+        ]
+      }
+    },
+    "V1_J11_minus_V1_J1rand": {
+      "n_clusters": 20,
+      "positive": 2,
+      "negative": 3,
+      "ties": 15,
+      "delta_pp": -5.0,
+      "ci95_pp": [
+        -25.0,
+        15.0
+      ],
+      "p_sign": 1.0,
+      "p_sign_flip": 1.0,
+      "cross_table": {
+        "both_win": [
+          2200,
+          2202,
+          2203,
+          2204,
+          2207,
+          2209,
+          2210,
+          2212,
+          2216,
+          2217,
+          2219,
+          2220
+        ],
+        "left_only": [
+          2215,
+          2218
+        ],
+        "right_only": [
+          2201,
+          2205,
+          2206
+        ],
+        "both_fail": [
+          2208,
+          2211,
+          2214
+        ]
+      }
+    },
+    "V1_J11_minus_V1_J1mean": {
+      "n_clusters": 20,
+      "positive": 1,
+      "negative": 3,
+      "ties": 16,
+      "delta_pp": -10.0,
+      "ci95_pp": [
+        -30.0,
+        10.0
+      ],
+      "p_sign": 0.625,
+      "p_sign_flip": 0.625,
+      "cross_table": {
+        "both_win": [
+          2200,
+          2202,
+          2203,
+          2204,
+          2207,
+          2209,
+          2210,
+          2212,
+          2215,
+          2216,
+          2217,
+          2219,
+          2220
+        ],
+        "left_only": [
+          2218
+        ],
+        "right_only": [
+          2205,
+          2206,
+          2211
+        ],
+        "both_fail": [
+          2201,
+          2208,
+          2214
+        ]
+      }
+    }
+  },
+  "method": {
+    "unit": "Dev target seed. Pair within a seed before bootstrapping.",
+    "bootstrap": "20,000 whole-row percentile draws, NumPy PCG64 seed 20261225, 95% CI in percentage points.",
+    "sign": "Two-sided exact binomial test of a fair sign conditional on nonzero differences.",
+    "sign_flip": "Two-sided exact sign randomization on the absolute paired sum. Assumes sign symmetry given magnitudes. Binary ties discarded. Equal-magnitude contrasts coincide with sign tests.",
+    "multiple_comparisons": "Exploratory, unadjusted. No population equivalence or causal mechanism inferred.",
+    "validation": "ANALYZED. 11/11 statistical fallacy checks considered. No rerun of the simulator."
+  },
+  "joint": "J10, J11, J1rand, J1mean credit attempt 1 wins and then only the indicated retry following a loss. Memless_BC includes empty retry.",
+  "conditional_on_v1_failure": {
+    "n": 9,
+    "seeds": [
+      2201,
+      2205,
+      2206,
+      2208,
+      2211,
+      2214,
+      2215,
+      2218,
+      2220
+    ],
+    "retry_wins": {
+      "V1_J10": 0,
+      "V1_J11": 3,
+      "V1_J1rand": 4,
+      "V1_J1mean": 5
+    },
+    "V1_J11_minus_comparator": {
+      "V1_J10": {
+        "n_clusters": 9,
+        "positive": 3,
+        "negative": 0,
+        "ties": 6,
+        "delta_pp": 33.33333333333333,
+        "ci95_pp": [
+          0.0,
+          66.6667
+        ],
+        "p_sign": 0.25,
+        "p_sign_flip": 0.25
+      },
+      "V1_J1rand": {
+        "n_clusters": 9,
+        "positive": 2,
+        "negative": 3,
+        "ties": 4,
+        "delta_pp": -11.11111111111111,
+        "ci95_pp": [
+          -55.5556,
+          33.3333
+        ],
+        "p_sign": 1.0,
+        "p_sign_flip": 1.0
+      },
+      "V1_J1mean": {
+        "n_clusters": 9,
+        "positive": 1,
+        "negative": 3,
+        "ties": 5,
+        "delta_pp": -22.22222222222222,
+        "ci95_pp": [
+          -66.6667,
+          22.2222
+        ],
+        "p_sign": 0.625,
+        "p_sign_flip": 0.625
+      }
+    }
+  },
+  "hash_checks": {
+    "clock_robustness_v1_ep1_e2e_grid21": {
+      "plan_sha256": "0e7a4edea428d19c49ebfdba7daf91c93b90aa6f4e2d75bb72d24a338943ec31",
+      "summary_sha256": "f65e37b49837c5af4b425faeabe7bc705753f1e039ac71cf82a62d15409f8922",
+      "checkpoint_sha256": {
+        "adapter_config.json": "57b7ef9408dfe9992801dc4452860e4ccdf0f22cacf204eda21515c6b9d91a45",
+        "adapter_model.safetensors": "4f709b3465d86aa9b1e89c8639ca720a9b73ed37765cc6b3dd078457316e6d20",
+        "rich_encoder.pt": "bfcd0b6cccc1b5da48b20e345516ebd43402e977da23cbfb645f04c3f515716e"
+      },
+      "mean_bf16_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928",
+      "seeds": [
+        2200,
+        2201,
+        2202,
+        2203,
+        2204,
+        2205,
+        2206,
+        2207,
+        2208,
+        2209,
+        2210,
+        2211,
+        2212,
+        2213,
+        2214,
+        2215,
+        2216,
+        2217,
+        2218,
+        2219
+      ],
+      "lane_sha256": {
+        "lane-0.log": "874f15ed23fe85d0e086f77cce35184d7d26c9ade0e14c45db3ecaaf4b93f3e2",
+        "lane-2.log": "f3f22a4e71a78fdf1388698255f7a35527728a7d8353ad02e6067ee54adaede9",
+        "lane-1.log": "d1b6cf85da3fef52f7316ef89e06911d7ad621824772453140208e5fceb14f49"
+      }
+    },
+    "clock_robustness_v1_ep1_e2e_grid21_s2220": {
+      "plan_sha256": "fee5f0c97a4017d3392446854ba4b776a0a15dd887c7a7a1bd916362004a4bca",
+      "summary_sha256": "1432d51ba38c83784bf44b6e4d549817d8734f595b324b448e6176e0ef520380",
+      "checkpoint_sha256": {
+        "adapter_config.json": "57b7ef9408dfe9992801dc4452860e4ccdf0f22cacf204eda21515c6b9d91a45",
+        "adapter_model.safetensors": "4f709b3465d86aa9b1e89c8639ca720a9b73ed37765cc6b3dd078457316e6d20",
+        "rich_encoder.pt": "bfcd0b6cccc1b5da48b20e345516ebd43402e977da23cbfb645f04c3f515716e"
+      },
+      "mean_bf16_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928",
+      "seeds": [
+        2220
+      ],
+      "lane_sha256": {
+        "lane-0.log": "08d4e81ac6afc9cb298bb8397d8c851d343cf68f0e870db2dd5f4e9694cfa940"
+      }
+    },
+    "clock_robustness_memless_e2e_grid21": {
+      "plan_sha256": "252d78f338f6f56d8a3ccbbb8afb941e1d6813ac744090fe6f448f103fb9ef1b",
+      "summary_sha256": "35ffe9c1771b753ba62226f39ff1f67fae058fd370dd5e1cbf1139021858fa2d",
+      "checkpoint_sha256": {
+        "adapter_config.json": "e8d7739352ae00554af331e48b9894d915c4d5482e0309e1ffc0d41a481de308",
+        "adapter_model.safetensors": "68be5ca348f0245d35049558933b6d71f2769879f3f6e5d3e25d0ca4adb33ab2"
+      },
+      "mean_bf16_sha256": null,
+      "seeds": [
+        2200,
+        2201,
+        2202,
+        2203,
+        2204,
+        2205,
+        2206,
+        2207,
+        2208,
+        2209,
+        2210,
+        2211,
+        2212,
+        2214,
+        2215,
+        2216,
+        2217,
+        2218,
+        2219,
+        2220
+      ],
+      "lane_sha256": {
+        "lane-0.log": "b059292ab57fa3c8d19d040ae742ebcf1170e6be49ff1b008536fd8e8665eb88",
+        "lane-2.log": "6dcecec1180cd162e8ccb7a332224dbd28bfb5fa535f08b6b0ab9b27d3c414b5",
+        "lane-1.log": "8d27a72573efbd5de3858645d25efded7801a5cc85b564fe44a197593e22b1c5"
+      }
+    }
+  },
+  "seed_details": {
+    "2200": {
+      "v1": {
+        "row_sha256": "a7e6704f73de615f53078407cec56c77adfb65493765e47d9c7abdae4340ae13",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 316,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 52.76399636361748,
+            "first_tick": 26382,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "bc4aead6d63785d9e025893c3ca9b597f850465c529d73301ba90b0f0b1858eb",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "66e323b1ec5d897ad0f83b6b30f5886784b33cbd44f28b7a295ee8140818e7ef"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2201": {
+      "v1": {
+        "row_sha256": "5795dc12334a659297f145359323a8415187ecc1f6ca0ebf847bdd9d27c8a8e0",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0979911718,
+            "end_tick": 64049,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "72a14973c723fd51cb79dec2eac89e233e01470fc820ae1c819e9826a23e7d44"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0979911718,
+            "end_tick": 64049,
+            "underflows": 1,
+            "latent_sha256": null
+          },
+          "attempt2_failmem": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0979911718,
+            "end_tick": 64049,
+            "underflows": 1,
+            "latent_sha256": "0771dd9cca37ef8e62f202b0c1dc778dbaa2bfde046c9ae7739b07cdfc2ed990"
+          },
+          "attempt2_randfail": {
+            "first_success_chunk": 569,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 94.93199345748872,
+            "first_tick": 47466,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": "85ab3ddd0f35a301f548983e4f04bb3a1d317af738e58257346e8f575ca631ee",
+            "donor_seed": 1037,
+            "donor_policy_seed": 0,
+            "donor_rich_sha256": "b98be09f664d96846221e810572b1969c9a76167892688498f6fd03cb0cb3a7e"
+          },
+          "attempt2_mean": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928"
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "43cc9f623bace6f6f56c127cfd03f532cef65ba4b7e8f5a0e37ebe122dd2bfcf",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 652,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 108.76199250435457,
+            "first_tick": 54381,
+            "clock_end": 2200128.0979911718,
+            "end_tick": 64049,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2202": {
+      "v1": {
+        "row_sha256": "d54390f0d2686857682b38cc57e8e8e1ab8ef901bf9e345ba8790a6279a9fdc1",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 374,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 62.44599569635466,
+            "first_tick": 31223,
+            "clock_end": 2200128.1159911705,
+            "end_tick": 64058,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "6ce9d0ab1d269e69226c9b03ff1a81a8d9b271155771ca8954e1fb7fcd5cc521",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1159911705,
+            "end_tick": 64058,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "926d1402b7b7fd902fe7779b18060486e8e291849ea3b0d2b8913ab218309622"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1159911705,
+            "end_tick": 64058,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2203": {
+      "v1": {
+        "row_sha256": "05eb4214007a49db7fdea6f9d6a89c5ff443e34d30abb3f194869643c095e06f",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 577,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 96.25999336596578,
+            "first_tick": 48130,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "7e5fec775c26991c61293ebd7f6ac06afd9e1293726d2802cc7dfb4bf0a38b68",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "9e223bad913844fb5d257fa970ccb1013b7ca521e83ad178bb82881c30ea4c00"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2204": {
+      "v1": {
+        "row_sha256": "cad4716ffc9e52bed0cf1e9c04faddcc6cc3467d8208fbe87dfe1a0e259f57e0",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 335,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 55.95399614376947,
+            "first_tick": 27977,
+            "clock_end": 2200128.12399117,
+            "end_tick": 64062,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "baf50b0500bcd7f77a42750732140a2c5645f507951c28c779c5e74a78554b00",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 326,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 54.44999624742195,
+            "first_tick": 27225,
+            "clock_end": 2200128.1199911702,
+            "end_tick": 64060,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2205": {
+      "v1": {
+        "row_sha256": "d64eee815f3784558308295410c935639c5c2ef4273faa7a9e594b53e8f83d2b",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "50fe311d2f2364dd815d80cb6cede264386117e42cebdd562221b1f680971a49"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null
+          },
+          "attempt2_failmem": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": "280acc39c5c10eb5eca8f3640e06f64f53b10275577fd3e8bfa84c4e01195cfe"
+          },
+          "attempt2_randfail": {
+            "first_success_chunk": 426,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 71.0999950999394,
+            "first_tick": 35550,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": "ad1f406cab85cb99ed7027deef99b149169e4ca5fdf05c207fa46b0627d9c236",
+            "donor_seed": 1043,
+            "donor_policy_seed": 0,
+            "donor_rich_sha256": "8804ae7254b4f8c00316804decf099106659aacc333ca660267cb4d57c19ce15"
+          },
+          "attempt2_mean": {
+            "first_success_chunk": 434,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 72.4319950081408,
+            "first_tick": 36216,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928"
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "150085b5600eb469a3a5c8dfe00344decb93d85264d9beb1d7f2564c05cc3f07",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 351,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 58.59199596196413,
+            "first_tick": 29296,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2206": {
+      "v1": {
+        "row_sha256": "1fe9a2d329490d464d980cc957a8e056c35d2b8b35deb61bffb107b149f756f4",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "11c6db85fd88ca892bfeb27754e7c58b2a2b59e91d11e928ec8015ac23e4ff0a"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null
+          },
+          "attempt2_failmem": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": "fd8930b4088d65a3e50faa524b8fc23d8582c354268d808849573cdcf776843b"
+          },
+          "attempt2_randfail": {
+            "first_success_chunk": 540,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 90.09599379077554,
+            "first_tick": 45048,
+            "clock_end": 2200128.0979911718,
+            "end_tick": 64049,
+            "underflows": 1,
+            "latent_sha256": "b1e78cfe32c1897e4ce789c4507c74352bafef873b725d7525080d88b1cc00a1",
+            "donor_seed": 1027,
+            "donor_policy_seed": 0,
+            "donor_rich_sha256": "889a1bf47e2c881259ac928bdfeef8301462fe4cb8bd60c849f9de414f61f7b9"
+          },
+          "attempt2_mean": {
+            "first_success_chunk": 415,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 69.25799522688612,
+            "first_tick": 34629,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928"
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "4dd8fc3eabacfd2e02aea443b68e0b3a748a7277d40fafad361412db379fcaa1",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 367,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 61.26399577781558,
+            "first_tick": 30632,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2207": {
+      "v1": {
+        "row_sha256": "77e9a919197546e6645d5e831e99256e90dfa4f3b0dc82c0c7f26e6283fa67e6",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 442,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 73.7639949163422,
+            "first_tick": 36882,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "b6317ef8cb0d5649a228f96f5d8191d8148ca2a09abced46ea7d3043ec938ba0",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 388,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 64.7599955368787,
+            "first_tick": 32380,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2208": {
+      "v1": {
+        "row_sha256": "a355a8319aab0c9c9f1811fc55acabb23c8416993f66a837275459e6510ec569",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "cf5a64db0f95f1249eeb5a01305aea9475da022631ce7adbfb6d6f28db717952"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null
+          },
+          "attempt2_failmem": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0979911718,
+            "end_tick": 64049,
+            "underflows": 1,
+            "latent_sha256": "d09dd62a982486c9a0ccf9e889f4b9c57e83f313d92a044b56908ecbd1e8b034"
+          },
+          "attempt2_randfail": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0979911718,
+            "end_tick": 64049,
+            "underflows": 1,
+            "latent_sha256": "f461bb9167c23077d038a654e712821aaa15cb648d9962c1184b553a854a78b0",
+            "donor_seed": 1009,
+            "donor_policy_seed": 1,
+            "donor_rich_sha256": "02c1c644ef533736eb3fe60e4bb0872c120d67b6423ca63ab44411f917208db0"
+          },
+          "attempt2_mean": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0979911718,
+            "end_tick": 64049,
+            "underflows": 1,
+            "latent_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928"
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "1a7c353cf348be02f9133a1530229be1ea463be5f71f92ba3d0ce3cee3beeedf",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "8fb91cb9c8af84de212ce0d76b2228ca58a17e3805f2f9bd8fbe1c2b984de560"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2209": {
+      "v1": {
+        "row_sha256": "e78d483f4468c98414138db4c3e45c4da9bbff46d4b78e104b8f056695cde710",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 313,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 52.26199639821425,
+            "first_tick": 26131,
+            "clock_end": 2200128.0979911718,
+            "end_tick": 64049,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "3d63399c326744e1d56782f43245100510c00940a1ecdedbcf55f84737ab644d",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 305,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 50.92799649015069,
+            "first_tick": 25464,
+            "clock_end": 2200128.0979911718,
+            "end_tick": 64049,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2210": {
+      "v1": {
+        "row_sha256": "2dc93dedf0c7faf7892f5756c7f3e66223ae07eb8a7fbcbfa838e60f0b279de2",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 436,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 72.75599498581141,
+            "first_tick": 36378,
+            "clock_end": 2200128.091991172,
+            "end_tick": 64046,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "1fe30760f49e9c5ce628e9538f9d72d6be9d3f8e84f25d331f556c2059ee2065",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.091991172,
+            "end_tick": 64046,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "943995ec075e701b51a4a09e42979df14c266e19512d70d0495f97b0bbd86c89"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.091991172,
+            "end_tick": 64046,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2211": {
+      "v1": {
+        "row_sha256": "43a8722d74650cbf3ea793229ff986f296dfad98edc01f7706ac30d03d4810c8",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1159911705,
+            "end_tick": 64058,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "441a5d85f1be79f6dae45fa134e944fedd481e81ede820166338f6fa3280dae3"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1159911705,
+            "end_tick": 64058,
+            "underflows": 1,
+            "latent_sha256": null
+          },
+          "attempt2_failmem": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1179911704,
+            "end_tick": 64059,
+            "underflows": 1,
+            "latent_sha256": "d620b2e2e2f3f029992d8a725496f1ce45d158d24efffc707293c0f2723769b3"
+          },
+          "attempt2_randfail": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1179911704,
+            "end_tick": 64059,
+            "underflows": 1,
+            "latent_sha256": "f461bb9167c23077d038a654e712821aaa15cb648d9962c1184b553a854a78b0",
+            "donor_seed": 1009,
+            "donor_policy_seed": 1,
+            "donor_rich_sha256": "02c1c644ef533736eb3fe60e4bb0872c120d67b6423ca63ab44411f917208db0"
+          },
+          "attempt2_mean": {
+            "first_success_chunk": 264,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 44.115996959619224,
+            "first_tick": 22058,
+            "clock_end": 2200128.1179911704,
+            "end_tick": 64059,
+            "underflows": 1,
+            "latent_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928"
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "e364cc388d94f0620443464a0d3f08b3a01d68064cfa78b8c9a1ede6004aebdc",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1139911707,
+            "end_tick": 64057,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "f3cdf938f4705f67e3a71feb5859fb279d52bc41e39f0aa37282ab15ad7d350a"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1139911707,
+            "end_tick": 64057,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2212": {
+      "v1": {
+        "row_sha256": "00519b082e1ca39e2c5c93806ca50cf9421dbb37f4ead9344feb435a0b8dccbf",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 335,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 55.931996145285666,
+            "first_tick": 27966,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "1f96358a61058200fc4397d9f34f2904fb5dd007531c6e632fe09c51f9735010",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "37a17094a41a8d32c8b2070a6138ca3b0b0b985fc706dec2780cae127e6be7f2"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2214": {
+      "v1": {
+        "row_sha256": "dd017017f6d444eea5269e7c540206057abe99768fc8ad1e69d1a77b8321033b",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "be6facfac9082fb05d67548a7ad0592598f5337b8452bceadb309888f4283a42"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null
+          },
+          "attempt2_failmem": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": "507c0050e8c933ebad1c3540ebe6286a3505992a75876f5081cc953ea1bfa4c3"
+          },
+          "attempt2_randfail": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": "23ae31eff6888c16c8f89485b78e813a1be370768ba089e665777a90cb9fad71",
+            "donor_seed": 1041,
+            "donor_policy_seed": 0,
+            "donor_rich_sha256": "b96c30934bbeb5399f3733266ea88354236131dec6be481c6be10e988372a086"
+          },
+          "attempt2_mean": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928"
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "f956b883bd750bd30cba45beb0a1f693cd7a97587cea1c3f834850a740524baa",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "f3fcc89774d50792ad58161385af9ec3ecc5404fa02cff6933ef882f3df585a6"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2215": {
+      "v1": {
+        "row_sha256": "08ac2b41eb91df0ac181856c9284d6bbf9edb8e22984ed8bc46a286510262a25",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "781d9b665a4e45fb63bec7c914ab899424ebd21b44d8ebf3c6ff280d35b8e49b"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null
+          },
+          "attempt2_failmem": {
+            "first_success_chunk": 331,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 55.25799619173631,
+            "first_tick": 27629,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": "2fbd55273fb56164eae58f023c74c0a57b4fd2780a3804a9e69fa50cf40f40b2"
+          },
+          "attempt2_randfail": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": "466108f134743ba7a08b45a969c7d5a2d113b8233072ece9b8974974001f6a1e",
+            "donor_seed": 1048,
+            "donor_policy_seed": 0,
+            "donor_rich_sha256": "5466f00f2d3e2dd0202c866314a05e8e2b51a924acd133cad79263d4d8d0629d"
+          },
+          "attempt2_mean": {
+            "first_success_chunk": 364,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 60.75799581268802,
+            "first_tick": 30379,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928"
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "c3b91448cc051f9a123b9d85a60f276070a050fafc90ee784800f713c2964bea",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "2c64cf1236ba97926e4b48bed243d26628fe88e003bcc4eaa0e112622466333e"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2216": {
+      "v1": {
+        "row_sha256": "cd573700656bf2570d546ba896d72aca55c11e6e486618d49f83fb6165323ccd",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 683,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 113.92599214846268,
+            "first_tick": 56963,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "41585f64f7d279282ee443f70fbf04936967884f8fac238c134f8afa78679771",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "5eba86159e3170402d21880ddc896d73d4914e7169478d95d1e0b108463e0bf0"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2217": {
+      "v1": {
+        "row_sha256": "827f87fccf7626c0f1f480d899ba0e3993d546a0b16d2889683bfc69000e9076",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 273,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 45.59199685789645,
+            "first_tick": 22796,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "7d8d2265a61baaacd2831645109e03c9d565f79bf9cb1b45d8dba805c0ed0744",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 287,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 47.93199669662863,
+            "first_tick": 23966,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2218": {
+      "v1": {
+        "row_sha256": "ed1f78885597684523099e1f50ca7962602677b5d2437331c556d2b30a55bc1b",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "208e4f9d3fd7a0b762ef7bcd418ab2691f089e0abee537604b98bfb9cee98657"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null
+          },
+          "attempt2_failmem": {
+            "first_success_chunk": 402,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 67.09199537616223,
+            "first_tick": 33546,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": "3b85e0d03345f89ca5e8dff99b8718be8778235b4671abe93c62ab501056ebb2"
+          },
+          "attempt2_randfail": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": "a78aa95fc9f7308bd8a66c3e359f14732da9daa399b43bbffb813e99c1a91c75",
+            "donor_seed": 1040,
+            "donor_policy_seed": 1,
+            "donor_rich_sha256": "87d5edff99fd4f876975389849e9e2656311b90e82351e19977371ffa475b380"
+          },
+          "attempt2_mean": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.093991172,
+            "end_tick": 64047,
+            "underflows": 1,
+            "latent_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928"
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "5863a1d915a4523cdaab184c6e088d0e2784e923edaf2c0ef1d52840cf635f13",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "35ee6a95cea3f583da50f349a7a96a359cc0926b6e20ad3caee47ae7f6d3de33"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.0999911716,
+            "end_tick": 64050,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2219": {
+      "v1": {
+        "row_sha256": "8ca8d1ada1332f000d7fc41039d90507ec6e8f923896d5223e09e0efecb490d0",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": 407,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 67.92599531868473,
+            "first_tick": 33963,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "ce9cb77e3c8e3deddccf680c3b62a113f56393b923c7955a3e34c54940a044f3",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "f77ed1037522e1fa4ccb326319558a80de0459028a0bba027cac15d681f1c0c7"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.095991172,
+            "end_tick": 64048,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    },
+    "2220": {
+      "v1": {
+        "row_sha256": "e86c4cf5bf52a61e6a1cef4733ed9955512bf5ac2b05fd8847c69f52790d64eb",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "72ce218eb4da01b5ded114ddcae2f23c92666bd2020d47e7979219ec8d3eebe9"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": null
+          },
+          "attempt2_failmem": {
+            "first_success_chunk": 335,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 55.931996145285666,
+            "first_tick": 27966,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": "8a8cd0fedd0e48fb64e6b30406bd8266a20980a78ae49368bcb2facdbab93f1a"
+          },
+          "attempt2_randfail": {
+            "first_success_chunk": 344,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 57.43199604190886,
+            "first_tick": 28716,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": "a34371055db13130e4c066a189281590e14b800cd1c2105b359005b92dbd4605",
+            "donor_seed": 1019,
+            "donor_policy_seed": 0,
+            "donor_rich_sha256": "b779d79069b285d75674368fe2a134892fd139fa992b339d301aada314f607da"
+          },
+          "attempt2_mean": {
+            "first_success_chunk": 423,
+            "ever_success": true,
+            "final_success": true,
+            "physical_first_s": 70.59999513439834,
+            "first_tick": 35300,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": "a68fe91872ac8e4ca2a88a39a661d074672d315dbcf079bf522d0edf0cf46928"
+          }
+        }
+      },
+      "Memless_BC": {
+        "row_sha256": "82e61f160eb4a721b7af7209f3588208c9432b830b4f27e7aae4a22cedee6be7",
+        "attempts": {
+          "attempt1": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": null,
+            "fresh_first_pack_sha256": "fc021b0bae7ca23ed7d17abb406f3cfd871777d981bddbabe4db60a0499bd9b0"
+          },
+          "attempt2_empty": {
+            "first_success_chunk": null,
+            "ever_success": false,
+            "final_success": false,
+            "physical_first_s": null,
+            "first_tick": null,
+            "clock_end": 2200128.1019911715,
+            "end_tick": 64051,
+            "underflows": 1,
+            "latent_sha256": null
+          }
+        }
+      }
+    }
+  }
+}
