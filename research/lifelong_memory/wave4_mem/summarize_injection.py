@@ -57,9 +57,12 @@ def block_a(rows, a, view):
     contrasts = {}
     for arm in CONTROL:
         grid = [r["diffs"][a][view][arm] for r in rows]
+        flipped = []
         for r, line in zip(rows, grid, strict=True):
-            for t, x, y in zip(line, slots(r, "Relevant"), slots(r, arm), strict=True):
+            for i, (t, x, y) in enumerate(zip(line, slots(r, "Relevant"), slots(r, arm), strict=True), 1):
                 require(bool(t["flip"]) == (x["token"] != y["token"]), "Top-1 mismatch")
+                if t["flip"]:
+                    flipped.append([r["seed"], i, x["margin_ulp"], y["margin_ulp"]])
                 if a == "0.0" and arm != "Empty":
                     require(not t["flip"] and not t["linf"], "Unequal zero inputs")
         flat = list(itertools.chain.from_iterable(grid))
@@ -68,6 +71,10 @@ def block_a(rows, a, view):
         out = {k:mean(t[k] for t in flat) for name in metrics for k in (name, name+"_ulp")}
         contrasts[arm] = dict(**out, mean_abs_rel_top1_delta_ulp=mean(abs(t["rel_top1_delta_ulp"]) for t in flat),
                               flips=flips, n_slots=len(flat), flip_rate=flips/len(flat),
+                              flipped_margins=flipped,
+                              both_le_one_ulp=sum(max(x, y) <= 1 for _, _, x, y in flipped),
+                              by_slot_ulp={k:[mean(t[k+"_ulp"] for t in col)
+                                              for col in zip(*grid, strict=True)] for k in metrics},
                               seeds_with_flip=[r["seed"] for r, line in zip(rows, grid, strict=True)
                                                if any(t["flip"] for t in line)],
                               flips_by_slot=[sum(int(t["flip"]) for t in col) for col in zip(*grid, strict=True)])
@@ -103,9 +110,14 @@ def summarize(src):
     train = [t["seed"] for t in manifest["train"]]
     require(10 <= len(set(train)) == len(train) <= 25, "Incomplete training support")
     out = dict(dev_intersection=table, train_common_seeds=train, manifest=manifest,
+               plan_sha256=fp,
+               aggregation_revision=aggregation_revision(),
                definitions=dict(A="Each slot weighted equally. Same seed and alpha within each contrast.",
                                 B="Equal trajectory weight. Utility is control NLL minus Relevant NLL.",
                                 zero="49-token wrapper with zero latent, distinct from Empty.",
+                                flipped_margins=["seed", "slot (1..5)", "Relevant margin ULP", "control margin ULP"],
+                                by_slot_ulp="Mean per-slot delta scaled by the local Relevant top-1 spacing.",
+                                B_rows="Full-trajectory FSQ nats/token. See B_rows_arm_order.",
                                 ulp="Local BF16 spacing at Relevant winning logit for contrast norms."),
                fingerprints={"manifest.json":digest(src/"manifest.json")}, models={})
     counts, anchors = {}, {}
@@ -141,6 +153,11 @@ def summarize(src):
     out["B_rows_arm_order"] = ARMS
     out["train_fsq_count"] = counts
     return out
+
+
+def aggregation_revision():
+    import subprocess
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=Path(__file__).parent, text=True).strip()
 
 
 if __name__ == "__main__":

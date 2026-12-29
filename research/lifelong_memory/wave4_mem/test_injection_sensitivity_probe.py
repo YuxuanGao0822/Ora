@@ -10,6 +10,7 @@ import unittest
 import torch
 
 from . import injection_sensitivity_probe as probe
+from . import summarize_injection as summary
 from .test_raw_interference_ablation import _tiny_model, _turn
 
 
@@ -52,6 +53,23 @@ class DoseTest(unittest.TestCase):
         idx = {"tasks": {probe.arena.TASK: choices}}
         self.assertEqual(probe.donors(idx, 1000)["seed"], 1001)
         self.assertEqual(probe.donors(idx, 2201), probe.donors(idx, 2201))
+
+    def test_flip_margin_audit_uses_both_sides_and_legal_slot_index(self):
+        ids = [torch.tensor([10, 11])] * 5
+        x = [torch.tensor([16., 16.])] * 5
+        y = x.copy()
+        y[1] = torch.tensor([16., 16.125])
+        y[4] = torch.tensor([16., 16.25])
+        a, b = (probe.slots(z, ids) for z in (x, y))
+        diff = probe.contrast(x, y, a, b)
+        view = "common_history"
+        data = dict(seed=2201, keys={"1.0":{k:k for k in summary.ARMS}},
+                    scores={k:{view:a if k == "Relevant" else b} for k in summary.ARMS},
+                    diffs={"1.0":{view:{k:diff for k in summary.CONTROL}}})
+        stat = summary.block_a([data], "1.0", view)["relevant_minus"]["Mean"]
+        self.assertEqual(stat["flipped_margins"], [[2201, 2, 0., 1.], [2201, 5, 0., 2.]])
+        self.assertEqual(stat["both_le_one_ulp"], 1)
+        self.assertEqual(stat["by_slot_ulp"]["linf"], [0., 1., 0., 0., 2.])
 
     def test_utility_sign_and_resume(self):
         keys = {str(a): {k: k for k in probe.ARMS} for a in probe.ALPHAS}
