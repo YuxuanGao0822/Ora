@@ -1,0 +1,3159 @@
+{
+  "status": "PASS",
+  "audit_time_cst": "2026-12-30T04:33:55+08:00",
+  "scope": "Frozen Base clock_v2 Dev with Memless-BC and Memless-DPO E1 controls. Historical sensitivity reported separately.",
+  "source_dir": "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-wave4-mem/arena_clock_v2/base_dev",
+  "model": "base",
+  "split": "dev",
+  "clock_version": "clock_v2",
+  "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+  "runner_commit": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+  "runner_file_sha256": "f6474dce0c30a44322c270b632ad8ed04e4debd16033a3427397347c02ce821c",
+  "plan_sha256": "ad72de06b29d35357d1d44f74dd5a5df6e2048ab8a3b471861828e15ed614872",
+  "plan": {
+    "model": "base",
+    "seeds": [
+      2200,
+      2201,
+      2202,
+      2203,
+      2204,
+      2205,
+      2206,
+      2207,
+      2208,
+      2209,
+      2210,
+      2211,
+      2212,
+      2214,
+      2215,
+      2216,
+      2217,
+      2218,
+      2219,
+      2220
+    ],
+    "split": "dev",
+    "decoding": "deterministic",
+    "task": "sweep_away_paper_scraps_from_table",
+    "sha": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+    "clock_version": "clock_v2",
+    "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+    "manifest_sha256": "488989f3a805dd4add4e9164ef4614926457563940b3d67c9430f523d4a1a83d",
+    "checkpoint_sha256": {},
+    "bank_sha256": "0eb37737d9ac77bd1870f832cf20fbe4493e8878d15e202c6698d7e3c3be3392",
+    "random_sources": {},
+    "mean_sha256": null,
+    "budget": 768,
+    "conditions": [
+      "attempt1",
+      "attempt2_empty"
+    ]
+  },
+  "summary_sha256": "d5fc5b3f5fc8aeca7528dfe159e156ebf329eb6b00cc61a9a388042744faec69",
+  "startup_verified_sha256": "470c962d6c96628150056dce0756e41c85a5fe995f6d9bf8b30b2b5c863a102f",
+  "lane_log_sha256": {
+    "lane-0.log": "dbcd8a2c4d975c9a034b656d2c7a51d835bf3d03771e4813e8b1424d0dfd774e",
+    "lane-1.log": "24be4f431ad9da9b0ff2bce07d7dbb895c43b5f67841e26299eefccde0f36e68",
+    "lane-2.log": "87b3d308e0ef8937f8ba5372237642caee5473876758fdd5f11bdbdcf93ae49f"
+  },
+  "simulator_library": "/data1/workspace/gaoyuxuan2/ora-runtime/sim-v2-clock/b31c1160c992c2e33b24faa95c5a207847bd6122/yamctl/yamctl_a1041e1ea481dabe.so",
+  "library_sha256": "0004c9fb4ba55fafd922f1d2cce9815316d0b7d3b8afafeb5450c9d00ceecd75",
+  "native_model": "/data1/workspace/gaoyuxuan2/ora-runtime/models/bf16-88b95839",
+  "n_seeds": 20,
+  "seeds": [
+    2200,
+    2201,
+    2202,
+    2203,
+    2204,
+    2205,
+    2206,
+    2207,
+    2208,
+    2209,
+    2210,
+    2211,
+    2212,
+    2214,
+    2215,
+    2216,
+    2217,
+    2218,
+    2219,
+    2220
+  ],
+  "missing_seeds": [],
+  "extra_seeds": [],
+  "excluded": [],
+  "n_attempts": 33,
+  "attempt1_wins": 7,
+  "success_seeds": [
+    2200,
+    2203,
+    2206,
+    2212,
+    2216,
+    2219,
+    2220
+  ],
+  "first_failures": [
+    2201,
+    2202,
+    2204,
+    2205,
+    2207,
+    2208,
+    2209,
+    2210,
+    2211,
+    2214,
+    2215,
+    2217,
+    2218
+  ],
+  "n_empty": 13,
+  "empty_wins": 0,
+  "empty_recoveries": [],
+  "empty_mismatches": [],
+  "empty_match_counts": {
+    "control_schedule_hash": 13,
+    "capture_ticks": 13,
+    "end_tick": 13,
+    "opening_think": 13,
+    "initial_observations": 13,
+    "action_summary": 13,
+    "outcomes": 13,
+    "all_comparable_fields": 13
+  },
+  "ever_but_not_final": [],
+  "checks": {
+    "official_verify_rows": 20,
+    "summary_matches": true,
+    "immutable_partials_matching_rows": 33,
+    "fail_pack_sha256_verified": 13,
+    "zero_start_ticks": 33,
+    "zero_first_captures": 33,
+    "clock_v2_and_revision_matches": 33,
+    "reset_and_no_memory": 33,
+    "complete_768_chunk_attempts": 33,
+    "only_terminal_drain": 33,
+    "all_logged_attempts_matched": 33,
+    "logged_capture_samples_matched": 429,
+    "clock_capture_sequences_recomputed": 33,
+    "capture_ticks_per_attempt": 769,
+    "total_capture_ticks_checked": 25377,
+    "control_schedule_hash_recomputed": 33,
+    "distinct_control_schedule_hashes": 9,
+    "end_tick_histogram": {
+      "64046": 6,
+      "64047": 5,
+      "64048": 6,
+      "64049": 5,
+      "64050": 4,
+      "64052": 1,
+      "64056": 2,
+      "64057": 2,
+      "64061": 2
+    }
+  },
+  "methods": {
+    "schedule": "Independently reconstructed from integer phase and event rules. R = end_tick - 64001 for one terminal drain and 768 groups of five controls. Captures [0,0], R+ceil(250*j/3) for j=1..766, then end_tick. Phase before R is 0/1, then (3*(tick-R) mod 50)/50, last tick 50/50. SHA-256 over clock_v2:500:30 plus NUL, then little-endian P <cqqq> and E <cqqiiq> frames, 4608 events. At shared boundaries emit end of previous job before start of next. Checks timing conditional on recorded ramp length, not command values.",
+    "observation_summary": [
+      "initial_image_sha256",
+      "initial_state"
+    ],
+    "action_summary": [
+      "first_action",
+      "first_action_tokens",
+      "motion",
+      "arm_path",
+      "regrasp",
+      "regrasp_count"
+    ],
+    "digests": "Sorted compact UTF-8 JSON for derived summaries. File hashes use SHA-256 over raw bytes.",
+    "excluded_from_empty_equality": [
+      "attempt_tag",
+      "fail_pack_path",
+      "fail_pack_sha256",
+      "peak_gib",
+      "time_to_first_success_s",
+      "wall_s"
+    ],
+    "empty_pair": "All other saved fields including physical_first_s checked. The stored data cannot establish equality of all per-chunk images, physical states or actions.",
+    "comparison": "clock_v2 only. All three models matched by Dev seed and initial observation before paired inference. Endpoint is attempt1.final_success, unchanged after Empty. Paired percentile bootstrap using 20000 resamples of the 20 seed differences with replacement and numpy default_rng(20261230). Two-sided exact McNemar doubles the smaller Binomial(n_discordant, 0.5) tail, capped at 1. Three unadjusted exploratory comparisons."
+  },
+  "clock_v2_comparison": {
+    "clock_version": "clock_v2",
+    "seeds": [
+      2200,
+      2201,
+      2202,
+      2203,
+      2204,
+      2205,
+      2206,
+      2207,
+      2208,
+      2209,
+      2210,
+      2211,
+      2212,
+      2214,
+      2215,
+      2216,
+      2217,
+      2218,
+      2219,
+      2220
+    ],
+    "n": 20,
+    "initial_observation_matches": 20,
+    "excluded": [],
+    "common_seed_cross_table": [
+      {
+        "seed": 2200,
+        "base": 1,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "1420a5dd1b54711c0f1103faeab4a3ab31a2f3d511481a3f03d466f7430875c5",
+        "base_row_sha256": "b56a07627fbbac4a6f3a3205d8276eedd2e553c4b78babbcee67694ef410050a",
+        "memless_bc_row_sha256": "711389c7c3fa785d91890888f05165a24d079993b5af0a70ba6c06b5fecc7db6",
+        "memless_dpo_ep1_row_sha256": "bd4e1062c70188c79431bc0a5cf24d423b7a9cb309e6449311c114ef7ac6b0d4"
+      },
+      {
+        "seed": 2201,
+        "base": 0,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 0,
+        "observation_summary_sha256": "5e22adf439db1cb06ed4a495df81bffeb152c2725e41fc85cb9604ead91003f8",
+        "base_row_sha256": "e22f5d2744bb925001e55bd90cbc05195f817ae6c146e54bbb847de6ed90f9af",
+        "memless_bc_row_sha256": "4298b2e18ea8af2888a9f89c087c15830287c6cd0c4b7e3e2833cfaa6813f770",
+        "memless_dpo_ep1_row_sha256": "c7d12014b0713f437edcdae33907e1966b32aa54eda80e55e749bea09d3570e0"
+      },
+      {
+        "seed": 2202,
+        "base": 0,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "5720bf1a4b528ca508450ab9760d15071c77d948e3753445c954be7387e021a7",
+        "base_row_sha256": "6ae4b47bc1215b1f296a95f6908797b46f1ef698a542cee5a0d4175300648379",
+        "memless_bc_row_sha256": "95c6bf370dcc3adf64885b045795329a36bbdce5da880c0b6a082658d0c0cf59",
+        "memless_dpo_ep1_row_sha256": "48df7d61adc0a685a86dc80cdf949a6c68f87fb8ece5ba410a70941fb0da5a65"
+      },
+      {
+        "seed": 2203,
+        "base": 1,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 0,
+        "observation_summary_sha256": "b6688904b24fc2275a92de40765331b9579075adc0472fde05c7226996fae502",
+        "base_row_sha256": "4301dd1aee24bf9f7cba29d2483149ea192c59e240a75f89bd9962f521026b90",
+        "memless_bc_row_sha256": "f8a6c33d6fe87cc9f24aa7ca3a67bf825941524a6c04b1c1958d54fcd08c91db",
+        "memless_dpo_ep1_row_sha256": "c0a79d19445e9e24a7ffcc4527e1c3a274e7fab347f7067741ff3318a21d3ea3"
+      },
+      {
+        "seed": 2204,
+        "base": 0,
+        "memless_bc": 1,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "d148f6978718b602a5dfb84625cbd5d680bffa6ac2216c6eccf026ab4c6a0a4e",
+        "base_row_sha256": "955453ae6c0202b03f682a470b4c9b128c96532870846192e016758d12cc4a93",
+        "memless_bc_row_sha256": "a4038761ebcc1523a47389bc79f9b50359d71b6229237bf24f37db64d47d756e",
+        "memless_dpo_ep1_row_sha256": "ab41170985d1d4586751186dde2dd5ee12ec5fc8b444085e74d88356dd5e476a"
+      },
+      {
+        "seed": 2205,
+        "base": 0,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "6be76d4c66d43e2dd106b8de3f8744a8fcaea37ff8f7374f2b09e5f444668531",
+        "base_row_sha256": "c1d5b45776e7f5a046e1c72fd7e1926465d8f5b0c21edc1ba11c16764d15df16",
+        "memless_bc_row_sha256": "7fec25ef3fce62b376528ae1acd636263112727d35e74c64df182b85bdc37ab7",
+        "memless_dpo_ep1_row_sha256": "97f02eceeb557fe76d35463190b5bc7a8bb9c8843c65fb567640f49fe68d48ea"
+      },
+      {
+        "seed": 2206,
+        "base": 1,
+        "memless_bc": 1,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "78b9cbfa0e490f039e987ee0deeb702b44ea7e238fa3d21edeaf45dbb1b71d38",
+        "base_row_sha256": "bce131e4a6b681269613f7e9db3e37c7996db07d310275cbd08c151d91f3fbb7",
+        "memless_bc_row_sha256": "141d1d2fab751a0f55c63bb8390b96ba12aa1cb399a2373ffe5a17094725f679",
+        "memless_dpo_ep1_row_sha256": "dfee394261b0979ac255cf2b65a519cbbb39641b1a28c03dd6f68859e6a2a05e"
+      },
+      {
+        "seed": 2207,
+        "base": 0,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 0,
+        "observation_summary_sha256": "5deec51e1b5ca9addfa936b43a395987531fbd9062277c1b8050a62f527ccd2b",
+        "base_row_sha256": "a919880316005a18e2e76cf8095553ba7b9db3e990f760d7b2121f3315d5fcaf",
+        "memless_bc_row_sha256": "d0ba859cec03e465dcb2420765ff5f7503ac910bd2d1dd1b570f6a9b8089a99d",
+        "memless_dpo_ep1_row_sha256": "4b4a926f171968bf776b03b314acb246638787ccc558653cba631b6414780166"
+      },
+      {
+        "seed": 2208,
+        "base": 0,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 0,
+        "observation_summary_sha256": "f030ddb44e22e93b588b425919a9dd1964696f83174457fea5e9e104ef745095",
+        "base_row_sha256": "d4c86ed43edddf8c44796142ad7a7d8482b904b1642de7671f268aa7662f9e47",
+        "memless_bc_row_sha256": "3ef68914d01b6b46350bfcab8569b87dfee442c9ed7e6869d77dab0e2e1a2fdd",
+        "memless_dpo_ep1_row_sha256": "13b78203c661faee8bc3d7491630645f7cd462f93cd0112bc419e2583d8f3953"
+      },
+      {
+        "seed": 2209,
+        "base": 0,
+        "memless_bc": 1,
+        "memless_dpo_ep1": 0,
+        "observation_summary_sha256": "f6fdd5db6b36feb79b212494fece5c0aa8877aec6d5336e84ca61689ebba3e59",
+        "base_row_sha256": "12a95c25a85341d0c6285ceaf373c300814c45c470ee3e56eda45faff17bf777",
+        "memless_bc_row_sha256": "ff5c37f7e02c811a6323eb86aca6fed80e34142e45c818087c2739cbb31c7ce1",
+        "memless_dpo_ep1_row_sha256": "8de597587a3f9ebd1a2337e8a62f2951e3bc921af39f0630b5a148c6f0ccd763"
+      },
+      {
+        "seed": 2210,
+        "base": 0,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 0,
+        "observation_summary_sha256": "bfc2d00d9ceca927bac460655e26fbcdf48379d3389697e00d1a75a1bea41adb",
+        "base_row_sha256": "83a532ec78fe0176d6558c43ccc43abdb2919dad859335db8170328ddc4fa663",
+        "memless_bc_row_sha256": "528df9faf3e5914d7c09ed5f43e188c0929da13de46ee1d5b9e5f6a794e670de",
+        "memless_dpo_ep1_row_sha256": "efd3c132b4d3b14481d77f8bdc4c8aeb538bd2cd18be7c8c628dd7b690ce21b8"
+      },
+      {
+        "seed": 2211,
+        "base": 0,
+        "memless_bc": 1,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "32c5c16389862006c84fefa7507baae79adc1b587f4c0d285d967a204f044346",
+        "base_row_sha256": "e61a97b0e72e97078819a7617d150b18a35ad080cf9045d164cd894d2a7748f1",
+        "memless_bc_row_sha256": "99bd76c6cfa087eb565da548704e17bf345a77603e433e058902ea4ce3876d1b",
+        "memless_dpo_ep1_row_sha256": "3f2c64250412fe836d6ae67cb3b4affcc09da99ccaeef5e688130d309d31f886"
+      },
+      {
+        "seed": 2212,
+        "base": 1,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 0,
+        "observation_summary_sha256": "79022ef5010eb568b0cc12e143dd9e26af9b45148226ef92335247dfe1e65a53",
+        "base_row_sha256": "f48753710736cbcff6487809c68dc009106c4fb157b900907300cef78c48f7a1",
+        "memless_bc_row_sha256": "d2a46293d0594ab8c487a6700aa44f8ffdc0f67c02133c40f75f8be03fd1d7d7",
+        "memless_dpo_ep1_row_sha256": "a848680050f3b53dc9d3218c8f4130fd1544f5d2ff4506e55148b07ec9087b1e"
+      },
+      {
+        "seed": 2214,
+        "base": 0,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 0,
+        "observation_summary_sha256": "83fab380d63dabe97181a083db2306c1db7862f859edb4250dcde01436271442",
+        "base_row_sha256": "6853a3bb1284eb8fbaebc585838dbd2a774cc9df0ebe098fb27b8ce579f3f42a",
+        "memless_bc_row_sha256": "6a049d06b93a2226f369d885ec34568e9b0f76670a67dc0b5198f8a379878284",
+        "memless_dpo_ep1_row_sha256": "5d7e66a40aa6325524f8d3096868ae19e475ed39152c69d17be16b72c5243be1"
+      },
+      {
+        "seed": 2215,
+        "base": 0,
+        "memless_bc": 1,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "c529f72c8926e3d9b593e69db371e16cc6d051dde4d5fd9601e509d8f2abc0d8",
+        "base_row_sha256": "ec99a5760b6ea03e612c86dc8fd0754e557df52c12c7fbecd0858746ebc62a53",
+        "memless_bc_row_sha256": "ca072e9155b2ee0811ce408739955d4fb2c80b3817a0abefc20ab1961f5ef6e1",
+        "memless_dpo_ep1_row_sha256": "531ed775a35457efde3aefb769877c1143e9cc96faf3157b03e2f5a5f528aada"
+      },
+      {
+        "seed": 2216,
+        "base": 1,
+        "memless_bc": 1,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "d5d07ac290859140f00d5aed2ca0ed044c98d08d60495298509012ae0fc55844",
+        "base_row_sha256": "ede811fc1586505d839d8e4768ca3c824717b50c80a8e052ab33da2a2853ff8b",
+        "memless_bc_row_sha256": "55a8dd037b8e69c7adfab0dea3fe247676130379d07e89352e060c2584511cf5",
+        "memless_dpo_ep1_row_sha256": "23c45d3270070e78d17292db02d823d5c5bd56ba19b2bae455f375a77f0e9790"
+      },
+      {
+        "seed": 2217,
+        "base": 0,
+        "memless_bc": 1,
+        "memless_dpo_ep1": 0,
+        "observation_summary_sha256": "677bb0009bdcac05814b8977f0a5b8d12fdfa53e770b0e032f29a079be0ec3ad",
+        "base_row_sha256": "89ecdd3ac6dc37903de484071b869e97441f0ffaac23a70922a5be2e07bca856",
+        "memless_bc_row_sha256": "9c75b0d31286fae84c936eb2f4d885c0aa3eb18644e99175d8f04001e8f810d0",
+        "memless_dpo_ep1_row_sha256": "45c9d748071a273e1464225523e26ed882b4d6c567270151a5f8dafcacc5f169"
+      },
+      {
+        "seed": 2218,
+        "base": 0,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "1aced0274143933cc6202dd2186fbfcd944aac4860e514d7338b9f4a8e589145",
+        "base_row_sha256": "a6c14c7784cd51e6f330f9a06ad5b88d66a636964ad17da228db17a303332377",
+        "memless_bc_row_sha256": "fcca85a2948ce3f6322ca46d1faee4cdf584bc02d658086f1e11c7ff87081040",
+        "memless_dpo_ep1_row_sha256": "9b05e20a99f52d0d3ad676c109150c5e24f0231819341a4c7d0a7fbda0a35634"
+      },
+      {
+        "seed": 2219,
+        "base": 1,
+        "memless_bc": 0,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "679d9c05c57362c171ed000b27089f240c7bfa22ef083c21430798de311bbeea",
+        "base_row_sha256": "7d6be283f82b7f90c88d1c3f2917438bc4e5d7ad9281682176947e3ca5f91659",
+        "memless_bc_row_sha256": "7d812b4535eb24c6a845b6fa394708bf62f7eb6a177aa1832ac97bb0df4bc364",
+        "memless_dpo_ep1_row_sha256": "68c389c988ae6e3b1421eb667519e03cef8a2472afe110bfbbf546eb35d98373"
+      },
+      {
+        "seed": 2220,
+        "base": 1,
+        "memless_bc": 1,
+        "memless_dpo_ep1": 1,
+        "observation_summary_sha256": "aa837d702526b6b454780465036c60ce79b1fd3cbe6499753f2f3a8cad6bf7db",
+        "base_row_sha256": "e99364b16958a5cf04ff1a19ca34262ab5cc2b61f41d4a2ec7885a0774483671",
+        "memless_bc_row_sha256": "8294efeac7c6a6e9ce1a63eb57c1f6cd3d377b80baeae1cb7d8c3e2075c7513b",
+        "memless_dpo_ep1_row_sha256": "ff51a17fc06e2cf03d7fe12969fc2a9f77d887a60db99e9d48eaa527f139145c"
+      }
+    ],
+    "models": {
+      "base": {
+        "wins": 7,
+        "attempts": 33,
+        "source": "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-wave4-mem/arena_clock_v2/base_dev",
+        "plan_sha256": "ad72de06b29d35357d1d44f74dd5a5df6e2048ab8a3b471861828e15ed614872",
+        "summary_sha256": "d5fc5b3f5fc8aeca7528dfe159e156ebf329eb6b00cc61a9a388042744faec69"
+      },
+      "memless_bc": {
+        "wins": 8,
+        "attempts": 32,
+        "source": "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-wave4-mem/arena_clock_v2/w411_memless_fail_dev",
+        "plan_sha256": "c3b9e8149b7098e0a3e9bf12156993dd583f1c7bf28c8e5a51a6315b2a871d1f",
+        "summary_sha256": "0c07c1496c57cecdfac3d0f3edde9edefd80037af73cdb38ffdd3b9ae58a8e14"
+      },
+      "memless_dpo_ep1": {
+        "wins": 11,
+        "attempts": 29,
+        "source": "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-wave4-mem/arena_clock_v2/memless_dpo_ep1_dev",
+        "plan_sha256": "e13f06914348faf1a6421054b9facf362aa77b0505d4780f7919bc679030cc2e",
+        "summary_sha256": "29fbd471b8db2022bb8766af5d216d4885ba0adf18cb3ca46a59637223e70c28"
+      }
+    },
+    "paired": [
+      {
+        "left": "memless_bc",
+        "right": "base",
+        "n": 20,
+        "groups": {
+          "both_win": [
+            2206,
+            2216,
+            2220
+          ],
+          "left_only": [
+            2204,
+            2209,
+            2211,
+            2215,
+            2217
+          ],
+          "right_only": [
+            2200,
+            2203,
+            2212,
+            2219
+          ],
+          "both_fail": [
+            2201,
+            2202,
+            2205,
+            2207,
+            2208,
+            2210,
+            2214,
+            2218
+          ]
+        },
+        "counts": {
+          "both_win": 3,
+          "left_only": 5,
+          "right_only": 4,
+          "both_fail": 8
+        },
+        "delta_pp": 5,
+        "ci95_pp": [
+          -25.0,
+          35.0
+        ],
+        "p_mcnemar_exact_two_sided": 1
+      },
+      {
+        "left": "memless_dpo_ep1",
+        "right": "base",
+        "n": 20,
+        "groups": {
+          "both_win": [
+            2200,
+            2206,
+            2216,
+            2219,
+            2220
+          ],
+          "left_only": [
+            2202,
+            2204,
+            2205,
+            2211,
+            2215,
+            2218
+          ],
+          "right_only": [
+            2203,
+            2212
+          ],
+          "both_fail": [
+            2201,
+            2207,
+            2208,
+            2209,
+            2210,
+            2214,
+            2217
+          ]
+        },
+        "counts": {
+          "both_win": 5,
+          "left_only": 6,
+          "right_only": 2,
+          "both_fail": 7
+        },
+        "delta_pp": 20,
+        "ci95_pp": [
+          -5.0,
+          45.0
+        ],
+        "p_mcnemar_exact_two_sided": 0.2890625
+      },
+      {
+        "left": "memless_dpo_ep1",
+        "right": "memless_bc",
+        "n": 20,
+        "groups": {
+          "both_win": [
+            2204,
+            2206,
+            2211,
+            2215,
+            2216,
+            2220
+          ],
+          "left_only": [
+            2200,
+            2202,
+            2205,
+            2218,
+            2219
+          ],
+          "right_only": [
+            2209,
+            2217
+          ],
+          "both_fail": [
+            2201,
+            2203,
+            2207,
+            2208,
+            2210,
+            2212,
+            2214
+          ]
+        },
+        "counts": {
+          "both_win": 6,
+          "left_only": 5,
+          "right_only": 2,
+          "both_fail": 7
+        },
+        "delta_pp": 15,
+        "ci95_pp": [
+          -10.0,
+          40.0
+        ],
+        "p_mcnemar_exact_two_sided": 0.453125
+      }
+    ]
+  },
+  "rows": [
+    {
+      "seed": 2200,
+      "row_sha256": "b56a07627fbbac4a6f3a3205d8276eedd2e553c4b78babbcee67694ef410050a",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64049,
+        "control_schedule_hash": "a917fde07d2d468347e8c3e100e0e572decd3fc6468d106baaefb50519a72f0f",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            8.6124,
+            7.5357
+          ],
+          "closes": [
+            4,
+            5
+          ]
+        },
+        "first_action_tokens": [
+          250708,
+          251706,
+          252023,
+          248171,
+          251476
+        ],
+        "ever_success": true,
+        "final_success": true,
+        "first_success_chunk": 420,
+        "sustained_success_chunk": 420,
+        "physical_first_s": 70.096,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 00:31:32",
+        "done_cst": "2026-12-30 00:50:45",
+        "partial_sha256": "2f61f921bfd5212b2643c9d6d3b921126bf310879704c2b0e8dcb120f0e2f264",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "28826f0b901cdacb5b7e9342ac36cce4627619cdf3c52a365762eb81dfe0e54e",
+        "bootstrap_ticks": 48,
+        "recomputed_control_schedule_hash": "a917fde07d2d468347e8c3e100e0e572decd3fc6468d106baaefb50519a72f0f",
+        "observation_summary_sha256": "1420a5dd1b54711c0f1103faeab4a3ab31a2f3d511481a3f03d466f7430875c5",
+        "action_summary_sha256": "1afe9c44fd2707aac25abd290624bbf7089b616606065104938d4b030d74cb23",
+        "opening_think_sha256": "0b22f28a5faf034f74339f5c40897c4c6631b48128a3320b8233c929bf2b29c2",
+        "comparable_fields_sha256": "9434d71f461a050c077455d7331b2c5cca21229d34711685d1334dd9761a1d0e"
+      },
+      "attempt2_empty": null,
+      "empty_match": null,
+      "non_comparable_differences": []
+    },
+    {
+      "seed": 2201,
+      "row_sha256": "e22f5d2744bb925001e55bd90cbc05195f817ae6c146e54bbb847de6ed90f9af",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64048,
+        "control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            8.6394,
+            6.6658
+          ],
+          "closes": [
+            7,
+            6
+          ]
+        },
+        "first_action_tokens": [
+          250708,
+          251706,
+          252023,
+          248162,
+          251028
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 00:31:32",
+        "done_cst": "2026-12-30 00:52:23",
+        "partial_sha256": "c79ff0234805d6c2b80db9635e21080e44b099a872cd903629cc61d315f27a9a",
+        "fail_pack_sha256": "aed8da9ab56b26cd34cb342ae8d9d39ff3145fb90d01b875f390366b88431ec7",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "80f0f664c63cde48596855aa6407e8e91d672c7911f8a44ec43080a50ae6666b",
+        "bootstrap_ticks": 47,
+        "recomputed_control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "observation_summary_sha256": "5e22adf439db1cb06ed4a495df81bffeb152c2725e41fc85cb9604ead91003f8",
+        "action_summary_sha256": "5e714220584f49e3b50c40b3d2a3d615a46ddb4e6bcc8f4cd10b18163c99214c",
+        "opening_think_sha256": "6e01f59a62aa65b59d6509eb680420cbf067de853a4038cc9042a0ae87d82a62",
+        "comparable_fields_sha256": "92c33a24c8c616a76ee9fd720751f8996c94ed31f49d57990f8b8846bf0c68a8"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64048,
+        "control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            8.6394,
+            6.6658
+          ],
+          "closes": [
+            7,
+            6
+          ]
+        },
+        "first_action_tokens": [
+          250708,
+          251706,
+          252023,
+          248162,
+          251028
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 00:52:24",
+        "done_cst": "2026-12-30 01:13:15",
+        "partial_sha256": "6abb64578beef26a65d53d5c10b80aaa4bc8b0c526edaccc359cbc11380654b8",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "80f0f664c63cde48596855aa6407e8e91d672c7911f8a44ec43080a50ae6666b",
+        "bootstrap_ticks": 47,
+        "recomputed_control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "observation_summary_sha256": "5e22adf439db1cb06ed4a495df81bffeb152c2725e41fc85cb9604ead91003f8",
+        "action_summary_sha256": "5e714220584f49e3b50c40b3d2a3d615a46ddb4e6bcc8f4cd10b18163c99214c",
+        "opening_think_sha256": "6e01f59a62aa65b59d6509eb680420cbf067de853a4038cc9042a0ae87d82a62",
+        "comparable_fields_sha256": "92c33a24c8c616a76ee9fd720751f8996c94ed31f49d57990f8b8846bf0c68a8"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2202,
+      "row_sha256": "6ae4b47bc1215b1f296a95f6908797b46f1ef698a542cee5a0d4175300648379",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64057,
+        "control_schedule_hash": "40aeb137670a97a82b365845ac5d3cf8a4419c9923ce345d839628fbb51b1ddb",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            4.0433,
+            5.7872
+          ],
+          "closes": [
+            3,
+            8
+          ]
+        },
+        "first_action_tokens": [
+          251732,
+          251703,
+          252022,
+          249300,
+          249570
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 00:31:32",
+        "done_cst": "2026-12-30 00:48:50",
+        "partial_sha256": "590d3a77fdf0734e14d1ce70e547f6b214c4a3836bf9b001271cbbacb9e09f69",
+        "fail_pack_sha256": "12b88a89eff170a4cf2050cf8fdc1869a27ea97b8b03dcccff503acff179b8f9",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "bc1692530252b121cbda105b796efb9ee2fc544d3dbad4ec10bfe0cfb49ce2c3",
+        "bootstrap_ticks": 56,
+        "recomputed_control_schedule_hash": "40aeb137670a97a82b365845ac5d3cf8a4419c9923ce345d839628fbb51b1ddb",
+        "observation_summary_sha256": "5720bf1a4b528ca508450ab9760d15071c77d948e3753445c954be7387e021a7",
+        "action_summary_sha256": "cc32a888b462840602bdb738db47cb8afc45a6733d7b8bac41f38c71e9d987dc",
+        "opening_think_sha256": "aea85ad2ab0d618eef051d46f1ce4b05f3ab72603d74ae54605af9d2f62d971e",
+        "comparable_fields_sha256": "d1c14dffbaae04040a20df567af37385f9ff5255befac25d45ed7781866cc122"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64057,
+        "control_schedule_hash": "40aeb137670a97a82b365845ac5d3cf8a4419c9923ce345d839628fbb51b1ddb",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            4.0433,
+            5.7872
+          ],
+          "closes": [
+            3,
+            8
+          ]
+        },
+        "first_action_tokens": [
+          251732,
+          251703,
+          252022,
+          249300,
+          249570
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 00:48:51",
+        "done_cst": "2026-12-30 01:05:58",
+        "partial_sha256": "7289270c58b3ea1b4d284ac5dc2818730afaf79eaa5adbba290773ffb5f6befd",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "bc1692530252b121cbda105b796efb9ee2fc544d3dbad4ec10bfe0cfb49ce2c3",
+        "bootstrap_ticks": 56,
+        "recomputed_control_schedule_hash": "40aeb137670a97a82b365845ac5d3cf8a4419c9923ce345d839628fbb51b1ddb",
+        "observation_summary_sha256": "5720bf1a4b528ca508450ab9760d15071c77d948e3753445c954be7387e021a7",
+        "action_summary_sha256": "cc32a888b462840602bdb738db47cb8afc45a6733d7b8bac41f38c71e9d987dc",
+        "opening_think_sha256": "aea85ad2ab0d618eef051d46f1ce4b05f3ab72603d74ae54605af9d2f62d971e",
+        "comparable_fields_sha256": "d1c14dffbaae04040a20df567af37385f9ff5255befac25d45ed7781866cc122"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2203,
+      "row_sha256": "4301dd1aee24bf9f7cba29d2483149ea192c59e240a75f89bd9962f521026b90",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64047,
+        "control_schedule_hash": "e52bb9725f13a936e4e59febf85707887d2d392f56ac0b3746d43af6b1fb1449",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            5.9621,
+            5.0241
+          ],
+          "closes": [
+            4,
+            3
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251194,
+          252150,
+          248226,
+          249579
+        ],
+        "ever_success": true,
+        "final_success": true,
+        "first_success_chunk": 308,
+        "sustained_success_chunk": 308,
+        "physical_first_s": 51.426,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 00:50:46",
+        "done_cst": "2026-12-30 01:08:21",
+        "partial_sha256": "2ce11634f8ea21c62e3f2aa45d3f06c4f26612be626f9212445a54d39b072fd5",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "00cf8e41e9f583d0de6674fa570113cb4b8a9cbbb32e5ab8aacfe006d5a368aa",
+        "bootstrap_ticks": 46,
+        "recomputed_control_schedule_hash": "e52bb9725f13a936e4e59febf85707887d2d392f56ac0b3746d43af6b1fb1449",
+        "observation_summary_sha256": "b6688904b24fc2275a92de40765331b9579075adc0472fde05c7226996fae502",
+        "action_summary_sha256": "5b5668048e1e447d18a8141ea022f99b8cfc40e7c0f3f6e5f94f42a95f97ba06",
+        "opening_think_sha256": "0e68001b6faea97bc7ddfb2dd931adab810145855942206337bddd6b6b54182e",
+        "comparable_fields_sha256": "55c34e1db21d8d731001a688c68a5335d1baba46a773c343196a58b6531da1f8"
+      },
+      "attempt2_empty": null,
+      "empty_match": null,
+      "non_comparable_differences": []
+    },
+    {
+      "seed": 2204,
+      "row_sha256": "955453ae6c0202b03f682a470b4c9b128c96532870846192e016758d12cc4a93",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64061,
+        "control_schedule_hash": "aa95c64cb460328f04f170af35fa55a7767bd82bd4aa71c96cdd5bbc53e5cbc6",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            11.0006,
+            14.1369
+          ],
+          "closes": [
+            6,
+            9
+          ]
+        },
+        "first_action_tokens": [
+          251732,
+          251697,
+          252150,
+          249363,
+          249562
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 01:05:59",
+        "done_cst": "2026-12-30 01:30:37",
+        "partial_sha256": "6e90a028b87abf2f393b269a30b6d2dd3e880e211654884b6bf31213457758c4",
+        "fail_pack_sha256": "32495a83a2e4cd9c47b371c499c30a1890bd261773065bb92f77712c298a6618",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "ea32dbfc56261f44e7978069d95cdbf413311080b2c936f3d6ce2c276f7840bf",
+        "bootstrap_ticks": 60,
+        "recomputed_control_schedule_hash": "aa95c64cb460328f04f170af35fa55a7767bd82bd4aa71c96cdd5bbc53e5cbc6",
+        "observation_summary_sha256": "d148f6978718b602a5dfb84625cbd5d680bffa6ac2216c6eccf026ab4c6a0a4e",
+        "action_summary_sha256": "6d8dc12caac18f8f90309c246263a3ba0302b1127c46d1c4f25ef78b12a8d26f",
+        "opening_think_sha256": "38980e452d7fc036b3cbb8bd1efa43bad75274e6b42243c1be50f070fe24e9ed",
+        "comparable_fields_sha256": "7e3dd9ff47f63b4420d7c89af8aaaf6d6e5d5ce66385fd67bf284a7bd4efd276"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64061,
+        "control_schedule_hash": "aa95c64cb460328f04f170af35fa55a7767bd82bd4aa71c96cdd5bbc53e5cbc6",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            11.0006,
+            14.1369
+          ],
+          "closes": [
+            6,
+            9
+          ]
+        },
+        "first_action_tokens": [
+          251732,
+          251697,
+          252150,
+          249363,
+          249562
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 01:30:37",
+        "done_cst": "2026-12-30 01:55:03",
+        "partial_sha256": "88d30dd666acc9651f6332e9adbdfbdc61274107e243356f0d1cefc4bba60a77",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "ea32dbfc56261f44e7978069d95cdbf413311080b2c936f3d6ce2c276f7840bf",
+        "bootstrap_ticks": 60,
+        "recomputed_control_schedule_hash": "aa95c64cb460328f04f170af35fa55a7767bd82bd4aa71c96cdd5bbc53e5cbc6",
+        "observation_summary_sha256": "d148f6978718b602a5dfb84625cbd5d680bffa6ac2216c6eccf026ab4c6a0a4e",
+        "action_summary_sha256": "6d8dc12caac18f8f90309c246263a3ba0302b1127c46d1c4f25ef78b12a8d26f",
+        "opening_think_sha256": "38980e452d7fc036b3cbb8bd1efa43bad75274e6b42243c1be50f070fe24e9ed",
+        "comparable_fields_sha256": "7e3dd9ff47f63b4420d7c89af8aaaf6d6e5d5ce66385fd67bf284a7bd4efd276"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2205,
+      "row_sha256": "c1d5b45776e7f5a046e1c72fd7e1926465d8f5b0c21edc1ba11c16764d15df16",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64046,
+        "control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            8.8188,
+            6.1815
+          ],
+          "closes": [
+            8,
+            4
+          ]
+        },
+        "first_action_tokens": [
+          251284,
+          251706,
+          252023,
+          248170,
+          251092
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 01:08:22",
+        "done_cst": "2026-12-30 01:29:16",
+        "partial_sha256": "3178529f3d54b1491c253aef8e8bea0aba78ca9565877f0da3af383885bf3f51",
+        "fail_pack_sha256": "11c27b21a4d287f3920959f77f43ae9ce6cfa704eaedc839a2b1723d9611fc95",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "a1ed7cb0cfea887672960f8ccb820a7bcd92191be8ccaf3710888912bf1db257",
+        "bootstrap_ticks": 45,
+        "recomputed_control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "observation_summary_sha256": "6be76d4c66d43e2dd106b8de3f8744a8fcaea37ff8f7374f2b09e5f444668531",
+        "action_summary_sha256": "928962cc7bb17451c76239f7472a3c72f977b29bf4b973fa1c9b609453254ae1",
+        "opening_think_sha256": "c69ba59c875cd77ad8d5d664ade3efd7e6cafc10d32fb80d1d228da224ce1373",
+        "comparable_fields_sha256": "d94ab2904f8f67a41b9f03fd67b484d7077923e0bd4af1c39bdbd73ff2486a77"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64046,
+        "control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            8.8188,
+            6.1815
+          ],
+          "closes": [
+            8,
+            4
+          ]
+        },
+        "first_action_tokens": [
+          251284,
+          251706,
+          252023,
+          248170,
+          251092
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 01:29:17",
+        "done_cst": "2026-12-30 01:50:07",
+        "partial_sha256": "cc9e6bf46bd187c53c6684d15cfdc12f941b4167d0ec9c642521c6d251d4dcc1",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "a1ed7cb0cfea887672960f8ccb820a7bcd92191be8ccaf3710888912bf1db257",
+        "bootstrap_ticks": 45,
+        "recomputed_control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "observation_summary_sha256": "6be76d4c66d43e2dd106b8de3f8744a8fcaea37ff8f7374f2b09e5f444668531",
+        "action_summary_sha256": "928962cc7bb17451c76239f7472a3c72f977b29bf4b973fa1c9b609453254ae1",
+        "opening_think_sha256": "c69ba59c875cd77ad8d5d664ade3efd7e6cafc10d32fb80d1d228da224ce1373",
+        "comparable_fields_sha256": "d94ab2904f8f67a41b9f03fd67b484d7077923e0bd4af1c39bdbd73ff2486a77"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2206,
+      "row_sha256": "bce131e4a6b681269613f7e9db3e37c7996db07d310275cbd08c151d91f3fbb7",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64052,
+        "control_schedule_hash": "f3ffb27c91215552969a16523232b4969169e0de957301f4ff4c24d60d748f3e",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            8.4422,
+            6.1269
+          ],
+          "closes": [
+            4,
+            3
+          ]
+        },
+        "first_action_tokens": [
+          250323,
+          251706,
+          252151,
+          248100,
+          251092
+        ],
+        "ever_success": true,
+        "final_success": true,
+        "first_success_chunk": 387,
+        "sustained_success_chunk": 387,
+        "physical_first_s": 64.602,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 01:13:16",
+        "done_cst": "2026-12-30 01:33:51",
+        "partial_sha256": "bcff4d8f6469dc15de3f950d66c17e37829a8b7c7f516e4cb78cfa64c649b4ea",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "715c131110286c0aaf0ff12c837b863e619ed11314833abffb3c2232a3470a2c",
+        "bootstrap_ticks": 51,
+        "recomputed_control_schedule_hash": "f3ffb27c91215552969a16523232b4969169e0de957301f4ff4c24d60d748f3e",
+        "observation_summary_sha256": "78b9cbfa0e490f039e987ee0deeb702b44ea7e238fa3d21edeaf45dbb1b71d38",
+        "action_summary_sha256": "0c2d2af47f4c99a1b205e5ec04760b76cd42139d205d3f698f56bd16fed54758",
+        "opening_think_sha256": "b87fc7be1b1c3a20ab1e8545765fec9c8d1000e2e76be7fb80eb79c2adb8fbfe",
+        "comparable_fields_sha256": "381c8e6d952e4d63a3265ab3e0cec3d439eca075c87a21555e0680c872bed8df"
+      },
+      "attempt2_empty": null,
+      "empty_match": null,
+      "non_comparable_differences": []
+    },
+    {
+      "seed": 2207,
+      "row_sha256": "a919880316005a18e2e76cf8095553ba7b9db3e990f760d7b2121f3315d5fcaf",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64049,
+        "control_schedule_hash": "a917fde07d2d468347e8c3e100e0e572decd3fc6468d106baaefb50519a72f0f",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            6.2206,
+            6.4102
+          ],
+          "closes": [
+            4,
+            8
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252151,
+          248226,
+          251092
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 01:33:52",
+        "done_cst": "2026-12-30 01:54:02",
+        "partial_sha256": "02793424054818f38e450a8bc62deff15b10f581347a30ff8344571603b7b408",
+        "fail_pack_sha256": "c53348a75742b42210fe8d2930e1af9e2d4b8e2726baafd62e852f2ac6934929",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "28826f0b901cdacb5b7e9342ac36cce4627619cdf3c52a365762eb81dfe0e54e",
+        "bootstrap_ticks": 48,
+        "recomputed_control_schedule_hash": "a917fde07d2d468347e8c3e100e0e572decd3fc6468d106baaefb50519a72f0f",
+        "observation_summary_sha256": "5deec51e1b5ca9addfa936b43a395987531fbd9062277c1b8050a62f527ccd2b",
+        "action_summary_sha256": "b5ca53000c5003ad38aea8ec0c8a94bd8f9045d037aa2a5a427c9ba18492af12",
+        "opening_think_sha256": "c58ae8c8ac4bbd653bc1b4df5f2f4c5bdf25637b3242e32ac57ae4432056f199",
+        "comparable_fields_sha256": "798cc72186b95c921d0bf3bb70f17136171cb570789a4565da734ba446ee3553"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64049,
+        "control_schedule_hash": "a917fde07d2d468347e8c3e100e0e572decd3fc6468d106baaefb50519a72f0f",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            6.2206,
+            6.4102
+          ],
+          "closes": [
+            4,
+            8
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252151,
+          248226,
+          251092
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 01:54:03",
+        "done_cst": "2026-12-30 02:13:10",
+        "partial_sha256": "90d315c298d36eda80653cb832f98ff791caf07270d9180b4ae5a8d9ed51a5bc",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "28826f0b901cdacb5b7e9342ac36cce4627619cdf3c52a365762eb81dfe0e54e",
+        "bootstrap_ticks": 48,
+        "recomputed_control_schedule_hash": "a917fde07d2d468347e8c3e100e0e572decd3fc6468d106baaefb50519a72f0f",
+        "observation_summary_sha256": "5deec51e1b5ca9addfa936b43a395987531fbd9062277c1b8050a62f527ccd2b",
+        "action_summary_sha256": "b5ca53000c5003ad38aea8ec0c8a94bd8f9045d037aa2a5a427c9ba18492af12",
+        "opening_think_sha256": "c58ae8c8ac4bbd653bc1b4df5f2f4c5bdf25637b3242e32ac57ae4432056f199",
+        "comparable_fields_sha256": "798cc72186b95c921d0bf3bb70f17136171cb570789a4565da734ba446ee3553"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2208,
+      "row_sha256": "d4c86ed43edddf8c44796142ad7a7d8482b904b1642de7671f268aa7662f9e47",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64046,
+        "control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            6.6102,
+            4.6163
+          ],
+          "closes": [
+            5,
+            2
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252151,
+          248226,
+          251604
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 01:50:08",
+        "done_cst": "2026-12-30 02:07:29",
+        "partial_sha256": "026ed1f0d489d3b132732d1bf602a7b1f0fceb63c8fd58fe91e9a6d0c39fc540",
+        "fail_pack_sha256": "84b610fecea81bcda7001564f0f44d2d35079b16510e1f645ffa8138823cd4ea",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "a1ed7cb0cfea887672960f8ccb820a7bcd92191be8ccaf3710888912bf1db257",
+        "bootstrap_ticks": 45,
+        "recomputed_control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "observation_summary_sha256": "f030ddb44e22e93b588b425919a9dd1964696f83174457fea5e9e104ef745095",
+        "action_summary_sha256": "9ae864e7aeff22c5f48d9287a681cfec8d4d00c57ce7d7183c20d67743459f02",
+        "opening_think_sha256": "bf0a253ca1f1737ea8e71c40f42d4aaa39b087ad050621cf152ea1eae0feb839",
+        "comparable_fields_sha256": "3561038842d3bab8d05aa9b201e6117be8bc982989896867bb64592912dfc793"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64046,
+        "control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            6.6102,
+            4.6163
+          ],
+          "closes": [
+            5,
+            2
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252151,
+          248226,
+          251604
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 02:07:30",
+        "done_cst": "2026-12-30 02:24:25",
+        "partial_sha256": "e9a6c60f164b90a424c07aadc53bc3d065de3e041978d7170adfdaddb9d0ee63",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "a1ed7cb0cfea887672960f8ccb820a7bcd92191be8ccaf3710888912bf1db257",
+        "bootstrap_ticks": 45,
+        "recomputed_control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "observation_summary_sha256": "f030ddb44e22e93b588b425919a9dd1964696f83174457fea5e9e104ef745095",
+        "action_summary_sha256": "9ae864e7aeff22c5f48d9287a681cfec8d4d00c57ce7d7183c20d67743459f02",
+        "opening_think_sha256": "bf0a253ca1f1737ea8e71c40f42d4aaa39b087ad050621cf152ea1eae0feb839",
+        "comparable_fields_sha256": "3561038842d3bab8d05aa9b201e6117be8bc982989896867bb64592912dfc793"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2209,
+      "row_sha256": "12a95c25a85341d0c6285ceaf373c300814c45c470ee3e56eda45faff17bf777",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64048,
+        "control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            3.315,
+            3.5932
+          ],
+          "closes": [
+            3,
+            3
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252150,
+          248796,
+          250588
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 01:55:04",
+        "done_cst": "2026-12-30 02:11:15",
+        "partial_sha256": "f71b89810e86db1bf35900dd31c718175c4779006d7d54c7a167c6043567ee5d",
+        "fail_pack_sha256": "8a3790d0ce4fb64e6d241b2b8251bcdf92a0a33cf14a5288502412e2536a53f6",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "80f0f664c63cde48596855aa6407e8e91d672c7911f8a44ec43080a50ae6666b",
+        "bootstrap_ticks": 47,
+        "recomputed_control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "observation_summary_sha256": "f6fdd5db6b36feb79b212494fece5c0aa8877aec6d5336e84ca61689ebba3e59",
+        "action_summary_sha256": "71158cde3371bb2108bd68501ac4ae0c943f9b0be54b611b99f6b54cbb172a68",
+        "opening_think_sha256": "dfe2d0373dc98d9d64aae72e21b2f625862ee2305e67eafdab5992440383cc06",
+        "comparable_fields_sha256": "8649f7cd578c1a0ca0909a62fa12b369af74b37d2a6090793835986c1284eb10"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64048,
+        "control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            3.315,
+            3.5932
+          ],
+          "closes": [
+            3,
+            3
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252150,
+          248796,
+          250588
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 02:11:16",
+        "done_cst": "2026-12-30 02:27:12",
+        "partial_sha256": "56ff6ffad9fd3ef8766d4074f2a70d7948b0706e172f3971a481bc30552d5630",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "80f0f664c63cde48596855aa6407e8e91d672c7911f8a44ec43080a50ae6666b",
+        "bootstrap_ticks": 47,
+        "recomputed_control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "observation_summary_sha256": "f6fdd5db6b36feb79b212494fece5c0aa8877aec6d5336e84ca61689ebba3e59",
+        "action_summary_sha256": "71158cde3371bb2108bd68501ac4ae0c943f9b0be54b611b99f6b54cbb172a68",
+        "opening_think_sha256": "dfe2d0373dc98d9d64aae72e21b2f625862ee2305e67eafdab5992440383cc06",
+        "comparable_fields_sha256": "8649f7cd578c1a0ca0909a62fa12b369af74b37d2a6090793835986c1284eb10"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2210,
+      "row_sha256": "83a532ec78fe0176d6558c43ccc43abdb2919dad859335db8170328ddc4fa663",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64048,
+        "control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            10.8763,
+            11.3326
+          ],
+          "closes": [
+            5,
+            12
+          ]
+        },
+        "first_action_tokens": [
+          251348,
+          251706,
+          252150,
+          248676,
+          251092
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 02:13:11",
+        "done_cst": "2026-12-30 02:34:01",
+        "partial_sha256": "c1d67e13b2199f5747c13122a66c7a045176f28efcf718167cd1df8fdb99a7c4",
+        "fail_pack_sha256": "ff5d298a07fe0b1b1946b6f6f933ba98957d87923a4fd686dd3084e94637754f",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "80f0f664c63cde48596855aa6407e8e91d672c7911f8a44ec43080a50ae6666b",
+        "bootstrap_ticks": 47,
+        "recomputed_control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "observation_summary_sha256": "bfc2d00d9ceca927bac460655e26fbcdf48379d3389697e00d1a75a1bea41adb",
+        "action_summary_sha256": "f2a9b40ef0f0853bfe10fdf0d448f2d55aba42540e4318865cf1573dd54414a2",
+        "opening_think_sha256": "f2d5986b0fd5aa4b06f7e26921d80f226e68ad40292b9163f07562bdf1501ec5",
+        "comparable_fields_sha256": "93a5b5e137f0cb742a609c7af30a6655601d66fc303a827f9609655be4930999"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64048,
+        "control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            10.8763,
+            11.3326
+          ],
+          "closes": [
+            5,
+            12
+          ]
+        },
+        "first_action_tokens": [
+          251348,
+          251706,
+          252150,
+          248676,
+          251092
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 02:34:02",
+        "done_cst": "2026-12-30 02:55:11",
+        "partial_sha256": "1eefa1a8997179f4887dea2e126a4ed6bc146d102b0177bb606c32b8f15c970e",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "80f0f664c63cde48596855aa6407e8e91d672c7911f8a44ec43080a50ae6666b",
+        "bootstrap_ticks": 47,
+        "recomputed_control_schedule_hash": "c6294c2f5efa12be89747669892bac38556a97cac5004fe9c563b181f5c3c704",
+        "observation_summary_sha256": "bfc2d00d9ceca927bac460655e26fbcdf48379d3389697e00d1a75a1bea41adb",
+        "action_summary_sha256": "f2a9b40ef0f0853bfe10fdf0d448f2d55aba42540e4318865cf1573dd54414a2",
+        "opening_think_sha256": "f2d5986b0fd5aa4b06f7e26921d80f226e68ad40292b9163f07562bdf1501ec5",
+        "comparable_fields_sha256": "93a5b5e137f0cb742a609c7af30a6655601d66fc303a827f9609655be4930999"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2211,
+      "row_sha256": "e61a97b0e72e97078819a7617d150b18a35ad080cf9045d164cd894d2a7748f1",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64056,
+        "control_schedule_hash": "785e4a9412cfa78049b436a59984cc8fdd3686c5a3f064808cdfcd2554f9931a",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            7.1142,
+            9.0344
+          ],
+          "closes": [
+            5,
+            8
+          ]
+        },
+        "first_action_tokens": [
+          251860,
+          251698,
+          252150,
+          249363,
+          250579
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 02:24:26",
+        "done_cst": "2026-12-30 02:43:11",
+        "partial_sha256": "2de986ec8b9ccd2a2cc37552e10a125304b55e842e764078c8e7dcb5f4596a0b",
+        "fail_pack_sha256": "ba268326cdaac61ce5f6b80e3a71abdf45a9016a5ec6085692fff0e064124605",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "3d9a42de9a7a7becb9fc39e7ee038cafce68d57709cc24028103d9b9e6f94089",
+        "bootstrap_ticks": 55,
+        "recomputed_control_schedule_hash": "785e4a9412cfa78049b436a59984cc8fdd3686c5a3f064808cdfcd2554f9931a",
+        "observation_summary_sha256": "32c5c16389862006c84fefa7507baae79adc1b587f4c0d285d967a204f044346",
+        "action_summary_sha256": "5a53d984bcb5f69f95207d09615f73e1793f002b2624ddf8f3c640e31731b879",
+        "opening_think_sha256": "932712df2486403f7a4db5577a235a93cf5d1491fac15b681ab72f93ca0adb51",
+        "comparable_fields_sha256": "fb04047b76e98d0f00cbda4f53a65533f82e8f93505f316cc430fb1f01a96127"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64056,
+        "control_schedule_hash": "785e4a9412cfa78049b436a59984cc8fdd3686c5a3f064808cdfcd2554f9931a",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            7.1142,
+            9.0344
+          ],
+          "closes": [
+            5,
+            8
+          ]
+        },
+        "first_action_tokens": [
+          251860,
+          251698,
+          252150,
+          249363,
+          250579
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 02:43:12",
+        "done_cst": "2026-12-30 03:02:23",
+        "partial_sha256": "b7dc101db4deda3d71b01ace3ea0e8332cc1d5e5493974bd2f18a86acc8db73a",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "3d9a42de9a7a7becb9fc39e7ee038cafce68d57709cc24028103d9b9e6f94089",
+        "bootstrap_ticks": 55,
+        "recomputed_control_schedule_hash": "785e4a9412cfa78049b436a59984cc8fdd3686c5a3f064808cdfcd2554f9931a",
+        "observation_summary_sha256": "32c5c16389862006c84fefa7507baae79adc1b587f4c0d285d967a204f044346",
+        "action_summary_sha256": "5a53d984bcb5f69f95207d09615f73e1793f002b2624ddf8f3c640e31731b879",
+        "opening_think_sha256": "932712df2486403f7a4db5577a235a93cf5d1491fac15b681ab72f93ca0adb51",
+        "comparable_fields_sha256": "fb04047b76e98d0f00cbda4f53a65533f82e8f93505f316cc430fb1f01a96127"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2212,
+      "row_sha256": "f48753710736cbcff6487809c68dc009106c4fb157b900907300cef78c48f7a1",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64050,
+        "control_schedule_hash": "5cd77d7d08bb2c0449ebd2a2f934b052f1791cd0f1fd0a7e1d69be2cc2fbd970",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            6.6155,
+            4.3099
+          ],
+          "closes": [
+            4,
+            6
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252151,
+          248226,
+          251028
+        ],
+        "ever_success": true,
+        "final_success": true,
+        "first_success_chunk": 265,
+        "sustained_success_chunk": 265,
+        "physical_first_s": 44.266,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 02:27:13",
+        "done_cst": "2026-12-30 02:45:50",
+        "partial_sha256": "30ed7fd2cd5682ea3865fb53a486fb7c9448813c89874023dfcf523277b4f10d",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "9196b3d6a79241ebe806d2852048b4e40caf756f710cc86afe8ce3863a165d9b",
+        "bootstrap_ticks": 49,
+        "recomputed_control_schedule_hash": "5cd77d7d08bb2c0449ebd2a2f934b052f1791cd0f1fd0a7e1d69be2cc2fbd970",
+        "observation_summary_sha256": "79022ef5010eb568b0cc12e143dd9e26af9b45148226ef92335247dfe1e65a53",
+        "action_summary_sha256": "5949d7f87eeb041125de8116fe188d11fbb46c138b3635207e3b7bd84dc58712",
+        "opening_think_sha256": "541aa691f3582f1b7a19980762b02fb498cbe68e93d708b250da5ac7d122426f",
+        "comparable_fields_sha256": "8e4728bf48d7993b01a7ec8d5f9e60a855444741f60b77a0ae423381f2851207"
+      },
+      "attempt2_empty": null,
+      "empty_match": null,
+      "non_comparable_differences": []
+    },
+    {
+      "seed": 2214,
+      "row_sha256": "6853a3bb1284eb8fbaebc585838dbd2a774cc9df0ebe098fb27b8ce579f3f42a",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64047,
+        "control_schedule_hash": "e52bb9725f13a936e4e59febf85707887d2d392f56ac0b3746d43af6b1fb1449",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            5.7701,
+            5.7373
+          ],
+          "closes": [
+            9,
+            4
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252150,
+          248802,
+          250587
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 02:45:51",
+        "done_cst": "2026-12-30 03:06:50",
+        "partial_sha256": "b1b7a6f85bc80591d53bba09a3e6825097a3bf402f9789cd02052b2261f500f4",
+        "fail_pack_sha256": "77220478053a1dc72b8cd9b1c4cf8415cf917e86903c0d6ae5c151f31d9c4ef0",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "00cf8e41e9f583d0de6674fa570113cb4b8a9cbbb32e5ab8aacfe006d5a368aa",
+        "bootstrap_ticks": 46,
+        "recomputed_control_schedule_hash": "e52bb9725f13a936e4e59febf85707887d2d392f56ac0b3746d43af6b1fb1449",
+        "observation_summary_sha256": "83fab380d63dabe97181a083db2306c1db7862f859edb4250dcde01436271442",
+        "action_summary_sha256": "78b16d474c774c6cba83b47a576f678c3827f6ded3a72ae3541993d63c87379f",
+        "opening_think_sha256": "ca476797c8fe94f81846e7568597eb67bb1fc43af5bc3849c2cb0184930fe7ab",
+        "comparable_fields_sha256": "44248bb511836c88ee20500d8657cbbc3acd50c3085ea304fa22927d57b17263"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64047,
+        "control_schedule_hash": "e52bb9725f13a936e4e59febf85707887d2d392f56ac0b3746d43af6b1fb1449",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            5.7701,
+            5.7373
+          ],
+          "closes": [
+            9,
+            4
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252150,
+          248802,
+          250587
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 03:06:51",
+        "done_cst": "2026-12-30 03:27:42",
+        "partial_sha256": "a1da476985fb95a6e5a10038223e652d13bb6379bc95ef7f644dad4413b6b35a",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "00cf8e41e9f583d0de6674fa570113cb4b8a9cbbb32e5ab8aacfe006d5a368aa",
+        "bootstrap_ticks": 46,
+        "recomputed_control_schedule_hash": "e52bb9725f13a936e4e59febf85707887d2d392f56ac0b3746d43af6b1fb1449",
+        "observation_summary_sha256": "83fab380d63dabe97181a083db2306c1db7862f859edb4250dcde01436271442",
+        "action_summary_sha256": "78b16d474c774c6cba83b47a576f678c3827f6ded3a72ae3541993d63c87379f",
+        "opening_think_sha256": "ca476797c8fe94f81846e7568597eb67bb1fc43af5bc3849c2cb0184930fe7ab",
+        "comparable_fields_sha256": "44248bb511836c88ee20500d8657cbbc3acd50c3085ea304fa22927d57b17263"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2215,
+      "row_sha256": "ec99a5760b6ea03e612c86dc8fd0754e557df52c12c7fbecd0858746ebc62a53",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64046,
+        "control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            6.814,
+            6.5926
+          ],
+          "closes": [
+            4,
+            19
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252150,
+          248796,
+          250587
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 02:55:12",
+        "done_cst": "2026-12-30 03:14:03",
+        "partial_sha256": "5dd5ea9c9f717454c58d6bc1594322906d7c3212359696a75943d6148f2fd65b",
+        "fail_pack_sha256": "5e2ebeecc4172b1cd7da0897c26161c7a6dc71e06c6e1e12bf33200442e891b6",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "a1ed7cb0cfea887672960f8ccb820a7bcd92191be8ccaf3710888912bf1db257",
+        "bootstrap_ticks": 45,
+        "recomputed_control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "observation_summary_sha256": "c529f72c8926e3d9b593e69db371e16cc6d051dde4d5fd9601e509d8f2abc0d8",
+        "action_summary_sha256": "8b6bc9da5f868ae78f86e882a2ac829f6d4ccbba76eee6ec611be4af9fe445af",
+        "opening_think_sha256": "bf3df276ffbb29f56da4e46575234fa95f09d7a9152cb2da58c96a02277d3e6e",
+        "comparable_fields_sha256": "6a35173e0c2e03ac3355211f191868befc87fe0ab545d79abf73ac3954b4577e"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64046,
+        "control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            6.814,
+            6.5926
+          ],
+          "closes": [
+            4,
+            19
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251706,
+          252150,
+          248796,
+          250587
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 03:14:03",
+        "done_cst": "2026-12-30 03:32:56",
+        "partial_sha256": "59f2958ad3479d75ae7777344e3cef1d34f7795d8c671394e82eb54dd050feeb",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "a1ed7cb0cfea887672960f8ccb820a7bcd92191be8ccaf3710888912bf1db257",
+        "bootstrap_ticks": 45,
+        "recomputed_control_schedule_hash": "fb2e34efd526cbe3f28e9fe0e5061536391e10b53c50f88357b24b08eb008af6",
+        "observation_summary_sha256": "c529f72c8926e3d9b593e69db371e16cc6d051dde4d5fd9601e509d8f2abc0d8",
+        "action_summary_sha256": "8b6bc9da5f868ae78f86e882a2ac829f6d4ccbba76eee6ec611be4af9fe445af",
+        "opening_think_sha256": "bf3df276ffbb29f56da4e46575234fa95f09d7a9152cb2da58c96a02277d3e6e",
+        "comparable_fields_sha256": "6a35173e0c2e03ac3355211f191868befc87fe0ab545d79abf73ac3954b4577e"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2216,
+      "row_sha256": "ede811fc1586505d839d8e4768ca3c824717b50c80a8e052ab33da2a2853ff8b",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64047,
+        "control_schedule_hash": "e52bb9725f13a936e4e59febf85707887d2d392f56ac0b3746d43af6b1fb1449",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            8.4384,
+            5.7054
+          ],
+          "closes": [
+            6,
+            7
+          ]
+        },
+        "first_action_tokens": [
+          251604,
+          251194,
+          252150,
+          248218,
+          249579
+        ],
+        "ever_success": true,
+        "final_success": true,
+        "first_success_chunk": 439,
+        "sustained_success_chunk": 439,
+        "physical_first_s": 73.26,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 03:02:24",
+        "done_cst": "2026-12-30 03:22:13",
+        "partial_sha256": "3db28dbcb324e8e52bc662cab6c29a8cd14d84cb1e844f91880c4fdd4dff11e5",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "00cf8e41e9f583d0de6674fa570113cb4b8a9cbbb32e5ab8aacfe006d5a368aa",
+        "bootstrap_ticks": 46,
+        "recomputed_control_schedule_hash": "e52bb9725f13a936e4e59febf85707887d2d392f56ac0b3746d43af6b1fb1449",
+        "observation_summary_sha256": "d5d07ac290859140f00d5aed2ca0ed044c98d08d60495298509012ae0fc55844",
+        "action_summary_sha256": "3b1b315c1449bb2a02b96635f93295c692bdbe66884ae10a11573e33d4985314",
+        "opening_think_sha256": "75298f89626061c73de3fce1740626cd8f5ba92a726282709b6bc18b113e68df",
+        "comparable_fields_sha256": "079555c8369180d4a43b55eebe4dbd7804a4b44d5e07319e2944ecda539a0666"
+      },
+      "attempt2_empty": null,
+      "empty_match": null,
+      "non_comparable_differences": []
+    },
+    {
+      "seed": 2217,
+      "row_sha256": "89ecdd3ac6dc37903de484071b869e97441f0ffaac23a70922a5be2e07bca856",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64050,
+        "control_schedule_hash": "5cd77d7d08bb2c0449ebd2a2f934b052f1791cd0f1fd0a7e1d69be2cc2fbd970",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            8.8782,
+            5.8259
+          ],
+          "closes": [
+            4,
+            4
+          ]
+        },
+        "first_action_tokens": [
+          250708,
+          251706,
+          252023,
+          248171,
+          251028
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 03:22:14",
+        "done_cst": "2026-12-30 03:43:49",
+        "partial_sha256": "53c41fc5fbad9ef2bb7cf4a4ca4a80ab8744e43796b9dd2b555049f4bfab78a7",
+        "fail_pack_sha256": "1974e8e66a34e85842e46c7b283c23b2f5f9acfd4ca394a877db4fcf34e01444",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "9196b3d6a79241ebe806d2852048b4e40caf756f710cc86afe8ce3863a165d9b",
+        "bootstrap_ticks": 49,
+        "recomputed_control_schedule_hash": "5cd77d7d08bb2c0449ebd2a2f934b052f1791cd0f1fd0a7e1d69be2cc2fbd970",
+        "observation_summary_sha256": "677bb0009bdcac05814b8977f0a5b8d12fdfa53e770b0e032f29a079be0ec3ad",
+        "action_summary_sha256": "6cb898dcf7cce4a36b60816ba5a9775c0783a8614f2c36091df7b9291a182490",
+        "opening_think_sha256": "ef75d35d003f608afb6c15ca3dc54aabd205d92057fa0e332c9439da6fb4351d",
+        "comparable_fields_sha256": "0ca15a7be3d3cf18b825eebac2c4c190ded9e55dc0b3386c30119648188a4d14"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64050,
+        "control_schedule_hash": "5cd77d7d08bb2c0449ebd2a2f934b052f1791cd0f1fd0a7e1d69be2cc2fbd970",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            8.8782,
+            5.8259
+          ],
+          "closes": [
+            4,
+            4
+          ]
+        },
+        "first_action_tokens": [
+          250708,
+          251706,
+          252023,
+          248171,
+          251028
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 0,
+        "start_cst": "2026-12-30 03:43:50",
+        "done_cst": "2026-12-30 04:05:31",
+        "partial_sha256": "3487e6ca4a51bdb84070572585eb65b8d9c09f1462c7d41495cc537c0a74ba6a",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "9196b3d6a79241ebe806d2852048b4e40caf756f710cc86afe8ce3863a165d9b",
+        "bootstrap_ticks": 49,
+        "recomputed_control_schedule_hash": "5cd77d7d08bb2c0449ebd2a2f934b052f1791cd0f1fd0a7e1d69be2cc2fbd970",
+        "observation_summary_sha256": "677bb0009bdcac05814b8977f0a5b8d12fdfa53e770b0e032f29a079be0ec3ad",
+        "action_summary_sha256": "6cb898dcf7cce4a36b60816ba5a9775c0783a8614f2c36091df7b9291a182490",
+        "opening_think_sha256": "ef75d35d003f608afb6c15ca3dc54aabd205d92057fa0e332c9439da6fb4351d",
+        "comparable_fields_sha256": "0ca15a7be3d3cf18b825eebac2c4c190ded9e55dc0b3386c30119648188a4d14"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2218,
+      "row_sha256": "a6c14c7784cd51e6f330f9a06ad5b88d66a636964ad17da228db17a303332377",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64049,
+        "control_schedule_hash": "a917fde07d2d468347e8c3e100e0e572decd3fc6468d106baaefb50519a72f0f",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            11.9932,
+            12.3759
+          ],
+          "closes": [
+            4,
+            5
+          ]
+        },
+        "first_action_tokens": [
+          251604,
+          251706,
+          252151,
+          248218,
+          251092
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 03:27:43",
+        "done_cst": "2026-12-30 03:51:22",
+        "partial_sha256": "100ddcd4adc2fd77b6ad39f65226dbfa0ba534fb8b82b6171fdb09591ff878c3",
+        "fail_pack_sha256": "319ac3057927ae711acddb9bfddde8d1903559351b994ba0b83d0370f2040bc1",
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "28826f0b901cdacb5b7e9342ac36cce4627619cdf3c52a365762eb81dfe0e54e",
+        "bootstrap_ticks": 48,
+        "recomputed_control_schedule_hash": "a917fde07d2d468347e8c3e100e0e572decd3fc6468d106baaefb50519a72f0f",
+        "observation_summary_sha256": "1aced0274143933cc6202dd2186fbfcd944aac4860e514d7338b9f4a8e589145",
+        "action_summary_sha256": "8e471926604999703578fcd3e84f01f84b8ea229d02cd5da37bda92137a40e48",
+        "opening_think_sha256": "d250f982cec3458721c5c25e834930d4519c07b5340fd4168b5af76371955d1a",
+        "comparable_fields_sha256": "0282ae2ff6003ff63d54e939bf868edc88b1fd960886d2ed7d6ee22253ac7eac"
+      },
+      "attempt2_empty": {
+        "attempt_tag": "attempt2_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64049,
+        "control_schedule_hash": "a917fde07d2d468347e8c3e100e0e572decd3fc6468d106baaefb50519a72f0f",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            11.9932,
+            12.3759
+          ],
+          "closes": [
+            4,
+            5
+          ]
+        },
+        "first_action_tokens": [
+          251604,
+          251706,
+          252151,
+          248218,
+          251092
+        ],
+        "ever_success": false,
+        "final_success": false,
+        "first_success_chunk": null,
+        "sustained_success_chunk": null,
+        "physical_first_s": null,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 2,
+        "start_cst": "2026-12-30 03:51:23",
+        "done_cst": "2026-12-30 04:11:38",
+        "partial_sha256": "b85613f0fabee72c2d30d9246703193c384c8552476b3606f62d774dc50371a3",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "28826f0b901cdacb5b7e9342ac36cce4627619cdf3c52a365762eb81dfe0e54e",
+        "bootstrap_ticks": 48,
+        "recomputed_control_schedule_hash": "a917fde07d2d468347e8c3e100e0e572decd3fc6468d106baaefb50519a72f0f",
+        "observation_summary_sha256": "1aced0274143933cc6202dd2186fbfcd944aac4860e514d7338b9f4a8e589145",
+        "action_summary_sha256": "8e471926604999703578fcd3e84f01f84b8ea229d02cd5da37bda92137a40e48",
+        "opening_think_sha256": "d250f982cec3458721c5c25e834930d4519c07b5340fd4168b5af76371955d1a",
+        "comparable_fields_sha256": "0282ae2ff6003ff63d54e939bf868edc88b1fd960886d2ed7d6ee22253ac7eac"
+      },
+      "empty_match": {
+        "control_schedule_hash": true,
+        "capture_ticks": true,
+        "end_tick": true,
+        "opening_think": true,
+        "initial_observations": true,
+        "action_summary": true,
+        "outcomes": true,
+        "all_comparable_fields": true
+      },
+      "non_comparable_differences": [
+        "attempt_tag",
+        "fail_pack_path",
+        "fail_pack_sha256",
+        "wall_s"
+      ]
+    },
+    {
+      "seed": 2219,
+      "row_sha256": "7d6be283f82b7f90c88d1c3f2917438bc4e5d7ad9281682176947e3ca5f91659",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64047,
+        "control_schedule_hash": "e52bb9725f13a936e4e59febf85707887d2d392f56ac0b3746d43af6b1fb1449",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            8.0948,
+            6.7703
+          ],
+          "closes": [
+            4,
+            4
+          ]
+        },
+        "first_action_tokens": [
+          252116,
+          251194,
+          252150,
+          248226,
+          249579
+        ],
+        "ever_success": true,
+        "final_success": true,
+        "first_success_chunk": 390,
+        "sustained_success_chunk": 390,
+        "physical_first_s": 65.092,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 03:32:57",
+        "done_cst": "2026-12-30 03:52:41",
+        "partial_sha256": "d47d1b654accfb02cbbf5761afcd7eda5d534033890c2eeecc3a2f300601e46e",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "00cf8e41e9f583d0de6674fa570113cb4b8a9cbbb32e5ab8aacfe006d5a368aa",
+        "bootstrap_ticks": 46,
+        "recomputed_control_schedule_hash": "e52bb9725f13a936e4e59febf85707887d2d392f56ac0b3746d43af6b1fb1449",
+        "observation_summary_sha256": "679d9c05c57362c171ed000b27089f240c7bfa22ef083c21430798de311bbeea",
+        "action_summary_sha256": "67c7be455c2d6fe8dd9733d3a1fcad2d2564d02ada2598e59cbd6b7d69fe5761",
+        "opening_think_sha256": "b70e08f3992841ac81f52bc26d132af606805e19e9843bcff306c0918de9b0c5",
+        "comparable_fields_sha256": "e072d375a2bb86ce8e648938dbde1ef6b0edee4ac573c545e2b656e2c98923ba"
+      },
+      "attempt2_empty": null,
+      "empty_match": null,
+      "non_comparable_differences": []
+    },
+    {
+      "seed": 2220,
+      "row_sha256": "e99364b16958a5cf04ff1a19ca34262ab5cc2b61f41d4a2ec7885a0774483671",
+      "attempt1": {
+        "attempt_tag": "attempt1_empty",
+        "clock_version": "clock_v2",
+        "simulator_revision": "b31c1160c992c2e33b24faa95c5a207847bd6122",
+        "start_tick": 0,
+        "end_tick": 64050,
+        "control_schedule_hash": "5cd77d7d08bb2c0449ebd2a2f934b052f1791cd0f1fd0a7e1d69be2cc2fbd970",
+        "underflows": 1,
+        "reset": true,
+        "mem_info": null,
+        "latent_sha256": null,
+        "motion": {
+          "arm_path_m": [
+            7.1283,
+            6.1605
+          ],
+          "closes": [
+            4,
+            4
+          ]
+        },
+        "first_action_tokens": [
+          250708,
+          251706,
+          252023,
+          248171,
+          251028
+        ],
+        "ever_success": true,
+        "final_success": true,
+        "first_success_chunk": 377,
+        "sustained_success_chunk": 377,
+        "physical_first_s": 62.932,
+        "total_chunks": 768,
+        "termination": "chunk_budget",
+        "lane": 1,
+        "start_cst": "2026-12-30 03:52:42",
+        "done_cst": "2026-12-30 04:09:57",
+        "partial_sha256": "1deb650d27fe77f97f1727393a0d2f53dfbdcd98ccee99dde6d9c299b8d30467",
+        "fail_pack_sha256": null,
+        "capture_tick_1": 0,
+        "capture_count": 769,
+        "capture_ticks_sha256": "9196b3d6a79241ebe806d2852048b4e40caf756f710cc86afe8ce3863a165d9b",
+        "bootstrap_ticks": 49,
+        "recomputed_control_schedule_hash": "5cd77d7d08bb2c0449ebd2a2f934b052f1791cd0f1fd0a7e1d69be2cc2fbd970",
+        "observation_summary_sha256": "aa837d702526b6b454780465036c60ce79b1fd3cbe6499753f2f3a8cad6bf7db",
+        "action_summary_sha256": "2c28ec286a15ab6073e7ed0a8710cd1015cecddb795b141ab50e5066abe32fef",
+        "opening_think_sha256": "9c32b3cfb8a48759dbde09d2a70c8501b7fe8aefe77ebdc9b3954eed24979ee4",
+        "comparable_fields_sha256": "6b6f589bafa971fd6006cb4538f1529d27a2cbd1484db387396986645f4c8da7"
+      },
+      "attempt2_empty": null,
+      "empty_match": null,
+      "non_comparable_differences": []
+    }
+  ],
+  "clock_sensitivity_only": {
+    "scope": "Frozen Base first-attempt sensitivity only. Per-version outcomes remain separate. Same initial images and proprioception, distinct runner revisions. Legacy clock inferred from source provenance and non-null physical timestamps. No numeric time grid can be inferred for unlogged legacy nulls. No pooled rate, causal attribution or cross-version ranking.",
+    "separate_version_records": {
+      "clock_v1_legacy": {
+        "clock_version": "clock_v1_legacy",
+        "source_dir": "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-wave4-mem/arena_a_retry/base_dev",
+        "n": 20,
+        "attempts": 33,
+        "attempt1_wins": 7,
+        "success_seeds": [
+          2200,
+          2203,
+          2207,
+          2211,
+          2216,
+          2217,
+          2219
+        ],
+        "success_pct": 35,
+        "empty_wins": 0,
+        "same_initial_observation_as_v2": 20,
+        "dt_s": 0.0020000000949949026,
+        "nonnull_first_times_on_grid": 7,
+        "records": [
+          {
+            "seed": 2200,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 50.26400238741189,
+            "runner": "c5ddc56",
+            "row_sha256": "3e27aaa729a0744a895de68caa014bf1c8bec1742bdf0f7425c87b215dc7a958"
+          },
+          {
+            "seed": 2201,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "44f14379fd9849ab9eea28ee7b5c68b0ba58ccb3a6ade267f8ae9ed14aca354b"
+          },
+          {
+            "seed": 2202,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "86505c2cb3c09b181ac7bea05e5b7a88d935003e7e6cf2047a451e8dbef2d86f"
+          },
+          {
+            "seed": 2203,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 39.092001856770366,
+            "runner": "c5ddc56",
+            "row_sha256": "62aaa7e364a727b076cfe576cfc4c18705f7167bb49341071191eb2b5a841e5b"
+          },
+          {
+            "seed": 2204,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "f3595484e8af72d8fa4f562d5528422945112f2a4cb1f5c4551f01fdc291ab30"
+          },
+          {
+            "seed": 2205,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "d3a334927f8f8234834e274991284152efdc0ff376807f894d5aae1c398faae3"
+          },
+          {
+            "seed": 2206,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "4755b7c3a441e3112e46d190449004927ceb1b073cc1d6a2b363ddcc41de0506"
+          },
+          {
+            "seed": 2207,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 65.43000310775824,
+            "runner": "c5ddc56",
+            "row_sha256": "8f7ff49ff79c6795de8278b4735eb2f01cc8d178b630e5432b6870e63eb98d92"
+          },
+          {
+            "seed": 2208,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "7eb91b47d793b75523abd37ecdde2e49f0df20b777f2aaf83db5f206d91353ae"
+          },
+          {
+            "seed": 2209,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "1bf1934196a1242edd72c91dd0224b7a15a466ba31f0720c126dc8ae6314f3e8"
+          },
+          {
+            "seed": 2210,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "48e6d331b752a1a3b293e9d61e45056920a25277e9cd37a05592a945e78dfcdc"
+          },
+          {
+            "seed": 2211,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 39.944001897238195,
+            "runner": "c5ddc56",
+            "row_sha256": "dfaafd316c7aba1df2b4e012e0fe04c4bf1398048642b413df7bc562be35b069"
+          },
+          {
+            "seed": 2212,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "c40afd06231f1b17c0a10046e628822e23c5600263e637109fa6e56e270242f1"
+          },
+          {
+            "seed": 2214,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "e9f87d93aa8bd48a2ddce953a41e7cc64acaf1c6f5d6cee4cb9cb327687bb911"
+          },
+          {
+            "seed": 2215,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "a00f0e0125d8219b828c09c338044ded98062146df4bc3048d663ac2a0b5a781"
+          },
+          {
+            "seed": 2216,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 61.26000290969387,
+            "runner": "c5ddc56",
+            "row_sha256": "a2d6eb2fa55899aca55ac8f5dbfbaf9413d025aec3657fd3a2ca50fabf87dcbf"
+          },
+          {
+            "seed": 2217,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 43.432002062909305,
+            "runner": "c5ddc56",
+            "row_sha256": "4af125ecf0daa02a24394ee3fda8eecd56894c4da75973f014c06da033324f48"
+          },
+          {
+            "seed": 2218,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "7c757200cce0f5b3a85bdb09b1adc2374438de2390e4e9eb2d149efbdb48356d"
+          },
+          {
+            "seed": 2219,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 62.760002980940044,
+            "runner": "c5ddc56",
+            "row_sha256": "f3a1eb1d91c1b878ea5b5c2fd865309eb93b695d88890c4c55f083a7457aa3a8"
+          },
+          {
+            "seed": 2220,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "c5ddc56",
+            "row_sha256": "57704e942c6d139ea31984649e3d4eaaf8a042b76fe0ec213d92b9e5786ebf00"
+          }
+        ]
+      },
+      "clock_v1_high_epoch": {
+        "clock_version": "clock_v1_high_epoch",
+        "source_dir": "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-wave4-mem/scratch/clock_robustness_base_e2e_grid21",
+        "n": 20,
+        "attempts": 31,
+        "attempt1_wins": 9,
+        "success_seeds": [
+          2200,
+          2201,
+          2207,
+          2209,
+          2210,
+          2211,
+          2216,
+          2217,
+          2218
+        ],
+        "success_pct": 45,
+        "empty_wins": 0,
+        "same_initial_observation_as_v2": 20,
+        "dt_s": 0.001999999862164259,
+        "nonnull_first_times_on_grid": 9,
+        "records": [
+          {
+            "seed": 2200,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 39.59799727099016,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "1aa2175905542c26480f5ace0c00048583d74900cc43c6cdc9eab0a9d9c90ad6"
+          },
+          {
+            "seed": 2201,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 116.42799197603017,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "ed7008cca9acf04d3c15c50ebbca6bfd846a9f2ccd47d78727b56a2aa4b7da25"
+          },
+          {
+            "seed": 2202,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "4136c6bff6d9fb823e24979514e56a6e321c81fd495acd1c59355d1abbaa8e9a"
+          },
+          {
+            "seed": 2203,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "4222e4311f69857c52f3625cab5a3b40bbf564669441d22b1fa7852cbed3494a"
+          },
+          {
+            "seed": 2204,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "593edb9014b2c9f8803f02cb8610921a39e3eacd5f1f57558855d1cbae91e012"
+          },
+          {
+            "seed": 2205,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "0886406dd38633e1a74f833b3c13a4b255c4c16b8039a7c7cfc3e5f3b8bb316d"
+          },
+          {
+            "seed": 2206,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "010407fc01625dcdc48bc3284fa8cf10f8828d74bf2b9a99db21b9fa04065f7b"
+          },
+          {
+            "seed": 2207,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 72.09799503115937,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "ee1e7e1e89c569074715babf0fc0ee4965f95c889986217edb713fbfc854ffd7"
+          },
+          {
+            "seed": 2208,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "111d87da7f466dc5f37f49625a65b2a0da6cd62fce604119582e35b941034faf"
+          },
+          {
+            "seed": 2209,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 58.26199598470703,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "2f78873cc49d2109e6ebc050226a45aa30c1bbd3852d240bc68df8c71a6e82ec"
+          },
+          {
+            "seed": 2210,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 54.92799621447921,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "3dac91d8e8ea4c1480c7a2db94f9f9e468f8273773aec573e906c5e3c089eea9"
+          },
+          {
+            "seed": 2211,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 38.77799732750282,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "e8e8f910d619b101ba2054e960607225626cfdf0e4d6b8ad875b384fe607daa5"
+          },
+          {
+            "seed": 2212,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "30b5dc6138eaf16e16dc319ecde16715f8816c05bea529c440ba38a16952d602"
+          },
+          {
+            "seed": 2214,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "0a2006dffe16de431a82746e20a297d31699270bd10d3861e36c287d85002a88"
+          },
+          {
+            "seed": 2215,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "fd0aeb2dd84764fce9f202234ec526edfae71235dca7ec9b680fe1f19ce01055"
+          },
+          {
+            "seed": 2216,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 50.093996547628194,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "bca32e40019fead65168fffdd2c8bc595669b220e94ff3785898b3766361fff8"
+          },
+          {
+            "seed": 2217,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 43.599996995180845,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "f728896b8adc57fd9d46667e854e096ed5caff928198dd68c4acc905c2e162f1"
+          },
+          {
+            "seed": 2218,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 74.76399484742433,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "13ecb01d76f558d641f1d153a06e4aeef416e21fbb94820e6872fde6638e2464"
+          },
+          {
+            "seed": 2219,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "ccca04fc0bd1cdcbc16e2678e302f879c5bb38e8fe2d67542608770d6c6a2afc"
+          },
+          {
+            "seed": 2220,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "424220c06e097f8106b7849c5d1b17b24726ed4c",
+            "row_sha256": "d75d169072ab632bc7d76db9c434cfe34455e28b39f8a8a5a9eeebc54ef5d478"
+          }
+        ]
+      },
+      "clock_v2": {
+        "clock_version": "clock_v2",
+        "source_dir": "/data1/workspace/gaoyuxuan2/ora-runtime/lifelong-wave4-mem/arena_clock_v2/base_dev",
+        "n": 20,
+        "attempts": 33,
+        "attempt1_wins": 7,
+        "success_seeds": [
+          2200,
+          2203,
+          2206,
+          2212,
+          2216,
+          2219,
+          2220
+        ],
+        "success_pct": 35,
+        "empty_wins": 0,
+        "same_initial_observation_as_v2": 20,
+        "dt_s": 0.002,
+        "nonnull_first_times_on_grid": 7,
+        "records": [
+          {
+            "seed": 2200,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 70.096,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "b56a07627fbbac4a6f3a3205d8276eedd2e553c4b78babbcee67694ef410050a"
+          },
+          {
+            "seed": 2201,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "e22f5d2744bb925001e55bd90cbc05195f817ae6c146e54bbb847de6ed90f9af"
+          },
+          {
+            "seed": 2202,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "6ae4b47bc1215b1f296a95f6908797b46f1ef698a542cee5a0d4175300648379"
+          },
+          {
+            "seed": 2203,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 51.426,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "4301dd1aee24bf9f7cba29d2483149ea192c59e240a75f89bd9962f521026b90"
+          },
+          {
+            "seed": 2204,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "955453ae6c0202b03f682a470b4c9b128c96532870846192e016758d12cc4a93"
+          },
+          {
+            "seed": 2205,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "c1d5b45776e7f5a046e1c72fd7e1926465d8f5b0c21edc1ba11c16764d15df16"
+          },
+          {
+            "seed": 2206,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 64.602,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "bce131e4a6b681269613f7e9db3e37c7996db07d310275cbd08c151d91f3fbb7"
+          },
+          {
+            "seed": 2207,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "a919880316005a18e2e76cf8095553ba7b9db3e990f760d7b2121f3315d5fcaf"
+          },
+          {
+            "seed": 2208,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "d4c86ed43edddf8c44796142ad7a7d8482b904b1642de7671f268aa7662f9e47"
+          },
+          {
+            "seed": 2209,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "12a95c25a85341d0c6285ceaf373c300814c45c470ee3e56eda45faff17bf777"
+          },
+          {
+            "seed": 2210,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "83a532ec78fe0176d6558c43ccc43abdb2919dad859335db8170328ddc4fa663"
+          },
+          {
+            "seed": 2211,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "e61a97b0e72e97078819a7617d150b18a35ad080cf9045d164cd894d2a7748f1"
+          },
+          {
+            "seed": 2212,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 44.266,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "f48753710736cbcff6487809c68dc009106c4fb157b900907300cef78c48f7a1"
+          },
+          {
+            "seed": 2214,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "6853a3bb1284eb8fbaebc585838dbd2a774cc9df0ebe098fb27b8ce579f3f42a"
+          },
+          {
+            "seed": 2215,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "ec99a5760b6ea03e612c86dc8fd0754e557df52c12c7fbecd0858746ebc62a53"
+          },
+          {
+            "seed": 2216,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 73.26,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "ede811fc1586505d839d8e4768ca3c824717b50c80a8e052ab33da2a2853ff8b"
+          },
+          {
+            "seed": 2217,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "89ecdd3ac6dc37903de484071b869e97441f0ffaac23a70922a5be2e07bca856"
+          },
+          {
+            "seed": 2218,
+            "success": false,
+            "empty_retry_success": false,
+            "physical_first_s": null,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "a6c14c7784cd51e6f330f9a06ad5b88d66a636964ad17da228db17a303332377"
+          },
+          {
+            "seed": 2219,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 65.092,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "7d6be283f82b7f90c88d1c3f2917438bc4e5d7ad9281682176947e3ca5f91659"
+          },
+          {
+            "seed": 2220,
+            "success": true,
+            "empty_retry_success": null,
+            "physical_first_s": 62.932,
+            "runner": "ce41f17417fe6a7d6d0fb777d4f1964ce4341391",
+            "row_sha256": "e99364b16958a5cf04ff1a19ca34262ab5cc2b61f41d4a2ec7885a0774483671"
+          }
+        ]
+      }
+    },
+    "scene_flips": [
+      {
+        "source": "clock_v1_legacy",
+        "destination": "clock_v1_high_epoch",
+        "losses": [
+          2203,
+          2219
+        ],
+        "gains": [
+          2201,
+          2209,
+          2210,
+          2218
+        ],
+        "unchanged": 14
+      },
+      {
+        "source": "clock_v1_legacy",
+        "destination": "clock_v2",
+        "losses": [
+          2207,
+          2211,
+          2217
+        ],
+        "gains": [
+          2206,
+          2212,
+          2220
+        ],
+        "unchanged": 14
+      },
+      {
+        "source": "clock_v1_high_epoch",
+        "destination": "clock_v2",
+        "losses": [
+          2201,
+          2207,
+          2209,
+          2210,
+          2211,
+          2217,
+          2218
+        ],
+        "gains": [
+          2203,
+          2206,
+          2212,
+          2219,
+          2220
+        ],
+        "unchanged": 8
+      }
+    ]
+  },
+  "csv": {
+    "name": "frozen-base-clock-v2-20of20.csv",
+    "sha256": "e6c03f9fcc6fafec5d50f35524e3d8ebb01ec23029c4e4bcd33d55ec2fda736a",
+    "rows": 20,
+    "scope": "Only the three clock_v2 arms. Per-attempt telemetry refers to Frozen Base. No retry follows a first win."
+  }
+}
