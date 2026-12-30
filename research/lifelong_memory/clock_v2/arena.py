@@ -334,11 +334,20 @@ def card(out, plan):
         require(not any(codes), f"Lane failure: {codes}")
         rows = [verify(out, plan, fp, s) for s in DEV]
         failures = [r for r in rows if not r["attempt1"]["final_success"]]
+        # Supplemental draws can have unequal denominators when distinct
+        # Train scenes run out. Missing *scheduled* results still raise.
+        scheduled = {k: [r for r in failures if "new_sources" not in plan or
+                         k in plan["new_sources"][str(r["seed"])]]
+                     for k in plan["conditions"][1:]}
         summary = dict(model=plan["model"], plan_sha256=fp, seeds=DEV, clock_version="clock_v2",
                        simulator_revision=REV, attempt1_wins=len(DEV) - len(failures),
                        first_failures=[r["seed"] for r in failures],
-                       retry_wins={k: sum(r[k]["final_success"] for r in failures)
-                                   for k in plan["conditions"][1:]})
+                       retry_wins={k: sum(r[k]["final_success"] for r in group)
+                                   for k, group in scheduled.items()})
+        if any(len(group) != len(failures) for group in scheduled.values()):
+            summary.update(retry_counts={k: len(group) for k, group in scheduled.items()},
+                           missing_draws={k: [r["seed"] for r in failures if r not in group]
+                                          for k, group in scheduled.items()})
         if (out / "summary.json").exists():
             require(n.read(out / "summary.json") == summary, "Existing summary differs")
         else:

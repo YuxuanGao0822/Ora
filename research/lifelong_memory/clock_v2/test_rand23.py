@@ -21,6 +21,35 @@ def fake_plan():
 
 
 class Rand23Test(TestCase):
+    def test_a0_strict_scene_limit(self):
+        pool = [source(s) for s in range(1000, 1039)] * 2
+        first = {s: source(1000 + i % 13) for i, s in enumerate(r.A0_SEEDS)}
+        with patch.object(c, "V1", r.A0):
+            draws = r.draw(pool, first)
+            fresh = [x["seed"] for group in draws.values() for x in group.values()]
+            self.assertEqual(sorted(fresh), list(range(1013, 1039)))
+            self.assertEqual([s for s in draws if len(draws[s]) == 1], [2219, 2220])
+            self.assertEqual(draws, r.draw(pool, dict(reversed(list(first.items())))))
+            with self.assertRaises(ValueError):
+                r.draw(pool[:38], first)
+
+    def test_partial_schedule_never_counts_missing_as_loss(self):
+        with TemporaryDirectory() as td, patch.object(c, "DEV", [2218, 2219]):
+            out = Path(td)
+            plan = dict(model=r.A0, conditions=["attempt1", *r.NEW],
+                        new_sources={"2218": dict.fromkeys(r.NEW), "2219": {r.NEW[0]: None}})
+            rows = [dict(seed=s, attempt1=dict(final_success=False),
+                         **{k: dict(final_success=True) for k in plan["new_sources"][str(s)]})
+                    for s in c.DEV]
+            for row in rows:
+                c.publish(out / f"seed-{row['seed']}.json", row)
+            with patch.object(c, "verify", side_effect=rows):
+                c.card(out, plan)
+            result = r.read(out / "summary.json")
+            self.assertEqual(result["retry_counts"], dict(zip(r.NEW, [2, 1])))
+            self.assertEqual(result["retry_counts"], result["retry_wins"])
+            self.assertEqual(result["missing_draws"][r.NEW[1]], [2219])
+
     def test_unique_global_exclusion_and_order(self):
         pool = [source(s) for s in range(1000, 1040)] * 2
         first = {s: source(1000 + i % 10) for i, s in enumerate(r.SEEDS)}

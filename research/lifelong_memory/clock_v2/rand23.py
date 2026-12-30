@@ -1,7 +1,7 @@
-"""Two pre-registered RandFail retries for the 12 clock_v2 v1 E1 failures.
+"""Pre-registered RandFail retries for the clock_v2 v1 E1 and A0 E1 failures.
 
 Run --check-only with native Python and no CUDA devices, then pass the printed
-manifest digest to --manifest-sha256 under a single run_card.py 1 lease. Only
+manifest digest to --manifest-sha256 under a single run_card.py lease. Only
 the two added conditions are scheduled. The original Dev directory is read-only.
 """
 from __future__ import annotations
@@ -17,6 +17,9 @@ from unittest.mock import patch
 from . import arena as c
 
 MODULE = "research.lifelong_memory.clock_v2.rand23"
+A0 = "cf_dpo_a0_ep1"
+A0_SEEDS = (2201, 2202, 2203, 2204, 2205, 2207, 2208, 2210, 2212, 2214, 2216, 2218, 2219, 2220)
+GPU = "1"
 BASE = c.ROOT / f"{c.V1}_dev"
 OUT = c.ROOT / f"{c.V1}_rand23"
 AUDIT = Path(__file__).resolve().parents[1] / "evidence/phase_a/cf-dpo-v1-ep1-clock-v2-20of20.json"
@@ -25,6 +28,30 @@ SEEDS = (2200, 2201, 2204, 2205, 2207, 2210, 2211, 2212, 2214, 2215, 2218, 2219)
 NEW = ("attempt2_rand_2", "attempt2_rand_3")
 MANIFEST = OUT / "source_manifest.json"
 require, read, digest = c.require, c.n.read, c.st.digest
+
+
+def configure_a0():
+    """Bind only this CLI process and its workers to the audited A0 inputs."""
+    global GPU, BASE, OUT, MANIFEST, AUDIT, AUDIT_SHA, SEEDS
+    GPU, SEEDS = "4", A0_SEEDS
+    BASE, OUT = c.ROOT / f"{A0}_dev", c.ROOT / f"{A0}_rand23"
+    MANIFEST = OUT / "source_manifest.json"
+    AUDIT = AUDIT.with_name("cf-dpo-a0-ep1-clock-v2-20of20.json")
+    AUDIT_SHA = "ba0719bbc17c555c66ce440dee1eb63aad32356362071a0d9b24913ce880050e"
+    require(digest(AUDIT) == AUDIT_SHA, "A0 audit changed")
+    parent = read(AUDIT)["plan"]
+    require(parent["model"] == A0, "Wrong parent")
+    c.V1 = A0
+    c.WEIGHTS = {A0: parent["checkpoint_sha256"]["adapter_model.safetensors"]}
+    c.ENCODER = parent["checkpoint_sha256"]["rich_encoder.pt"]
+    c.frozen.SOURCE = c.a.ROOT / "scratch/clock_robustness_a0_ep1_e2e_grid21"
+    c.frozen.MEAN = parent["mean_sha256"]
+
+
+def scheduled(seed):
+    # A0 has only 39 Train scenes, 13 consumed by Rand-1. Stop at 26
+    # globally distinct new donors. Never impute the missing two outcomes.
+    return NEW[:1] if c.V1 == A0 and seed in A0_SEEDS[-2:] else NEW
 
 
 def controls():
@@ -47,12 +74,16 @@ def controls():
             targets[str(seed)] = dict(row_sha256=row["row_sha256"],
                                       pack_sha256=first["fail_pack_sha256"])
     require(list(map(int, targets)) == list(SEEDS), "Wrong first failures")
+    sampling = ("Arena bank order, immutable rich_exp_v3 caches only. Exclude all Rand-1 scenes in the 12 failures. "
+                "Draw j=2 then 3 in ascending target order with Python "
+                "Random('clock-v2-v1-ep1:{seed}:{j}').choice, removing whole donor scenes.")
+    if c.V1 == A0:
+        sampling = sampling.replace("12 failures", "14 failures").replace("v1-ep1", "a0-ep1")
+        sampling += " 26 available scenes. Omit Rand-3 for 2219 and 2220."
     return dict(plan, parent_plan_sha256=fp, parent_audit_sha256=AUDIT_SHA,
                 parent_seeds=plan["seeds"], seeds=list(SEEDS), targets=targets,
                 conditions=["attempt1", *NEW], reused=["attempt1"],
-                sampling="Arena bank order, immutable rich_exp_v3 caches only. Exclude all Rand-1 scenes in the 12 failures. "
-                         "Draw j=2 then 3 in ascending target order with Python "
-                         "Random('clock-v2-v1-ep1:{seed}:{j}').choice, removing whole donor scenes.")
+                sampling=sampling)
 
 
 def draw(pool, rand1):
@@ -60,9 +91,12 @@ def draw(pool, rand1):
     result = {s: {} for s in rand1}
     for j, key in enumerate(NEW, 2):
         for seed in sorted(rand1):
+            if key not in scheduled(seed):
+                continue
             remaining = [x for x in pool if x["seed"] not in used]
             require(remaining, "Insufficient distinct Train donors")
-            x = random.Random(f"clock-v2-v1-ep1:{seed}:{j}").choice(remaining)
+            family = "a0" if c.V1 == A0 else "v1"
+            x = random.Random(f"clock-v2-{family}-ep1:{seed}:{j}").choice(remaining)
             result[seed][key] = x
             used.add(x["seed"])
     return result
@@ -77,7 +111,7 @@ def manifest(plan, freeze):
         require(not any(OUT.iterdir()), "Refusing unbound output files")
         cached = [x for x in pool if (c.a.ROOT / x["traj_dir"] / "rich_exp_v3.pt").is_file()]
         donors = draw(cached, r1)
-        extra = {str(s): {k: c.st.source_info(group[k]) for k in NEW}
+        extra = {str(s): {k: c.st.source_info(group[k]) for k in scheduled(s)}
                  for s, group in donors.items()}
         c.publish(MANIFEST, dict(plan, new_sources=extra))
     saved = read(MANIFEST)
@@ -86,10 +120,11 @@ def manifest(plan, freeze):
             "Preregistered inputs changed")
     for field in ("seed", "traj_dir", "rich_exp_sha256"):
         old = {x[field] for x in r1.values()}
-        new = {group[k][field] for group in extra.values() for k in NEW}
-        require(len(new) == 24 and not new.intersection(old), f"Repeated donor {field}")
-    for group in extra.values():
-        require(set(group) == set(NEW), "Wrong draws")
+        new = {src[field] for group in extra.values() for src in group.values()}
+        require(len(new) == sum(len(scheduled(s)) for s in SEEDS) and not new.intersection(old),
+                f"Repeated donor {field}")
+    for seed, group in extra.items():
+        require(set(group) == set(scheduled(int(seed))), "Wrong draws")
         for src in group.values():
             entries = [x for x in pool if all(x[k] == src[k] for k in ("seed", "policy_seed", "traj_dir"))]
             require(len(entries) == 1 and entries[0]["role"] == "train", "Donor outside Train pool")
@@ -122,7 +157,7 @@ def row_for(out, plan, fp, seed, execute=None):
     first = first_attempt(plan, seed)
     row = dict(**c.spec(plan, seed), manifest_sha256=fp, reset=True, attempt1=first,
                attempt1_reused=True)
-    for key in NEW:
+    for key in scheduled(seed):
         path = out / "attempts" / str(seed) / f"{key}.json"
         source = plan["new_sources"][str(seed)][key]
         if not path.exists():
@@ -181,12 +216,14 @@ async def policy(plan, fd):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=[c.V1], default=c.V1)
+    parser.add_argument("--model", choices=[c.V1, A0], default=c.V1)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--check-only", action="store_true")
     action.add_argument("--manifest-sha256")
     action.add_argument("--worker", nargs=3, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.model == A0:
+        configure_a0()
     require(__debug__ and OUT.resolve() == OUT and OUT != BASE, "Wrong output path or disabled asserts")
     plan = controls()
     if args.check_only:
@@ -194,10 +231,11 @@ def main():
     plan = manifest(plan, args.check_only)
     fp = digest(MANIFEST)
     if args.check_only:
-        print("clock_v2", c.REV, "12/12 failures checked, 24 unique new donors, manifest", fp)
+        print("clock_v2", c.REV, len(SEEDS), "failures checked,",
+              sum(map(len, plan["new_sources"].values())), "unique new donors, manifest", fp)
         return
-    require(os.environ["CUDA_VISIBLE_DEVICES"] == os.environ["MUJOCO_EGL_DEVICE_ID"] == "1"
-            and os.environ["MUJOCO_GL"] == "egl", "Use GPU 1 via run_card with EGL")
+    require(os.environ["CUDA_VISIBLE_DEVICES"] == os.environ["MUJOCO_EGL_DEVICE_ID"] == GPU
+            and os.environ["MUJOCO_GL"] == "egl", f"Use GPU {GPU} via run_card with EGL")
     require(fp == (args.worker[1] if args.worker else args.manifest_sha256), "Manifest digest mismatch")
     c.a.ARENA_ROOT = OUT
     c.a.configure()
