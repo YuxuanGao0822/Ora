@@ -72,3 +72,18 @@ class CoverageTest(unittest.TestCase):
         for k in d:
             with self.assertRaises(ValueError):
                 a.check_anchor(dict(d, **{k: None}), d)
+
+    def test_preference_decomposition_and_paired_resampling(self):
+        from . import summarize_step_a as s
+        import numpy as np
+        matrix = {g: {arm: np.array([[-4., -5.], [-3., -5.]]) for arm in s.dose.ARMS}
+                  for g in s.a.SCHEMES}
+        matrix[s.EARLY]["Relevant"] += np.array([[1., -2.], [0., -3.]])
+        matrix[s.EARLY]["Random"][:, 0] += 2.
+        stats = s.aggregate(matrix)
+        gain = stats["relevant_minus"][s.EARLY]["Random"]
+        self.assertEqual((gain["plus"], gain["minus_drop"], gain["pref"]), (-1.5, 2.5, 1.))
+        self.assertEqual(gain["ci95"], [1., 1.])
+        self.assertEqual(stats["interventions"][s.EARLY+"_minus_"+s.MASK]["paired_gain"]["Random"], gain)
+        with self.assertRaises(ValueError):
+            s.measure([[1., float("nan")]])
