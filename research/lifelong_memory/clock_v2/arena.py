@@ -30,9 +30,11 @@ BUILD = n.R / "sim-v2-clock" / REV
 MANIFEST = "488989f3a805dd4add4e9164ef4614926457563940b3d67c9430f523d4a1a83d"
 ROOT = a.ROOT / "arena_clock_v2"
 MEMLESS, V1 = "w411_memless_fail", "cf_dpo_v1_ep1"
+RAW = "w411_raw_matched_fail"
 DEV = [*range(2200, 2213), *range(2214, 2221)]
 KEYS = ("attempt1", "attempt2_empty", "attempt2_failmem", "attempt2_randfail", "attempt2_mean")
 WEIGHTS = {
+    RAW: "b3c678063dd8b07c4e555ba939990b573b1bbf6becb020f2ac547dc60453c6d2",
     MEMLESS: "68be5ca348f0245d35049558933b6d71f2769879f3f6e5d3e25d0ca4adb33ab2",
     V1: "4f709b3465d86aa9b1e89c8639ca720a9b73ed37765cc6b3dd078457316e6d20",
 }
@@ -77,6 +79,11 @@ def make_plan(model):
     if model == V1:
         weights["rich_encoder.pt"] = ENCODER
         require(st.digest(frozen.SOURCE / "mean.bf16") == frozen.MEAN, "Wrong frozen mean")
+    if model == RAW:
+        require(a.ARENA_MODELS[model] == dict(ckpt=RAW, rep="raw_full", video_budget=72)
+                and weights["adapter_config.json"] == "2f29d5a0370625fdb5ce665c258dcf90fb661bfd33860abf0988d506d1d7d774",
+                "Raw-Matched configuration drift")
+    if model in (V1, RAW):
         pool = [x for x in n.read(bank)["tasks"][a.TASK]
                 if not x["final_success"] and 1000 <= int(x["seed"]) < 1050 and x["saved_turns"] >= 2]
         sources = {str(s): source(pool, s) for s in DEV}
@@ -87,7 +94,7 @@ def make_plan(model):
                 sha=sha, clock_version="clock_v2", simulator_revision=REV, manifest_sha256=MANIFEST,
                 checkpoint_sha256=weights, bank_sha256=BANK, random_sources=sources,
                 mean_sha256=frozen.MEAN if model == V1 else None, budget=768,
-                conditions=list(KEYS if model == V1 else KEYS[:2]))
+                conditions=list(KEYS if model == V1 else KEYS[:4] if model == RAW else KEYS[:2]))
 
 
 def spec(plan, seed):
@@ -126,9 +133,13 @@ def check_attempt(out, plan, seed, key, result, first):
     require(key in plan["conditions"] and result["attempt_tag"] == tag(key), "Wrong attempt")
     check_clock(result)
     memory = key in KEYS[2:]
-    st.check_attempt(result, first, memory)
+    raw = plan["model"] == RAW
+    st.check_attempt(result, first, memory, prefix_info={"l_mem": 144} if raw else st.mp.PREFIX_INFO)
     latent = result["latent_sha256"]
-    require(re.fullmatch("[0-9a-f]{64}", latent or "") if memory else latent is None, "Invalid latent")
+    require(re.fullmatch("[0-9a-f]{64}", latent or "") if memory and not raw else latent is None, "Invalid latent")
+    raw_hash = result.get("raw_prefix_sha256")
+    require(re.fullmatch("[0-9a-f]{64}", raw_hash or "") if memory and raw else raw_hash is None,
+            "Invalid raw prefix")
     if key == "attempt1" and not first["final_success"]:
         require(result["fail_pack_path"] == str(pack(out, seed)) and
                 st.digest(pack(out, seed)) == result["fail_pack_sha256"], "Missing fresh fail pack")
@@ -159,10 +170,25 @@ async def policy(out, plan, fd):
     from unittest.mock import patch
 
     original, prefill = a.interact_arena, wave.prefill_latent_memory
+    raw, prefill_raw = plan["model"] == RAW, wave.prefill_raw_experience
     observed = []
 
+    def capture_raw(engine, hf, prep, *, with_grad=True):
+        require(not with_grad and raw, "Unexpected raw prefill")
+        info = prefill_raw(engine, hf, prep, with_grad=False)
+        require(info == {"l_mem": 144}, "Wrong Raw-Matched length")
+        h = hashlib.sha256()
+        for key in ("input_ids", "position_ids", "pixel_values_videos", "video_grid_thw", "second_per_grid_ts"):
+            if key == "second_per_grid_ts" and key not in prep:
+                continue
+            t = prep[key].detach().cpu().contiguous()
+            h.update(json.dumps([key, str(t.dtype), list(t.shape)]).encode())
+            h.update(t.reshape(-1).view(torch.uint8).numpy().tobytes())
+        observed.append(h.hexdigest())
+        return info
+
     def capture(engine, backend, hf, z_mem, *, with_grad=True):
-        require(not with_grad, "Not a frozen policy")
+        require(not with_grad and not raw, "Unexpected latent prefill")
         info = prefill(engine, backend, hf, z_mem, with_grad=False)
         z = z_mem.detach().bfloat16().contiguous().cpu().view(torch.uint8).numpy()
         observed.append(hashlib.sha256(z.tobytes()).hexdigest())
@@ -173,6 +199,8 @@ async def policy(out, plan, fd):
         seed = q["seed"]
         require(q == spec(plan, seed) and k in [tag(c) for c in plan["conditions"]], "Wrong policy spec")
         observed.clear()
+        if raw:
+            require(encoder is None and cfg == a.ARENA_MODELS[RAW], "Wrong Raw-Matched policy")
         path = pack(out, seed)
         extra = {}
         if k == "attempt1_empty":
@@ -193,9 +221,12 @@ async def policy(out, plan, fd):
         if k == "attempt2_mean":
             extra["mem_info"] = ora.info
         require(len(observed) == int(k in KEYS[2:]), "Wrong number of prefix calls")
-        wire.send((seed, k, dict(latent_sha256=observed[0] if observed else None, **extra)))
+        if raw and observed:
+            extra["raw_prefix_sha256"] = observed[0]
+        wire.send((seed, k, dict(latent_sha256=observed[0] if observed and not raw else None, **extra)))
 
-    with patch.object(a, "interact_arena", measured), patch.object(wave, "prefill_latent_memory", capture):
+    with patch.object(a, "interact_arena", measured), patch.object(wave, "prefill_latent_memory", capture), \
+            patch.object(wave, "prefill_raw_experience", capture_raw):
         await a.arena_policy(fd, plan["model"])
 
 
@@ -368,7 +399,7 @@ def main():
     gpu = os.environ["CUDA_VISIBLE_DEVICES"]
     require(__debug__ and gpu == os.environ["MUJOCO_EGL_DEVICE_ID"] and os.environ["MUJOCO_GL"] == "egl",
             "Use a single run_card lease with EGL")
-    require(gpu == ("1" if args.model == MEMLESS else "5"), "Wrong card for requested cohort")
+    require(gpu == ("1" if args.model in (MEMLESS, RAW) else "5"), "Wrong card for requested cohort")
     a.ARENA_ROOT = ROOT
     a.configure()
     out = ROOT / f"{args.model}_dev"

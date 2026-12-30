@@ -59,9 +59,9 @@ def checkpoint():
     return path
 
 
-def check_attempt(attempt, first, memory):
+def check_attempt(attempt, first, memory, *, prefix_info=mp.PREFIX_INFO):
     mp._check_reset(attempt, first)
-    require(attempt["mem_info"] == (mp.PREFIX_INFO if memory else None), "Unexpected prefix")
+    require(attempt["mem_info"] == (prefix_info if memory else None), "Unexpected prefix")
     require(len(attempt["initial_image_sha256"]) == 3 and len(attempt["initial_state"]) == 20,
             "Incomplete initial state")
     require(isinstance(attempt["final_success"], bool) and 0 < attempt["total_chunks"] <= BUDGET
