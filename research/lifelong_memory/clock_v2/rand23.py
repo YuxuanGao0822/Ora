@@ -1,4 +1,4 @@
-"""Pre-registered RandFail retries for the clock_v2 v1 E1 and A0 E1 failures.
+"""Pre-registered RandFail retries for the clock_v2 v1, A0 and A1 E1 failures.
 
 Run --check-only with native Python and no CUDA devices, then pass the printed
 manifest digest to --manifest-sha256 under a single run_card.py lease. Only
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import os
 from pathlib import Path
 import random
@@ -19,6 +20,9 @@ from . import arena as c
 MODULE = "research.lifelong_memory.clock_v2.rand23"
 A0 = "cf_dpo_a0_ep1"
 A0_SEEDS = (2201, 2202, 2203, 2204, 2205, 2207, 2208, 2210, 2212, 2214, 2216, 2218, 2219, 2220)
+A1 = "cf_dpo_a1_ep1"
+A1_SEEDS = (2200, 2201, 2202, 2203, 2204, 2205, 2206, 2212, 2214, 2216, 2219, 2220)
+A1_ROWS_SHA = "a940d9dc4fa330c3af7c063911f56658d80acf6872c1dba8a13e0b2f67920bc1"
 GPU = "1"
 BASE = c.ROOT / f"{c.V1}_dev"
 OUT = c.ROOT / f"{c.V1}_rand23"
@@ -48,6 +52,44 @@ def configure_a0():
     c.frozen.MEAN = parent["mean_sha256"]
 
 
+def configure_a1():
+    global GPU, BASE, OUT, MANIFEST, SEEDS
+    GPU, SEEDS = "3", A1_SEEDS
+    BASE, OUT = c.ROOT / f"{A1}_dev", c.ROOT / f"{A1}_rand23"
+    MANIFEST = OUT / "source_manifest.json"
+
+
+def a1_controls():
+    """Pin 19 complete Dev rows and the original 2200 partials, never diagnostic outcomes."""
+    from .a1_diag import inputs
+
+    historical, first = inputs()
+    plan = c.make_plan(A1)
+    require(c.V1 == A1 and historical == read(BASE / "plan.json")
+            and dict(historical, sha=plan["sha"]) == plan, "Different A1 protocol or checkpoint")
+    fp = digest(BASE / "plan.json")
+    completed = [s for s in c.DEV if s != 2200]
+    paths = [BASE / f"seed-{s}.json" for s in completed]
+    require(sorted(BASE.glob("seed-*.json")) == paths, "Expected exactly the 19 complete A1 rows")
+    # sha256sum seed-*.json | sha256sum, using relative filenames in ascending seed order.
+    rows = {p.name: digest(p) for p in paths}
+    listing = "".join(f"{sha}  {name}\n" for name, sha in rows.items())
+    require(hashlib.sha256(listing.encode()).hexdigest() == A1_ROWS_SHA, "A1 parent rows changed")
+    partials = BASE / "attempts" / "2200"
+    require(not first["final_success"], "Expected an A1 first failure at 2200")
+    targets = {"2200": dict(attempt1_sha256=digest(partials / "attempt1.json"),
+                            attempt2_empty_sha256=digest(partials / "attempt2_empty.json"),
+                            pack_sha256=first["fail_pack_sha256"])}
+    for seed in completed:
+        first = c.verify(BASE, historical, fp, seed)["attempt1"]
+        if not first["final_success"]:
+            targets[str(seed)] = dict(row_sha256=rows[f"seed-{seed}.json"],
+                                      pack_sha256=first["fail_pack_sha256"])
+    require(list(map(int, targets)) == list(A1_SEEDS), "A1 first failures changed")
+    return supplement(plan, targets, fp, parent_complete_rows_sha256=A1_ROWS_SHA,
+                      parent_complete_seeds=completed, parent_partial_seeds=[2200])
+
+
 def scheduled(seed):
     # A0 has only 39 Train scenes, 13 consumed by Rand-1. Stop at 26
     # globally distinct new donors. Never impute the missing two outcomes.
@@ -56,6 +98,8 @@ def scheduled(seed):
 
 def controls():
     """Verify all original results, first-failure packages and immutable inputs."""
+    if SEEDS == A1_SEEDS:
+        return a1_controls()
     require(digest(AUDIT) == AUDIT_SHA, "Baseline audit changed")
     audit = read(AUDIT)
     plan = c.make_plan(c.V1)
@@ -74,13 +118,19 @@ def controls():
             targets[str(seed)] = dict(row_sha256=row["row_sha256"],
                                       pack_sha256=first["fail_pack_sha256"])
     require(list(map(int, targets)) == list(SEEDS), "Wrong first failures")
+    return supplement(plan, targets, fp, parent_audit_sha256=AUDIT_SHA)
+
+
+def supplement(plan, targets, fp, **provenance):
     sampling = ("Arena bank order, immutable rich_exp_v3 caches only. Exclude all Rand-1 scenes in the 12 failures. "
                 "Draw j=2 then 3 in ascending target order with Python "
                 "Random('clock-v2-v1-ep1:{seed}:{j}').choice, removing whole donor scenes.")
     if c.V1 == A0:
         sampling = sampling.replace("12 failures", "14 failures").replace("v1-ep1", "a0-ep1")
         sampling += " 26 available scenes. Omit Rand-3 for 2219 and 2220."
-    return dict(plan, parent_plan_sha256=fp, parent_audit_sha256=AUDIT_SHA,
+    elif c.V1 == A1:
+        sampling = sampling.replace("v1-ep1", "a1-ep1")
+    return dict(plan, parent_plan_sha256=fp, **provenance,
                 parent_seeds=plan["seeds"], seeds=list(SEEDS), targets=targets,
                 conditions=["attempt1", *NEW], reused=["attempt1"],
                 sampling=sampling)
@@ -95,7 +145,7 @@ def draw(pool, rand1):
                 continue
             remaining = [x for x in pool if x["seed"] not in used]
             require(remaining, "Insufficient distinct Train donors")
-            family = "a0" if c.V1 == A0 else "v1"
+            family = {A0: "a0", A1: "a1"}.get(c.V1, "v1")
             x = random.Random(f"clock-v2-{family}-ep1:{seed}:{j}").choice(remaining)
             result[seed][key] = x
             used.add(x["seed"])
@@ -147,6 +197,11 @@ def validate(plan, fp, seed, key, first, saved):
 
 def first_attempt(plan, seed):
     target = plan["targets"][str(seed)]
+    if plan["model"] == A1 and seed == 2200:
+        path = BASE / "attempts" / "2200" / "attempt1.json"
+        require(digest(path) == target["attempt1_sha256"]
+                and digest(c.pack(BASE, seed)) == target["pack_sha256"], "A1 original partial changed")
+        return read(path)["result"]
     path = BASE / f"seed-{seed}.json"
     require(digest(path) == target["row_sha256"] and digest(c.pack(BASE, seed)) == target["pack_sha256"],
             "Historical episode changed")
@@ -216,7 +271,7 @@ async def policy(plan, fd):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=[c.V1, A0], default=c.V1)
+    parser.add_argument("--model", choices=[c.V1, A0, A1], default=c.V1)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--check-only", action="store_true")
     action.add_argument("--manifest-sha256")
@@ -224,6 +279,8 @@ def main():
     args = parser.parse_args()
     if args.model == A0:
         configure_a0()
+    elif args.model == A1:
+        configure_a1()
     require(__debug__ and OUT.resolve() == OUT and OUT != BASE, "Wrong output path or disabled asserts")
     plan = controls()
     if args.check_only:

@@ -1,5 +1,6 @@
 """CPU tests for frozen sources, native retry dispatch and partial resume."""
 import asyncio
+import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -21,6 +22,56 @@ def fake_plan():
 
 
 class Rand23Test(TestCase):
+    def test_a1_controls_reuse_only_original_2200_and_pin_all_rows(self):
+        with TemporaryDirectory() as td, patch.object(c, "V1", r.A1), \
+                patch.object(r, "BASE", Path(td)), patch.object(r, "SEEDS", r.A1_SEEDS):
+            base = Path(td)
+            parent = dict(model=r.A1, seeds=list(c.DEV), sha="original")
+            c.publish(base / "plan.json", parent)
+            first = dict(telemetry("attempt1_empty", False))
+            pack = c.pack(base, 2200)
+            pack.parent.mkdir()
+            pack.write_bytes(b"original 2200")
+            first["fail_pack_sha256"] = r.digest(pack)
+            partial = base / "attempts" / "2200"
+            c.publish(partial / "attempt1.json", dict(result=first))
+            c.publish(partial / "attempt2_empty.json", dict(result=telemetry("attempt2_empty", False)))
+            for s in c.DEV[1:]:
+                c.publish(base / f"seed-{s}.json",
+                          dict(attempt1=dict(final_success=s not in r.A1_SEEDS, fail_pack_sha256=str(s))))
+            listing = "".join(f"{r.digest(p)}  {p.name}\n" for p in sorted(base.glob("seed-*.json")))
+            with patch.object(r, "A1_ROWS_SHA", hashlib.sha256(listing.encode()).hexdigest()), \
+                    patch("research.lifelong_memory.clock_v2.a1_diag.inputs", return_value=(parent, first)), \
+                    patch.object(c, "make_plan", return_value=dict(parent, sha="runner")), \
+                    patch.object(c, "verify", side_effect=lambda out, p, fp, s: r.read(out / f"seed-{s}.json")) as verify:
+                plan = r.controls()
+                self.assertEqual(verify.call_count, 19)
+                self.assertEqual(plan["parent_partial_seeds"], [2200])
+                self.assertEqual(plan["seeds"], list(r.A1_SEEDS))
+                self.assertEqual(r.first_attempt(plan, 2200), first)
+                self.assertEqual(r.first_attempt(plan, 2201)["fail_pack_sha256"], "2201")
+                self.assertNotIn("row_sha256", plan["targets"]["2200"])
+                self.assertFalse((base / "seed-2200.json").exists())
+                pack.write_bytes(b"new pack")
+                with self.assertRaises(ValueError):
+                    r.first_attempt(plan, 2200)
+                (base / "seed-2207.json").write_bytes(b"{}")
+                with self.assertRaisesRegex(ValueError, "parent rows changed"):
+                    r.controls()
+
+    def test_a1_twenty_four_new_scenes_including_2200(self):
+        first = {s: source(1000 + i) for i, s in enumerate(r.A1_SEEDS)}
+        pool = [source(s) for s in range(1000, 1039)]
+        with patch.object(c, "V1", r.A1):
+            draws = r.draw(pool, first)
+            self.assertEqual(draws, r.draw(pool, dict(reversed(list(first.items())))))
+            self.assertEqual(tuple(draws[2200]), r.NEW)
+            fresh = {x[k]["seed"] for x in draws.values() for k in r.NEW}
+            self.assertEqual(len(fresh), 24)
+            self.assertFalse(fresh.intersection(x["seed"] for x in first.values()))
+            with self.assertRaises(ValueError):
+                r.draw(pool[:35], first)
+
     def test_a0_strict_scene_limit(self):
         pool = [source(s) for s in range(1000, 1039)] * 2
         first = {s: source(1000 + i % 13) for i, s in enumerate(r.A0_SEEDS)}
