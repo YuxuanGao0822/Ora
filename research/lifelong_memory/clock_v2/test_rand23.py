@@ -37,8 +37,11 @@ class Rand23Test(TestCase):
             c.publish(partial / "attempt1.json", dict(result=first))
             c.publish(partial / "attempt2_empty.json", dict(result=telemetry("attempt2_empty", False)))
             for s in c.DEV[1:]:
+                if s in r.A1_SEEDS:
+                    c.pack(base, s).write_bytes(str(s).encode())
                 c.publish(base / f"seed-{s}.json",
-                          dict(attempt1=dict(final_success=s not in r.A1_SEEDS, fail_pack_sha256=str(s))))
+                          dict(attempt1=dict(final_success=s not in r.A1_SEEDS,
+                                             fail_pack_sha256=r.digest(c.pack(base, s)) if s in r.A1_SEEDS else None)))
             listing = "".join(f"{r.digest(p)}  {p.name}\n" for p in sorted(base.glob("seed-*.json")))
             with patch.object(r, "A1_ROWS_SHA", hashlib.sha256(listing.encode()).hexdigest()), \
                     patch("research.lifelong_memory.clock_v2.a1_diag.inputs", return_value=(parent, first)), \
@@ -49,7 +52,7 @@ class Rand23Test(TestCase):
                 self.assertEqual(plan["parent_partial_seeds"], [2200])
                 self.assertEqual(plan["seeds"], list(r.A1_SEEDS))
                 self.assertEqual(r.first_attempt(plan, 2200), first)
-                self.assertEqual(r.first_attempt(plan, 2201)["fail_pack_sha256"], "2201")
+                self.assertEqual(r.first_attempt(plan, 2201)["fail_pack_sha256"], r.digest(c.pack(base, 2201)))
                 self.assertNotIn("row_sha256", plan["targets"]["2200"])
                 self.assertFalse((base / "seed-2200.json").exists())
                 pack.write_bytes(b"new pack")
